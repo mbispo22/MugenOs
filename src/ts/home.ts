@@ -5,7 +5,7 @@ import { addDays, daysBetween, formatDate, onDayChange, plural, today } from './
 import { select } from './db.ts';
 import { button, el, trySave } from './dom.ts';
 import { financeStore, formatMoney, type Flow } from './finance-store.ts';
-import { startScene } from './home-scene.ts';
+import { startScene, type Scene } from './home-scene.ts';
 import { radarStore } from './radar-store.ts';
 import { settingsStore } from './settings-store.ts';
 import { projectsStore, type Project } from './store.ts';
@@ -74,11 +74,7 @@ class HomePage extends HTMLElement {
       el('h1', '', 'MugenOs'), stage, el('div', 'side left', this.money, shortcuts), this.work, this.strip));
     this.render();
     const scene = startScene(stars, symbol, stage, settingsStore.motion);
-    if (isTauri()) {
-      // O WebView pode continuar desenhando com a janela minimizada
-      const appWindow = getCurrentWindow();
-      void appWindow.onResized(async () => scene.setPaused(await appWindow.isMinimized()));
-    }
+    if (isTauri()) pauseWhenMinimized(scene);
     // Sem este aviso, a página parada pareceria um defeito
     if (settingsStore.systemReducesMotion && !settingsStore.hasMotionChoice) {
       const hint = el('p', 'hint', 'O Windows pede menos movimento. ', button('Ligar animação', async () => {
@@ -214,6 +210,20 @@ class HomePage extends HTMLElement {
 
 function stat(href: string, value: number | string, label: string, detail: string, late = false): HTMLElement {
   return link(href, 'stat', el('div', 'number', String(value)), el('span', '', label), el('small', late ? 'late' : '', detail));
+}
+
+/** O WebView pode continuar desenhando com a janela minimizada. */
+function pauseWhenMinimized(scene: Scene) {
+  const appWindow = getCurrentWindow();
+  let timer = 0;
+  const update = async () => {
+    const minimized = await appWindow.isMinimized();
+    scene.setPaused(minimized);
+    // Confere até a janela voltar: a cena não pode ficar parada se o aviso de volta se perder
+    clearTimeout(timer);
+    if (minimized) timer = setTimeout(update, 500);
+  };
+  void appWindow.onResized(update);
 }
 
 function openShortcut(event: KeyboardEvent) {
