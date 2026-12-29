@@ -39,7 +39,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg5REU5N0MyNzU5RUNDNUMKUldSY3pKNTF3cGZlaVhreEQ0b1dYWWt1Z0xsdmVoQm1pVFhvaGFwRndUZnlrT3lIZ3Q1TFlCclIK",
       "endpoints": ["https://github.com/mbispo22/MugenOs/releases/latest/download/latest.json"]
     }
   }
