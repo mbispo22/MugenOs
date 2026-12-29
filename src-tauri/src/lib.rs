@@ -26,7 +26,6 @@ pub fn run() {
             terminal::terminal_resize,
             terminal::terminal_close,
             backup::backup_list,
-            backup::backup_create,
             backup::backup_pick,
             backup::backup_reveal,
             backup::backup_restore,
@@ -34,7 +33,7 @@ pub fn run() {
             cloud::cloud_open_page,
             cloud::cloud_connect,
             cloud::cloud_disconnect,
-            cloud::cloud_send,
+            cloud::backup_create,
             cloud::cloud_list,
             cloud::cloud_download
         ])

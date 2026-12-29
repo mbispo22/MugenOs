@@ -1,4 +1,5 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import { makeBackup } from './backup.ts';
 import { controlsSheet, settingsSheet } from './css.ts';
 import { button, el, onSubmit } from './dom.ts';
 
@@ -46,7 +47,7 @@ class BackupSettings extends HTMLElement {
     const panel = el('section', 'panel',
       el('div', '',
         el('h2', '', 'Backup'),
-        el('p', 'description', 'Um zip com Projetos, Editor, Finanças e Radar, salvo em Documentos, na pasta MugenOs Backups. O zip não tem senha: quem abrir vê os seus dados.')),
+        el('p', 'description', 'Um zip com Projetos, Editor, Finanças e Radar, salvo em Documentos, na pasta MugenOs Backups, e no GitHub, se estiver conectado. Com o app aberto às 23h, ele é feito sozinho. O zip não tem senha: quem abrir vê os seus dados.')),
       actions,
       this.status);
     this.root.append(panel, this.confirmation, el('h3', '', 'Backups neste computador'), this.list, this.cloud);
@@ -54,6 +55,10 @@ class BackupSettings extends HTMLElement {
     if (isTauri()) {
       void this.refresh();
       void this.renderCloud();
+      window.addEventListener('backup-created', () => {
+        void this.refresh();
+        void this.renderCloud();
+      });
     } else {
       actions.querySelectorAll('button').forEach(item => { item.disabled = true; });
       this.list.replaceChildren(el('p', 'empty', 'O backup só existe no aplicativo.'));
@@ -82,10 +87,10 @@ class BackupSettings extends HTMLElement {
   private async create() {
     this.say('Fazendo o backup...');
     await this.run(async () => {
-      const backup = await invoke<Backup>('backup_create');
-      this.say(`Backup salvo: ${backup.name}`);
+      const { name, sent, warning } = await makeBackup();
+      if (warning) throw warning;
+      this.say(`Backup salvo ${sent ? 'neste computador e no GitHub' : 'neste computador'}: ${name}`);
       window.notifications.show('Backup salvo', 'success');
-      await this.refresh();
     });
   }
 
@@ -142,7 +147,7 @@ class BackupSettings extends HTMLElement {
       return el('div', 'form-group', text, input);
     };
     const form = el('form', 'panel',
-      el('p', '', 'Guarde os backups em um repositório privado, separado do código. O app recusa um repositório público.'),
+      el('p', '', 'Com um repositório privado conectado, todo backup vai também para lá. O app recusa um repositório público.'),
       el('ol', '',
         el('li', '', el('span', '', 'Crie o repositório privado e marque a opção de adicionar um README.'),
           button('Criar repositório', () => this.openPage('repo'))),
@@ -186,18 +191,8 @@ class BackupSettings extends HTMLElement {
     });
     void refresh();
     return el('section', 'panel',
-      el('p', '', 'Conectado a ', el('strong', '', repo), '. O app confere se ele é privado antes de cada envio.'),
+      el('p', '', 'Conectado a ', el('strong', '', repo), '. Todo backup também vai para lá, e o app confere antes se o repositório é privado.'),
       el('div', 'actions',
-        button('Fazer backup e enviar', async () => {
-          this.say('Enviando o backup...');
-          const sent = await this.run(async () => {
-            const backup = await invoke<Backup>('cloud_send');
-            this.say(`Backup enviado para o GitHub: ${backup.name}`);
-            window.notifications.show('Backup enviado', 'success');
-          });
-          await this.refresh();
-          if (sent) await refresh();
-        }, 'btn btn-primary'),
         button('Ver no GitHub', () => this.openPage('backups'), 'btn'),
         button('Desconectar', () => this.run(async () => {
           await invoke('cloud_disconnect');
