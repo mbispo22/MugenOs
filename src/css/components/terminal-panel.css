@@ -90,6 +90,8 @@
     position: relative;
     flex: 1;
     min-height: 0;
+    /* Sem isto, o terminal maior que o espaço faz a página rolar e ficar mais estreita */
+    overflow: hidden;
 }
 
 .screen {
