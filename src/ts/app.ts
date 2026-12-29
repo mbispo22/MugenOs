@@ -18,6 +18,7 @@ import { demoFiles, type FileNode } from './files.ts';
 import { projectsStore, type Project, type Step } from './store.ts';
 
 import './notifications.ts';
+import './updates.ts';
 
 /* MugenOs Web Components */
 

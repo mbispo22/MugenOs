@@ -36,5 +36,11 @@
         "languages": ["PortugueseBR"]
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": ["https://github.com/mbispo22/MugenOs/releases/latest/download/latest.json"]
+    }
   }
 }
