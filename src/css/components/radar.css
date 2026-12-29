@@ -1,0 +1,87 @@
+:host {
+    display: block;
+    min-width: 0;
+}
+
+.heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.description {
+    margin: 4px 0 20px;
+    color: var(--fg-muted);
+}
+
+.panel {
+    margin-bottom: 12px;
+    padding: 16px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius);
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius);
+    color: var(--fg-muted);
+    overflow-wrap: anywhere;
+}
+
+.card h3 {
+    margin: 0;
+    color: var(--fg-default);
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.highlight {
+    color: var(--fg-default);
+    font-weight: 500;
+}
+
+.card.warning {
+    border-color: var(--warning-fg);
+}
+
+.warning .highlight {
+    color: var(--warning-fg);
+}
+
+.card.danger {
+    border-color: var(--danger-fg);
+    background: var(--danger-bg);
+}
+
+.danger .highlight {
+    color: var(--danger-fg);
+}
+
+.date {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.empty {
+    padding: 16px;
+    border: 1px dashed var(--border-default);
+    border-radius: var(--radius);
+    color: var(--fg-muted);
+}

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar - MugenOs</title>
+
+    <link rel="stylesheet" href="/src/css/style.css">
+</head>
+<body>
+    <app-header></app-header>
+
+    <div class="layout">
+        <app-sidebar></app-sidebar>
+
+        <main class="content">
+            <section class="section">
+                <h1>Radar</h1>
+                <p class="lead">O que vence, o que você espera dos outros e o que já decidiu e ainda não fez.</p>
+            </section>
+
+            <div class="radar">
+                <radar-column name="vence"></radar-column>
+                <radar-column name="espera"></radar-column>
+                <radar-column name="decidi"></radar-column>
+            </div>
+        </main>
+    </div>
+
+    <script type="module" src="/src/ts/app.ts"></script>
+    <script type="module" src="/src/ts/radar.ts"></script>
+</body>
+</html>

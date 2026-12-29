@@ -68,6 +68,8 @@ class AppHeader extends HTMLElement {
             <a href="Editor.html"${current('Editor.html')}>Editor</a>
             <a href="Project.html"${current('Project.html')}>Projetos</a>
             <a href="Terminal.html"${current('Terminal.html')}>Terminal</a>
+            <a href="Finance.html"${current('Finance.html')}>Finanças</a>
+            <a href="Radar.html"${current('Radar.html')}>Radar</a>
           </nav>
           <div class="nav-actions">
             <a href="Project.html#novo" class="btn btn-primary">Novo projeto</a>
@@ -111,7 +113,8 @@ class AppSidebar extends HTMLElement {
           <a class="item" href="Editor.html"${current('Editor.html')}>Editor${CHEVRON}</a>
           <a class="item" href="Project.html"${current('Project.html')}>Projetos${CHEVRON}</a>
           <a class="item" href="Terminal.html"${current('Terminal.html')}>Terminal${CHEVRON}</a>
-          <div class="item soon">Despesas<small>Em breve</small></div>
+          <a class="item" href="Finance.html"${current('Finance.html')}>Finanças${CHEVRON}</a>
+          <a class="item" href="Radar.html"${current('Radar.html')}>Radar${CHEVRON}</a>
         </div>
         <div>
           <div class="group-title">Arquivos</div>

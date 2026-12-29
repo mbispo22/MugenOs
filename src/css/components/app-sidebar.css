@@ -38,14 +38,6 @@ a.item:hover {
     font-weight: 500;
 }
 
-.item.soon {
-    color: var(--fg-subtle);
-}
-
-.item small {
-    font-size: 12px;
-}
-
 .children {
     padding-left: 14px;
 }
