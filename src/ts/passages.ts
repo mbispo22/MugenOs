@@ -1,4 +1,4 @@
-// Passagens da página inicial, uma por abertura do app. Ficam aqui para funcionar sem internet.
+// Passagens da página inicial. Ficam aqui para funcionar sem internet.
 
 import { settingsStore } from './settings-store.ts';
 
@@ -89,16 +89,17 @@ const PASSAGES: Passage[] = [
   { text: 'Tu guardarás em completa paz aquele que tem firme entendimento, pois ele confia em ti.', reference: 'Isaías 26:3' }
 ];
 
-/** Guardada só até o app fechar: a passagem não muda ao voltar para a página inicial. */
-const OPENING_KEY = 'mugenPassage';
-
-/** A passagem desta abertura, e se é a primeira vez que a página aparece nela. */
-export function openingPassage(): { passage: Passage; first: boolean } {
-  const current = sessionStorage.getItem(OPENING_KEY);
+/**
+ * A passagem deste lugar nesta abertura do app, e se é a primeira vez que ela aparece.
+ * Cada lugar tem a sua, guardada só até o app fechar, para não mudar ao trocar de página.
+ */
+export function drawPassage(place: 'opening' | 'clock'): { passage: Passage; first: boolean } {
+  const key = `mugenPassage-${place}`;
+  const current = sessionStorage.getItem(key);
   if (current !== null) return { passage: PASSAGES[Number(current)], first: false };
   // Em ordem, para nenhuma se repetir antes de todas aparecerem
   const next = (settingsStore.passage + 1) % PASSAGES.length;
-  sessionStorage.setItem(OPENING_KEY, String(next));
+  sessionStorage.setItem(key, String(next));
   settingsStore.setPassage(next).catch(console.warn);
   return { passage: PASSAGES[next], first: true };
 }

@@ -10,7 +10,8 @@ import { createClock } from './home-clock.ts';
 import { startScene, type Scene } from './home-scene.ts';
 import { icon, type IconName } from './icons.ts';
 import { createMugenMark } from './mugen-mark.ts';
-import { openingPassage } from './passages.ts';
+import { createOpeningPassage } from './opening-passage.ts';
+import { drawPassage } from './passages.ts';
 import { radarStore } from './radar-store.ts';
 import { settingsStore } from './settings-store.ts';
 import { projectsStore, type Project } from './store.ts';
@@ -72,8 +73,11 @@ class HomePage extends HTMLElement {
     const layers = { nebula, stars: layer('stars'), veil: layer('veil') };
     const stage = el('div', 'stage');
     if (settingsStore.clock) {
-      const { passage, first } = openingPassage();
+      const { passage, first } = drawPassage('clock');
       stage.append(createClock(passage, first && settingsStore.motion.symbol));
+    } else {
+      const passage = createOpeningPassage(settingsStore.motion.symbol);
+      if (passage) stage.append(passage);
     }
     this.strip.setAttribute('aria-label', 'Resumo');
 

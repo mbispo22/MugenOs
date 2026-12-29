@@ -79,7 +79,10 @@ try {
     await rows.getByText(expected).first().waitFor();
   };
 
+  // Ao abrir, a passagem aparece no meio da galáxia, sem o relógio.
   await page.locator('home-page .stat').first().waitFor();
+  const opening = await page.locator('home-page .opening cite').textContent();
+  if (await page.locator('home-page .clock').count()) throw new Error('O relógio apareceu sem ser ligado.');
   await page.screenshot({ path: 'e2e/telas/inicio.png' });
 
   // A animação ligada pela pessoa vale mesmo com o Windows pedindo menos movimento.
@@ -100,10 +103,6 @@ try {
   await page.locator('home-page .stat').first().waitFor();
   if (!await moves()) throw new Error('A animação ligada não valeu ao abrir de novo.');
   await page.locator('home-page .mugen').waitFor();
-  const clock = await page.locator('home-page time').getAttribute('datetime');
-  const now = await page.evaluate(() => [0, 1].map(minutes => new Date(Date.now() - minutes * 60_000).toTimeString().slice(0, 5)));
-  if (!now.includes(clock)) throw new Error(`O relógio marca ${clock}, e o Windows, ${now[0]}.`);
-  if (!await page.locator('home-page .passage cite').textContent()) throw new Error('A página inicial abriu sem a passagem.');
 
   // Minimizado, o app não pode gastar processador com a animação.
   const powershell = command => execFileSync('powershell', ['-NoProfile', '-Command', command], { encoding: 'utf8' }).trim();
@@ -271,12 +270,12 @@ try {
   await page.locator('radar-column .card.danger').getByText('Falta o próximo passo').waitFor();
   await page.screenshot({ path: 'e2e/telas/radar.png' });
 
-  // Configurações: desliga os efeitos de imagem e o relógio da página inicial.
+  // Configurações: desliga os efeitos de imagem e liga o relógio da página inicial.
   await page.locator('app-header').getByLabel('Configurações').click();
   await page.locator('appearance-settings').getByLabel('Efeitos de imagem').click();
   await page.getByText('Efeitos de imagem: desligado').waitFor();
   await page.locator('appearance-settings').getByLabel('Relógio e passagem').click();
-  await page.getByText('Relógio e passagem: desligado').waitFor();
+  await page.getByText('Relógio e passagem: ligado').waitFor();
 
   // Tudo está no banco, que é um arquivo só: copiar esse arquivo basta como backup.
   page = await reopen(() => {
@@ -299,7 +298,10 @@ try {
   // Tudo continua lá depois de fechar e abrir o app.
   await watch();
   await page.locator('home-page .stat').first().waitFor();
-  if (await page.locator('home-page .clock').count()) throw new Error('O relógio voltou sozinho ao abrir o app.');
+  const clock = await page.locator('home-page .clock time').getAttribute('datetime');
+  const now = await page.evaluate(() => [0, 1].map(minutes => new Date(Date.now() - minutes * 60_000).toTimeString().slice(0, 5)));
+  if (!now.includes(clock)) throw new Error(`O relógio marca ${clock}, e o Windows, ${now[0]}.`);
+  if (await page.locator('home-page .passage cite').textContent() === opening) throw new Error('A passagem do relógio é a mesma da abertura.');
   await page.locator('app-header .nav-links').getByText('Editor').click();
   await page.locator('repository-sidebar').getByText('teste.md').click();
   await page.locator('file-viewer #content').getByText('texto guardado').waitFor();
@@ -330,9 +332,8 @@ try {
   await page.locator('backup-settings').getByText('Nenhum backup ainda.').waitFor();
   const options = page.locator('appearance-settings');
   if (await options.getByLabel('Efeitos de imagem').isChecked()) throw new Error('Os efeitos voltaram a ligar sozinhos.');
-  await options.getByLabel('Relógio e passagem').click();
-  await page.getByText('Relógio e passagem: ligado').waitFor();
-  if (!await options.getByLabel('Entrada do relógio').isChecked()) throw new Error('A entrada do relógio desligou junto.');
+  if (!await options.getByLabel('Relógio e passagem').isChecked()) throw new Error('O relógio desligou sozinho.');
+  if (!await options.getByLabel('Entrada animada').isChecked()) throw new Error('A entrada animada desligou junto.');
   await page.locator('backup-settings').getByText('Fazer backup agora').click();
   await page.locator('backup-settings li').getByText('.zip').waitFor();
   await page.screenshot({ path: 'e2e/telas/configuracoes.png' });

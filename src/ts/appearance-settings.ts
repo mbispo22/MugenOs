@@ -9,17 +9,12 @@ class AppearanceSettings extends HTMLElement {
 
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, settingsSheet];
-    const entrance = this.option('Entrada do relógio', 'Ao abrir o app, o relógio surge aos poucos, e a passagem vem depois.',
-      () => settingsStore.motion.symbol, on => settingsStore.setMotion({ symbol: on }));
-    entrance.hidden = !settingsStore.clock;
     const panel = el('section', 'panel',
       el('h2', '', icon('house', 18), 'Página inicial'),
-      this.option('Relógio e passagem', 'Mostra a hora, a data e uma passagem da Bíblia. Desligado, fica só a galáxia.',
-        () => settingsStore.clock, async on => {
-          await settingsStore.setClock(on);
-          entrance.hidden = !on;
-        }),
-      entrance,
+      this.option('Relógio e passagem', 'Deixa a hora, a data e uma passagem sempre no centro. Desligado, a passagem só aparece ao abrir o app e depois fica a galáxia.',
+        () => settingsStore.clock, on => settingsStore.setClock(on)),
+      this.option('Entrada animada', 'Ao abrir o app, a passagem é escrita letra a letra, e o relógio surge aos poucos.',
+        () => settingsStore.motion.symbol, on => settingsStore.setMotion({ symbol: on })),
       this.option('Efeitos de imagem', 'Uma galáxia viva ao fundo, com sinapses e raios. O mouse realça as partículas.',
         () => settingsStore.motion.effects, on => settingsStore.setMotion({ effects: on })),
       el('p', 'details', BIBLE_CREDIT));
