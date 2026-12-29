@@ -55,8 +55,9 @@ try {
   const watch = async () => {
     page.setDefaultTimeout(30_000);
     // O app de um pull request é a 0.1.0, então ele oferece a versão já publicada.
+    // O clique pelo código não tira o foco do terminal.
     const later = page.locator('update-banner .later');
-    await page.addLocatorHandler(later, () => later.click());
+    await page.addLocatorHandler(later, () => later.evaluate(button => button.click()));
     page.on('console', message => { if (message.type() === 'error') problems.push(message.text()); });
     page.on('pageerror', error => problems.push(error.message));
   };
