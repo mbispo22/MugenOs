@@ -14,7 +14,7 @@ import {
     repositorySidebarSheet,
     fileViewerSheet
 } from './css.ts';
-import { demoFiles, type FileNode } from './files.ts';
+import { filesStore, type FileNode } from './files.ts';
 import { projectsStore, type Project, type Step } from './store.ts';
 
 import './notifications.ts';
@@ -92,6 +92,11 @@ class AppSidebar extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
 
   connectedCallback() {
+    this.render();
+    filesStore.addEventListener('change', () => this.render());
+  }
+
+  private render() {
     this.root.adoptedStyleSheets = [controlsSheet, appSidebarSheet];
     this.root.innerHTML = `
       <nav aria-label="Módulos e arquivos">
@@ -109,15 +114,15 @@ class AppSidebar extends HTMLElement {
         </div>
         <div>
           <div class="group-title">Arquivos</div>
-          ${this.renderFiles(demoFiles)}
+          ${this.renderFiles(filesStore.getTree())}
         </div>
       </nav>`;
   }
 
   private renderFiles(items: FileNode[]): string {
     return items.map(item => item.type === 'file'
-      ? `<a class="item" href="Editor.html#arquivo-${item.id}">${item.name}</a>`
-      : `<div class="item">${item.name}</div><div class="children">${this.renderFiles(item.children ?? [])}</div>`
+      ? `<a class="item" href="Editor.html#arquivo-${item.id}">${escapeHtml(item.name)}</a>`
+      : `<div class="item">${escapeHtml(item.name)}</div><div class="children">${this.renderFiles(item.children ?? [])}</div>`
     ).join('');
   }
 }
@@ -286,16 +291,39 @@ class ProjectCard extends HTMLElement {
     actions.append(editBtn, deleteBtn);
     card.appendChild(actions);
 
-    deleteBtn.addEventListener('click', () => {
-      this.dispatchEvent(new CustomEvent('delete-project', { bubbles: true, detail: { projectId: p.id } }));
+    // Apagar não tem volta, então o cartão pede uma confirmação antes
+    const confirmation = document.createElement('div');
+    confirmation.className = 'project-actions';
+    confirmation.hidden = true;
+    const question = document.createElement('span');
+    question.className = 'confirm-text';
+    question.textContent = 'Apagar este projeto?';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'btn';
+    cancelBtn.textContent = 'Cancelar';
+    const confirmBtn = document.createElement('button');
+    confirmBtn.className = 'btn btn-danger';
+    confirmBtn.textContent = 'Sim, apagar';
+    confirmation.append(question, cancelBtn, confirmBtn);
+    card.appendChild(confirmation);
+
+    const askToDelete = (asking: boolean) => {
+      actions.hidden = asking;
+      confirmation.hidden = !asking;
+      (asking ? cancelBtn : deleteBtn).focus();
+    };
+    deleteBtn.addEventListener('click', () => askToDelete(true));
+    cancelBtn.addEventListener('click', () => askToDelete(false));
+    confirmBtn.addEventListener('click', () => {
+      this.dispatchEvent(new CustomEvent('delete-project', { bubbles: true, composed: true, detail: { projectId: p.id } }));
     });
     editBtn.addEventListener('click', () => {
-      this.dispatchEvent(new CustomEvent('edit-project', { bubbles: true, detail: { projectId: p.id } }));
+      this.dispatchEvent(new CustomEvent('edit-project', { bubbles: true, composed: true, detail: { projectId: p.id } }));
     });
     card.querySelectorAll('.step-checkbox').forEach(cb => {
       cb.addEventListener('change', () => {
         const id = (cb as HTMLInputElement).dataset.id!;
-        this.dispatchEvent(new CustomEvent('toggle-step', { bubbles: true, detail: { projectId: p.id, stepId: id } }));
+        this.dispatchEvent(new CustomEvent('toggle-step', { bubbles: true, composed: true, detail: { projectId: p.id, stepId: id } }));
       });
     });
   }
@@ -337,7 +365,6 @@ class ProjectsList extends HTMLElement {
     this.projects = projectsStore.getAll();
     this.render();
     this.addEventListener('delete-project',e=>projectsStore.delete(e.detail.projectId));
-    this.addEventListener('edit-project',e=>{this.dispatchEvent(new CustomEvent('edit-project',{bubbles:true,detail:e.detail}));});
     this.addEventListener('toggle-step',e=>projectsStore.toggleStep(e.detail.projectId,e.detail.stepId));
     projectsStore.addEventListener('change',()=>{this.projects=projectsStore.getAll();this.render();});
   }
@@ -564,19 +591,8 @@ class EditProjectModal extends HTMLElement {
         return;
       }
 
-      // CORREÇÃO PRINCIPAL: Preservar status das etapas existentes
-      const newSteps: Step[] = stepsText ?
-        stepsText.split('\n')
-          .map(t=>t.trim())
-          .filter(t=>t.length>0)
-          .map((text, index) => {
-            const existing = this.currentProject?.steps?.[index];
-            return {
-              id: existing?.id || crypto.randomUUID(),
-              text,
-              completed: existing?.completed || false
-            };
-          }) : [];
+      const texts = stepsText.split('\n').map(t => t.trim()).filter(t => t);
+      const newSteps = this.mergeSteps(texts, this.currentProject?.steps ?? []);
 
       const data: Partial<Project> = {
         name,
@@ -594,6 +610,25 @@ class EditProjectModal extends HTMLElement {
       
       window.notifications?.show('Projeto atualizado com sucesso!', 'success');
       this.hide();
+    });
+  }
+
+  // Etapas de mesmo texto mantêm o status, mesmo que mudem de lugar.
+  // Uma linha reescrita herda o status da etapa que estava naquela posição.
+  private mergeSteps(texts: string[], oldSteps: Step[]): Step[] {
+    const free = new Set(oldSteps);
+    const matches = texts.map(text => {
+      const same = [...free].find(s => s.text === text);
+      if (same) free.delete(same);
+      return same;
+    });
+    return texts.map((text, index) => {
+      let old = matches[index];
+      if (!old && free.has(oldSteps[index])) {
+        old = oldSteps[index];
+        free.delete(old);
+      }
+      return { id: old?.id ?? crypto.randomUUID(), text, completed: old?.completed ?? false };
     });
   }
 
@@ -620,6 +655,11 @@ class EditProjectModal extends HTMLElement {
 }
 customElements.define('edit-project-modal',EditProjectModal);
 
+// Abre o arquivo no visualizador e o destaca no explorador
+function selectFile(file: FileNode) {
+  window.dispatchEvent(new CustomEvent('file-selected', { detail: { file } }));
+}
+
 class RepositorySidebar extends HTMLElement {
   private activeFileId: string | null = null;
 
@@ -632,6 +672,11 @@ class RepositorySidebar extends HTMLElement {
 
   connectedCallback() {
     this.render();
+    filesStore.addEventListener('change', () => this.render());
+    window.addEventListener('file-selected', event => {
+      this.activeFileId = event.detail.file.id;
+      this.render();
+    });
   }
 
   render() {
@@ -641,7 +686,7 @@ class RepositorySidebar extends HTMLElement {
         <button class="btn new-file-btn" id="newFileBtn" aria-label="Novo arquivo" title="Novo arquivo"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg></button>
       </div>
       <ul class="file-tree">
-        ${this.renderFileTree(demoFiles)}
+        ${this.renderFileTree(filesStore.getTree())}
       </ul>
     `;
     
@@ -654,13 +699,13 @@ class RepositorySidebar extends HTMLElement {
         const isActive = this.activeFileId === item.id;
         return `
           <li>
-            <button type="button" class="file-item file ${isActive ? 'active' : ''}" data-id="${item.id}">${FILE_ICON}${item.name}</button>
+            <button type="button" class="file-item file ${isActive ? 'active' : ''}" data-id="${item.id}">${FILE_ICON}${escapeHtml(item.name)}</button>
           </li>
         `;
       } else {
         return `
           <li>
-            <div class="file-item">${FOLDER_ICON}${item.name}</div>
+            <div class="file-item">${FOLDER_ICON}${escapeHtml(item.name)}</div>
             ${item.children ? `<ul class="nested">${this.renderFileTree(item.children)}</ul>` : ''}
           </li>
         `;
@@ -692,29 +737,8 @@ class RepositorySidebar extends HTMLElement {
   }
 
   openFile(fileId: string) {
-    const file = this.findFileById(fileId, demoFiles);
-    if (file) {
-      this.activeFileId = fileId;
-      this.render(); // Re-render to update active state
-      this.dispatchEvent(new CustomEvent('file-selected', {
-        bubbles: true,
-        composed: true,
-        detail: { file }
-      }));
-    }
-  }
-
-  findFileById(id: string, items: FileNode[]): FileNode | null {
-    for (const item of items) {
-      if (item.id === id) {
-        return item;
-      }
-      if (item.children) {
-        const found = this.findFileById(id, item.children);
-        if (found) return found;
-      }
-    }
-    return null;
+    const file = filesStore.getById(fileId);
+    if (file) selectFile(file);
   }
 }
 customElements.define('repository-sidebar', RepositorySidebar);
@@ -795,12 +819,14 @@ class FileViewer extends HTMLElement {
     // Determine what buttons to show
     const showEditButton = !this.isEditing && this.currentFile;
     const showSaveButton = this.isEditing;
-    const saveButtonText = this.isNewFile ? 'Salvar Como' : 'Salvar';
+    const saveButtonText = this.isNewFile ? 'Salvar arquivo' : 'Salvar';
     
     this.root.innerHTML=`
       <div class="container">
         <div class="header">
-          <span class="title">${escapeHtml(currentFileName)}</span>
+          ${this.isEditing && this.isNewFile
+            ? '<input id="fileName" class="name-input" aria-label="Nome do arquivo" placeholder="Nome do arquivo, como notas.txt">'
+            : `<span class="title">${escapeHtml(currentFileName)}</span>`}
           <div class="header-actions">
             ${showEditButton ? '<button class="btn" id="editBtn">Editar</button>' : ''}
             ${showSaveButton ? `<button class="btn btn-primary" id="saveBtn">${saveButtonText}</button>` : ''}
@@ -817,7 +843,7 @@ class FileViewer extends HTMLElement {
       </div>`;
       
     // Add event listeners
-    this.attachButtonEventListeners(saveButtonText);
+    this.attachButtonEventListeners();
   }
 
   renderContent(content: string): string {
@@ -855,7 +881,7 @@ ${escapeHtml(content)}</textarea>
     }
   }
 
-  attachButtonEventListeners(saveButtonText: string) {
+  attachButtonEventListeners() {
     // Edit button event listener
     const editBtn = this.root.querySelector('#editBtn');
     if (editBtn) {
@@ -870,22 +896,38 @@ ${escapeHtml(content)}</textarea>
     // Save button event listener
     const saveBtn = this.root.querySelector('#saveBtn');
     if (saveBtn) {
-      saveBtn.addEventListener('click', () => {
-        const textarea = this.root.querySelector('#text') as HTMLTextAreaElement;
-        const content = textarea ? textarea.value : '';
-        console.log('Action:', saveButtonText, 'File:', this.currentFile, 'Content:', content);
-        // Switch back to read-only mode after save
-        this.isEditing = false;
-        if (this.currentFile) {
-          this.currentFile.content = content;
-        }
-        this.render();
-        this.updateCounters();
-        this.attachTextareaListeners();
-      });
+      saveBtn.addEventListener('click', () => this.save());
     }
+    this.root.querySelector('#fileName')?.addEventListener('keydown', event => {
+      if ((event as KeyboardEvent).key === 'Enter') this.save();
+    });
   }
 
+  private save() {
+    const content = this.root.querySelector<HTMLTextAreaElement>('#text')!.value;
+    const nameInput = this.root.querySelector<HTMLInputElement>('#fileName');
+    const name = nameInput?.value.trim() ?? '';
+
+    if (nameInput && (!name || filesStore.hasRootName(name))) {
+      window.notifications?.show(name ? 'Já existe um arquivo com esse nome' : 'Dê um nome ao arquivo', 'error');
+      nameInput.focus();
+      return;
+    }
+
+    let file: FileNode;
+    try {
+      file = this.currentFile
+        ? filesStore.updateContent(this.currentFile.id, content)
+        : filesStore.add(name, content);
+    } catch (error) {
+      // Continua em edição, para a pessoa não perder o texto
+      console.error(error);
+      window.notifications?.show('Não foi possível salvar o arquivo', 'error');
+      return;
+    }
+    selectFile(file);
+    window.notifications?.show('Arquivo salvo', 'success');
+  }
 
   updateCounters() {
     let text = '';
