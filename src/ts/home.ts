@@ -70,8 +70,11 @@ class HomePage extends HTMLElement {
     const nebula = el('div', 'nebula');
     nebula.style.backgroundImage = `url(${nebulaUrl})`;
     const layers = { nebula, stars: layer('stars'), veil: layer('veil') };
-    const { passage, first } = openingPassage();
-    const stage = el('div', 'stage', createClock(passage, first && settingsStore.motion.symbol));
+    const stage = el('div', 'stage');
+    if (settingsStore.clock) {
+      const { passage, first } = openingPassage();
+      stage.append(createClock(passage, first && settingsStore.motion.symbol));
+    }
     this.strip.setAttribute('aria-label', 'Resumo');
 
     const shortcuts = el('nav', 'shortcuts', ...SHORTCUTS.map(({ key, icon: iconName, label, href }) => {
@@ -92,7 +95,7 @@ class HomePage extends HTMLElement {
         if (!await trySave(() => settingsStore.setMotion({ symbol: true, effects: true }))) return;
         hint.remove();
         scene.setEffects(settingsStore.motion.effects);
-        stage.querySelector('.clock')!.classList.add('entering');
+        stage.querySelector('.clock')?.classList.add('entering');
       }, 'more'));
       stage.append(hint);
     }

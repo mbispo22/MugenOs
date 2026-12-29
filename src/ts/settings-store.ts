@@ -46,6 +46,15 @@ class SettingsStore {
     this.values.set('symbol', values[0]).set('effects', values[1]);
   }
 
+  /** O relógio, a data e a passagem no centro da página inicial. Desligados, fica só a galáxia. */
+  get clock(): boolean {
+    return this.values.get('clock') !== 'off';
+  }
+
+  async setClock(on: boolean) {
+    await this.set('clock', on ? 'on' : 'off');
+  }
+
   /** Posição da última passagem mostrada na página inicial, ou -1. */
   get passage(): number {
     return Number(this.values.get('passage') ?? -1);

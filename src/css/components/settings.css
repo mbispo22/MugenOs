@@ -26,6 +26,10 @@ p {
     cursor: pointer;
 }
 
+.check[hidden] {
+    display: none;
+}
+
 .check small {
     display: block;
     margin-top: 2px;

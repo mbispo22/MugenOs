@@ -271,10 +271,12 @@ try {
   await page.locator('radar-column .card.danger').getByText('Falta o próximo passo').waitFor();
   await page.screenshot({ path: 'e2e/telas/radar.png' });
 
-  // Configurações: desliga só os efeitos de imagem da página inicial.
+  // Configurações: desliga os efeitos de imagem e o relógio da página inicial.
   await page.locator('app-header').getByLabel('Configurações').click();
   await page.locator('appearance-settings').getByLabel('Efeitos de imagem').click();
   await page.getByText('Efeitos de imagem: desligado').waitFor();
+  await page.locator('appearance-settings').getByLabel('Relógio e passagem').click();
+  await page.getByText('Relógio e passagem: desligado').waitFor();
 
   // Tudo está no banco, que é um arquivo só: copiar esse arquivo basta como backup.
   page = await reopen(() => {
@@ -296,6 +298,8 @@ try {
 
   // Tudo continua lá depois de fechar e abrir o app.
   await watch();
+  await page.locator('home-page .stat').first().waitFor();
+  if (await page.locator('home-page .clock').count()) throw new Error('O relógio voltou sozinho ao abrir o app.');
   await page.locator('app-header .nav-links').getByText('Editor').click();
   await page.locator('repository-sidebar').getByText('teste.md').click();
   await page.locator('file-viewer #content').getByText('texto guardado').waitFor();
@@ -326,6 +330,8 @@ try {
   await page.locator('backup-settings').getByText('Nenhum backup ainda.').waitFor();
   const options = page.locator('appearance-settings');
   if (await options.getByLabel('Efeitos de imagem').isChecked()) throw new Error('Os efeitos voltaram a ligar sozinhos.');
+  await options.getByLabel('Relógio e passagem').click();
+  await page.getByText('Relógio e passagem: ligado').waitFor();
   if (!await options.getByLabel('Entrada do relógio').isChecked()) throw new Error('A entrada do relógio desligou junto.');
   await page.locator('backup-settings').getByText('Fazer backup agora').click();
   await page.locator('backup-settings li').getByText('.zip').waitFor();
