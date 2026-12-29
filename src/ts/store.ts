@@ -1,3 +1,5 @@
+import { execute, select } from './db.ts';
+
 export interface Step {
   id: string;
   text: string;
@@ -17,70 +19,63 @@ export interface Project {
 }
 
 class ProjectsStore extends EventTarget {
-  private storageKey = 'mugenProjectsData';
   private projects: Project[] = [];
 
-  constructor() {
-    super();
-    this.load();
+  async load() {
+    const rows = await select<Omit<Project, 'steps'> & { steps: string }>(`
+      SELECT id, name, type, description, start_date AS startDate, end_date AS endDate, steps,
+             created_at AS createdAt, updated_at AS updatedAt
+      FROM projects ORDER BY rowid`);
+    this.projects = rows.map(row => ({ ...row, steps: JSON.parse(row.steps) as Step[] }));
   }
 
-  private load() {
-    try {
-      this.projects = JSON.parse(localStorage.getItem(this.storageKey) || '[]');
-    } catch {
-      this.projects = [];
-    }
-  }
-
-  private save() {
-    localStorage.setItem(this.storageKey, JSON.stringify(this.projects));
+  // Chamado só depois de gravar: se o banco falhar, nada muda na tela
+  private show(projects: Project[]) {
+    this.projects = projects;
+    this.dispatchEvent(new CustomEvent('change'));
   }
 
   getAll(): Project[] {
     return [...this.projects];
   }
 
-  add(project: Project) {
-    this.projects.push(project);
-    this.save();
-    this.emitChange();
-  }
-
-  update(id: string, data: Partial<Project>) {
-    const idx = this.projects.findIndex(p => p.id === id);
-    if (idx >= 0) {
-      this.projects[idx] = { ...this.projects[idx], ...data };
-      this.save();
-      this.emitChange();
-    }
-  }
-
-  delete(id: string) {
-    this.projects = this.projects.filter(p => p.id !== id);
-    this.save();
-    this.emitChange();
-  }
-
-  toggleStep(projectId: string, stepId: string) {
-    const project = this.projects.find(p => p.id === projectId);
-    if (project) {
-      const step = project.steps.find(s => s.id === stepId);
-      if (step) {
-        step.completed = !step.completed;
-        this.save();
-        this.emitChange();
-      }
-    }
-  }
-
-  getById(id: string) {
+  getById(id: string): Project | undefined {
     return this.projects.find(p => p.id === id);
   }
 
-  private emitChange() {
-    this.dispatchEvent(new CustomEvent('change', { detail: this.getAll() }));
+  async add(project: Project) {
+    await execute(
+      `INSERT INTO projects (id, name, type, description, start_date, end_date, steps, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [project.id, project.name, project.type, project.description, project.startDate, project.endDate,
+        JSON.stringify(project.steps), project.createdAt]);
+    this.show([...this.projects, project]);
+  }
+
+  async update(id: string, data: Partial<Project>) {
+    const current = this.getById(id);
+    if (!current) return;
+    const project = { ...current, ...data };
+    await execute(
+      `UPDATE projects SET name = $2, type = $3, description = $4, start_date = $5, end_date = $6,
+              steps = $7, updated_at = $8
+       WHERE id = $1`,
+      [id, project.name, project.type, project.description, project.startDate, project.endDate,
+        JSON.stringify(project.steps), project.updatedAt]);
+    this.show(this.projects.map(p => p.id === id ? project : p));
+  }
+
+  async delete(id: string) {
+    await execute('DELETE FROM projects WHERE id = $1', [id]);
+    this.show(this.projects.filter(p => p.id !== id));
+  }
+
+  async toggleStep(projectId: string, stepId: string) {
+    const steps = this.getById(projectId)?.steps
+      .map(s => s.id === stepId ? { ...s, completed: !s.completed } : s);
+    if (steps) await this.update(projectId, { steps });
   }
 }
 
 export const projectsStore = new ProjectsStore();
+await projectsStore.load();

@@ -1,3 +1,4 @@
+mod database;
 mod terminal;
 
 use tauri::webview::PageLoadEvent;
@@ -7,6 +8,7 @@ use terminal::Terminals;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(database::plugin())
         .manage(Terminals::default())
         .invoke_handler(tauri::generate_handler![
             terminal::terminal_list,

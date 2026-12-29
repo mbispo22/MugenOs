@@ -46,12 +46,21 @@ async function waitForVersion(expected) {
 try {
   spawn(process.argv[2], { stdio: 'ignore' });
   const page = await waitForVersion('0.1.1');
+  // Um item guardado antes da atualização precisa continuar no banco depois dela.
+  await page.locator('app-header .nav-links').getByText('Radar').click();
+  await page.locator('radar-column[name=vence]').getByText('Adicionar').click();
+  await page.locator('radar-column[name=vence] #title').fill('Guardado antes de atualizar');
+  await page.locator('radar-column[name=vence] #date').fill('2030-01-01');
+  await page.locator('radar-column[name=vence] #date').press('Enter');
+  await page.locator('radar-column .card').getByText('Guardado antes de atualizar').waitFor();
   await page.getByText('MugenOs 0.1.2 disponível').waitFor({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Atualizar' }).click();
   const updated = await waitForVersion('0.1.2');
   await updated.getByRole('heading', { name: 'Sistema Infinito' }).waitFor({ timeout: 30_000 });
   if (await updated.locator('update-banner').count()) throw new Error('O aviso continua depois de atualizar.');
-  console.log('O app se atualizou da 0.1.1 para a 0.1.2 e abriu de novo.');
+  await updated.locator('app-header .nav-links').getByText('Radar').click();
+  await updated.locator('radar-column .card').getByText('Guardado antes de atualizar').waitFor({ timeout: 30_000 });
+  console.log('O app se atualizou da 0.1.1 para a 0.1.2, abriu de novo e manteve os dados.');
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

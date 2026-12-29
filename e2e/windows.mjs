@@ -3,10 +3,15 @@
 // O WebView2 precisa estar com a porta de depuração 9222 ligada; veja windows.yml.
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { chromium } from 'playwright-core';
 
 const PORT = 9222;
+const DATA = join(process.env.APPDATA, 'io.github.mbispo22.mugenos');
+const DATABASE = join(DATA, 'mugenos.db');
+const BACKUP = join(process.env.TEMP, 'copia-mugenos.db');
 let app = open();
 mkdirSync('e2e/telas', { recursive: true });
 
@@ -17,11 +22,12 @@ function open() {
 }
 
 // Fecha a janela como o botão X faz, sem forçar, e abre o app de novo.
-async function reopen() {
+async function reopen(whileClosed = () => {}) {
   const closed = once(app, 'exit');
   execFileSync('taskkill', ['/PID', String(app.pid)]);
   await closed;
   await new Promise(resolve => setTimeout(resolve, 3000)); // O WebView2 libera a porta 9222.
+  whileClosed();
   app = open();
   return connect();
 }
@@ -46,12 +52,16 @@ let page;
 try {
   page = await connect();
   const problems = [];
-  const watch = () => {
+  const watch = async () => {
     page.setDefaultTimeout(30_000);
+    // O app de um pull request é a 0.1.0, então ele oferece a versão já publicada.
+    // O clique pelo código não tira o foco do terminal.
+    const later = page.locator('update-banner .later');
+    await page.addLocatorHandler(later, () => later.evaluate(button => button.click()));
     page.on('console', message => { if (message.type() === 'error') problems.push(message.text()); });
     page.on('pageerror', error => problems.push(error.message));
   };
-  watch();
+  await watch();
 
   const header = page.locator('app-header .nav-links');
   const rows = page.locator('terminal-panel .screen:not([hidden]) .xterm-rows');
@@ -139,9 +149,26 @@ try {
   await page.locator('radar-column .card.danger').getByText('Falta o próximo passo').waitFor();
   await page.screenshot({ path: 'e2e/telas/radar.png' });
 
+  // Tudo está no banco, que é um arquivo só: copiar esse arquivo basta como backup.
+  page = await reopen(() => {
+    const files = readdirSync(DATA).filter(name => name.startsWith('mugenos.db'));
+    if (files.join() !== 'mugenos.db') throw new Error(`Há arquivos além do banco: ${files.join(', ')}`);
+    copyFileSync(DATABASE, BACKUP);
+  });
+  const copy = new DatabaseSync(BACKUP, { readOnly: true });
+  const found = copy.prepare(`
+    SELECT (SELECT name FROM projects) AS project,
+           (SELECT content FROM files WHERE name = 'teste.txt') AS file,
+           (SELECT group_concat(amount) FROM finance_entries) AS entries,
+           (SELECT initial FROM finance_balance) AS balance,
+           (SELECT title FROM radar_items) AS radar`).get();
+  copy.close();
+  const expected = { project: 'Projeto editado', file: 'texto guardado', entries: '15050,90000', balance: 100000, radar: 'Decisão de teste' };
+  if (JSON.stringify(found) !== JSON.stringify(expected)) throw new Error(`O banco tem outros dados: ${JSON.stringify(found)}`);
+  console.log('Banco conferido:', DATABASE);
+
   // Tudo continua lá depois de fechar e abrir o app.
-  page = await reopen();
-  watch();
+  await watch();
   await page.locator('app-header .nav-links').getByText('Editor').click();
   await page.locator('repository-sidebar').getByText('teste.txt').click();
   await page.locator('file-viewer #content').getByText('texto guardado').waitFor();
@@ -159,8 +186,20 @@ try {
   await page.locator('project-card').getByText('Sim, apagar').click();
   await page.locator('project-card').waitFor({ state: 'detached' });
 
+  // Voltar a cópia para o lugar traz de volta o que foi apagado.
+  page = await reopen(() => copyFileSync(BACKUP, DATABASE));
+  await watch();
+  await page.locator('app-header .nav-links').getByText('Radar').click();
+  await page.locator('radar-column .card').getByText('Decisão de teste').waitFor();
+  await page.locator('app-header .nav-links').getByText('Projetos').click();
+  await page.locator('project-card').getByText('Projeto editado').waitFor();
+
+  // Nada fica no armazenamento interno do WebView.
+  const leftover = await page.evaluate(() => Object.keys(localStorage));
+  if (leftover.length > 0) throw new Error(`Sobrou no armazenamento interno: ${leftover.join(', ')}`);
+
   if (problems.length > 0) throw new Error(`Erros no console:\n${problems.join('\n')}`);
-  console.log('O terminal, Projetos, o Editor, Finanças e o Radar funcionam no app instalado.');
+  console.log('O terminal, Projetos, o Editor, Finanças e o Radar funcionam no app instalado, e o backup do banco pode ser restaurado.');
 } catch (error) {
   await page?.screenshot({ path: 'e2e/telas/falha.png' }).catch(() => {});
   console.error(error);

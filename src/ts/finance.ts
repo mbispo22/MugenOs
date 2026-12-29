@@ -1,6 +1,6 @@
 import { controlsSheet, financeSheet, projectStatsSheet } from './css.ts';
 import { formatDate, onDayChange, today } from './dates.ts';
-import { button, deleteButton, el, trySave } from './dom.ts';
+import { button, deleteButton, el, onSubmit, trySave } from './dom.ts';
 import { CATEGORIES, financeStore, formatMoney, parseMoney, type Bill, type Category, type EntryType, type FlowItem } from './finance-store.ts';
 
 const notify = (message: string, type: 'success' | 'error' = 'success') => window.notifications?.show(message, type);
@@ -61,10 +61,9 @@ class FinanceSummary extends HTMLElement {
     form.querySelector('.actions')!.append(button('Cancelar', close));
     const input = form.querySelector('input')!;
     input.value = (current / 100).toFixed(2).replace('.', ',');
-    form.addEventListener('submit', e => {
-      e.preventDefault();
+    onSubmit(form, async () => {
       const amount = readAmount(input, true);
-      if (amount !== null) trySave(() => financeStore.setBalance(amount));
+      if (amount !== null) await trySave(() => financeStore.setBalance(amount));
     });
     form.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     requestAnimationFrame(() => input.select());
@@ -101,13 +100,12 @@ class QuickEntry extends HTMLElement {
       amount.focus({ preventScroll: true });
     };
 
-    form.addEventListener('submit', e => {
-      e.preventDefault();
+    onSubmit(form, async () => {
       const cents = readAmount(amount);
       if (cents === null) return;
       const type = new FormData(form).get('type') as EntryType;
       const day = date.value || today();
-      const saved = trySave(() => financeStore.addEntry({
+      const saved = await trySave(() => financeStore.addEntry({
         amount: cents,
         type,
         date: day,
@@ -230,8 +228,8 @@ class FinanceBills extends HTMLElement {
 
     const actions = el('div', 'actions');
     if (status !== 'pago') {
-      actions.append(button('Marcar pago', () => {
-        if (trySave(() => financeStore.payBill(bill, month))) notify('Pago e lançado no fluxo');
+      actions.append(button('Marcar pago', async () => {
+        if (await trySave(() => financeStore.payBill(bill, month))) notify('Pago e lançado no fluxo');
       }));
     }
     actions.append(
@@ -274,8 +272,7 @@ class FinanceBills extends HTMLElement {
       form.querySelector<HTMLElement>('.check')!.hidden = false;
     }
 
-    form.addEventListener('submit', e => {
-      e.preventDefault();
+    onSubmit(form, async () => {
       const name = field('name').value.trim();
       if (!name) {
         notify('Digite o nome da conta', 'error');
@@ -285,7 +282,7 @@ class FinanceBills extends HTMLElement {
       const amount = readAmount(field('amount'));
       if (amount === null) return;
       const data = { name, amount, dueDay: Number(field('day').value), category: category.value as Category };
-      if (trySave(() => bill ? financeStore.updateBill(bill.id, data) : financeStore.addBill(data, field('paid').checked))) close();
+      if (await trySave(() => bill ? financeStore.updateBill(bill.id, data) : financeStore.addBill(data, field('paid').checked))) close();
     });
     form.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 

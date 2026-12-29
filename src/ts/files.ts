@@ -1,3 +1,5 @@
+import { execute, select } from './db.ts';
+
 export interface FileNode {
   id: string;
   name: string;
@@ -6,83 +8,50 @@ export interface FileNode {
   children?: FileNode[];
 }
 
-// Arquivos de demonstração, que aparecem até a pessoa salvar algo pela primeira vez
-const demoFiles: FileNode[] = [
-  { id: '1', name: 'BoasVindas.md', type: 'file', content: '# MugenOs Editor\n\nSelecione um arquivo para começar.' },
-  { 
-    id: '2', 
-    name: 'Projetos', 
-    type: 'folder', 
-    children: [
-      { id: '3', name: 'Ideias.txt', type: 'file', content: '- Conquistar o mundo\n- Aprender TypeScript\n- Criar o melhor sistema de organização' },
-      { 
-        id: '4', 
-        name: 'Financeiro', 
-        type: 'folder', 
-        children: [
-          { id: '5', name: 'planejamento.md', type: 'file', content: '## Orçamento 2025\n\n### Receitas\n- Salário: R$ 5.000\n- Freelance: R$ 1.500\n\n### Despesas\n- Aluguel: R$ 1.200\n- Alimentação: R$ 800' }
-        ]
-      }
-    ]
-  }
-];
+type FileRow = Omit<FileNode, 'children'> & { parentId?: string };
 
 class FilesStore extends EventTarget {
-  private storageKey = 'mugenFilesData';
-  private tree: FileNode[] = this.load();
+  private rows: FileRow[] = [];
 
-  private load(): FileNode[] {
-    try {
-      const saved = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
-      if (Array.isArray(saved)) return saved;
-    } catch {
-      // Dados ilegíveis: volta para os arquivos de demonstração
-    }
-    return demoFiles;
+  async load() {
+    this.rows = await select<FileRow>('SELECT id, parent_id AS parentId, name, type, content FROM files ORDER BY rowid');
   }
 
-  // Grava antes de trocar a árvore: se o armazenamento falhar, nada muda na tela
-  private commit(tree: FileNode[]) {
-    localStorage.setItem(this.storageKey, JSON.stringify(tree));
-    this.tree = tree;
+  // Chamado só depois de gravar: se o banco falhar, nada muda na tela
+  private show(rows: FileRow[]) {
+    this.rows = rows;
     this.dispatchEvent(new CustomEvent('change'));
   }
 
-  getTree(): FileNode[] {
-    return this.tree;
+  getTree(parentId?: string): FileNode[] {
+    return this.rows.filter(row => row.parentId === parentId).map(({ id, name, type, content }) =>
+      type === 'folder' ? { id, name, type, children: this.getTree(id) } : { id, name, type, content });
   }
 
   getById(id: string): FileNode | undefined {
-    return findFile(this.tree, id);
+    return this.rows.find(row => row.id === id && row.type === 'file');
   }
 
   hasRootName(name: string): boolean {
-    return this.tree.some(item => item.name.toLowerCase() === name.toLowerCase());
+    return this.rows.some(row => !row.parentId && row.name.toLowerCase() === name.toLowerCase());
   }
 
-  add(name: string, content: string): FileNode {
-    const file: FileNode = { id: crypto.randomUUID(), name, type: 'file', content };
-    this.commit([...this.tree, file]);
+  async add(name: string, content: string): Promise<FileNode> {
+    const file: FileRow = { id: crypto.randomUUID(), name, type: 'file', content };
+    await execute("INSERT INTO files (id, name, type, content) VALUES ($1, $2, 'file', $3)", [file.id, name, content]);
+    this.show([...this.rows, file]);
     return file;
   }
 
-  updateContent(id: string, content: string): FileNode {
-    const tree = structuredClone(this.tree);
-    const file = findFile(tree, id);
-    if (!file) throw new Error(`Arquivo ${id} não encontrado`);
-    file.content = content;
-    this.commit(tree);
+  async updateContent(id: string, content: string): Promise<FileNode> {
+    const current = this.getById(id);
+    if (!current) throw new Error(`Arquivo ${id} não encontrado`);
+    await execute('UPDATE files SET content = $2 WHERE id = $1', [id, content]);
+    const file = { ...current, content };
+    this.show(this.rows.map(row => row.id === id ? file : row));
     return file;
   }
-}
-
-function findFile(items: FileNode[], id: string): FileNode | undefined {
-  for (const item of items) {
-    if (item.id === id && item.type === 'file') return item;
-    const found = findFile(item.children ?? [], id);
-    if (found) return found;
-  }
-  return undefined;
 }
 
 export const filesStore = new FilesStore();
+await filesStore.load();

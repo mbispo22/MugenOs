@@ -15,7 +15,7 @@ O MugenOs é um aplicativo para Windows que reúne seus projetos, seus arquivos 
 | Módulo | Situação | O que faz |
 | :--- | :--- | :--- |
 | 📁 **Projetos** | ✅ Funcional | Cadastra, edita e apaga projetos com tipo, prazo e etapas, e mostra o progresso de cada um. |
-| 📝 **Editor** | ✅ Funcional | Cria e edita arquivos de texto puro, guardados dentro do MugenOs. |
+| 📝 **Editor** | ✅ Funcional | Cria e edita arquivos de texto puro, guardados no banco do MugenOs. |
 | 💻 **Terminal** | ✅ Funcional | O PowerShell do seu computador, em abas, dentro do app. |
 | 💸 **Finanças** | ✅ Funcional | Mostra o saldo dos próximos 30 dias e o dia mais apertado, com contas fixas, dívidas e lançamento rápido. |
 | 📡 **Radar** | ✅ Funcional | Reúne em três colunas o que vence, o que depende de outra pessoa e o que você decidiu e não executou. Substitui o antigo Compromissos. |
@@ -49,13 +49,27 @@ Três colunas, sem agenda, sem horário e sem notificação.
 
 **Concluir** remove o item.
 
+## 💾 Seus dados e backup
+
+Projetos, Editor, Finanças e Radar guardam tudo em um banco SQLite só, neste arquivo:
+
+```
+%APPDATA%\io.github.mbispo22.mugenos\mugenos.db
+```
+
+Para chegar nele, aperte Win+R, cole `%APPDATA%\io.github.mbispo22.mugenos` e aperte Enter.
+
+- **Fazer backup:** feche o MugenOs e copie `mugenos.db`. Não há outro arquivo para levar junto.
+- **Restaurar:** feche o MugenOs e coloque a cópia no lugar do arquivo, com o mesmo nome.
+- **Atualizar o app** não mexe no banco. Ao **desinstalar**, a opção de apagar os dados do aplicativo apaga o banco também.
+
 ## 🔄 De site para aplicativo
 
 O MugenOs começou como um site. O plano antigo era completá-lo com um servidor em C, PostgreSQL, MinIO e Docker, mas nada disso chegou a ser feito.
 
 O plano agora é outro: um aplicativo de Windows feito com [Tauri](https://v2.tauri.app).
 
-- **Sem servidor:** o MugenOs é de uso pessoal, então não precisa de banco de dados nem de hospedagem.
+- **Sem servidor:** o MugenOs é de uso pessoal, então os dados ficam em um arquivo no seu computador, sem hospedagem.
 - **Acesso ao computador:** um app consegue abrir o PowerShell, e um site não.
 - **Mesmas telas:** a interface em TypeScript foi aproveitada, porque o Tauri mostra páginas web dentro de uma janela do Windows.
 - **Instalador leve:** cerca de 2 MB, já que o app usa o WebView2 do próprio Windows.
@@ -70,7 +84,7 @@ O plano agora é outro: um aplicativo de Windows feito com [Tauri](https://v2.ta
 │        │                                │                   │
 └────────┼────────────────────────────────┼───────────────────┘
          ▼                                ▼
-   localStorage                       PowerShell
+   Banco SQLite                       PowerShell
    (projetos, arquivos,               (terminais abertos)
    finanças e radar)
 ```
@@ -80,7 +94,7 @@ O plano agora é outro: um aplicativo de Windows feito com [Tauri](https://v2.ta
 | **App** | Tauri 2 (Rust) |
 | **Interface** | HTML, CSS, TypeScript e Web Components, sem framework |
 | **Terminal** | xterm.js na tela e portable-pty no Rust |
-| **Dados** | `localStorage` |
+| **Dados** | SQLite, pelo plugin oficial de SQL do Tauri |
 | **Build** | Vite |
 
 A interface e o PowerShell conversam só por dentro do app, sem abrir nenhuma porta de rede.
@@ -93,7 +107,7 @@ A interface e o PowerShell conversam só por dentro do app, sem abrir nenhuma po
 
 O Windows pode mostrar um aviso, porque o instalador ainda não tem assinatura digital.
 
-O que você salvou no navegador não aparece no app: cada um guarda os próprios dados.
+Os dados ficam só no app. No navegador, as telas abrem, mas nada é salvo.
 
 ## ⚙️ Desenvolver
 
@@ -110,11 +124,11 @@ npm run tauri dev
 | :--- | :--- |
 | `npm run tauri dev` | Abre o app em modo de desenvolvimento |
 | `npm run tauri build` | Gera o instalador em `src-tauri/target/release/bundle/nsis/` |
-| `npm run dev` | Abre só a interface no navegador, em `http://localhost:5173`, sem o terminal |
+| `npm run dev` | Abre só a interface no navegador, em `http://localhost:5173`, sem o terminal e sem salvar dados |
 | `npm run build` | Verifica os tipos e gera a interface em `dist/` |
 | `npm run preview` | Mostra no navegador a interface gerada |
 
-Para mexer só na interface, basta o Node.js.
+Para mexer só na interface, basta o Node.js. As tabelas do banco ficam em `src-tauri/src/database.rs`.
 
 ## 🚀 Próximos passos
 
@@ -126,6 +140,7 @@ Para mexer só na interface, basta o Node.js.
 - [x] Salvar de verdade os arquivos do Editor
 - [x] Módulo Finanças
 - [x] Módulo Radar, no lugar de Compromissos
+- [x] Banco SQLite único para todos os módulos
 
 ## ⛩️ Filosofia
 

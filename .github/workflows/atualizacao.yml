@@ -6,6 +6,7 @@ on:
     paths:
       - 'src-tauri/**'
       - 'src/ts/updates.ts'
+      - 'src/ts/db.ts'
       - 'e2e/update.mjs'
       - '.github/workflows/atualizacao.yml'
   workflow_dispatch:
