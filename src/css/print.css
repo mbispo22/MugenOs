@@ -1,0 +1,49 @@
+/* Exportar PDF: a folha só existe na impressão, em tema claro */
+.print-page {
+    display: none;
+}
+
+@media print {
+    :root {
+        color-scheme: light;
+        --accent: #6d3fd1;
+        --bg-muted: #f3f3f3;
+        --border-strong: #cfcfcf;
+        --fg-default: #111;
+        --fg-muted: #555;
+    }
+
+    html,
+    body.editor-page {
+        display: block;
+        height: auto;
+        min-height: 0;
+        background: #fff;
+    }
+
+    body > * {
+        display: none !important;
+    }
+
+    body > .print-page {
+        display: block !important;
+        color: #111;
+        font-size: 11pt;
+    }
+
+    .print-page :is(h1, h2, h3, h4, h5, h6) {
+        break-after: avoid;
+    }
+
+    .print-page :is(li, tr, img) {
+        break-inside: avoid;
+    }
+
+    .print-page pre {
+        white-space: pre-wrap;
+    }
+
+    .print-page table {
+        display: table;
+    }
+}

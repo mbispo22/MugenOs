@@ -1,6 +1,7 @@
 mod backup;
 mod cloud;
 mod database;
+mod export;
 mod terminal;
 
 use tauri::webview::PageLoadEvent;
@@ -10,11 +11,14 @@ use terminal::Terminals;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_opener::init())
         .plugin(database::plugin())
         .plugin(tauri_plugin_dialog::init())
         .manage(Terminals::default())
         .manage(backup::Busy::default())
         .invoke_handler(tauri::generate_handler![
+            export::export_markdown,
+            export::export_pdf,
             terminal::terminal_list,
             terminal::terminal_create,
             terminal::terminal_attach,

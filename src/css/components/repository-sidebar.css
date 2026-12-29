@@ -16,13 +16,40 @@
     font-weight: 500;
 }
 
-.new-file-btn {
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border-color: transparent;
-    background: transparent;
-    color: var(--fg-muted);
+.menu {
+    position: fixed;
+    inset: auto;
+    min-width: 180px;
+    margin: 0;
+    padding: 4px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--bg-default);
+    color: var(--fg-default);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+.menu button {
+    display: block;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font: 400 13px var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+}
+
+.menu button:hover,
+.menu button:focus {
+    outline: none;
+    background: var(--bg-badge);
+}
+
+.menu .danger {
+    color: var(--danger-fg);
 }
 
 .file-tree {
@@ -31,6 +58,11 @@
     padding: 0 14px 14px;
     overflow-y: auto;
     list-style: none;
+}
+
+.drop {
+    border-radius: var(--radius);
+    background: var(--accent-subtle);
 }
 
 .nested {
@@ -58,14 +90,104 @@
     flex: none;
 }
 
-.file-item.file {
+button.file-item {
     cursor: pointer;
 }
 
-.file-item.file:hover,
-.file-item.file.active {
+.name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    border-radius: var(--radius);
+}
+
+.row .file-item {
+    flex: 1;
+    min-width: 0;
+}
+
+.row:hover,
+.row.active {
     background: var(--bg-muted);
+}
+
+.row:hover .file-item,
+.row.active .file-item {
     color: var(--fg-default);
+}
+
+.folder > svg:first-child {
+    width: 12px;
+    margin-right: -4px;
+    transition: transform 0.15s ease;
+}
+
+.folder[aria-expanded='true'] > svg:first-child {
+    transform: rotate(90deg);
+}
+
+.naming input:not([type='checkbox']) {
+    min-height: 28px;
+    padding: 2px 8px;
+}
+
+.icon-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--fg-subtle);
+    cursor: pointer;
+}
+
+.icon-btn:hover {
+    color: var(--fg-default);
+}
+
+/* Aparecem com o mouse sobre a pasta ou pelo teclado, para sobrar espaço para o nome */
+.row:not(:hover, :focus-within) .extra {
+    width: 0;
+    overflow: hidden;
+}
+
+.delete:hover {
+    color: var(--danger-fg);
+}
+
+.confirm {
+    margin: 4px 0;
+    padding: 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    font-size: 13px;
+}
+
+.confirm p {
+    margin: 0 0 8px;
+    overflow-wrap: anywhere;
+}
+
+.confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.empty {
+    padding: 8px 10px;
+    color: var(--fg-muted);
 }
 
 @media (max-width: 859px) {
@@ -74,12 +196,12 @@
         border-bottom: 1px solid var(--border-muted);
     }
 
-    .file-item.file,
-    .new-file-btn {
+    .file-item,
+    .icon-btn {
         min-height: 44px;
     }
 
-    .new-file-btn {
+    .icon-btn {
         width: 44px;
     }
 }

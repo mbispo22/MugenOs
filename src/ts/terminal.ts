@@ -217,7 +217,15 @@ class TerminalPanel extends HTMLElement {
     if (tab.id !== undefined) sessionStorage.setItem(ACTIVE_KEY, String(tab.id));
     this.updateEmptyState();
     this.fitActive();
-    tab.terminal.focus();
+    if (!this.isTypingElsewhere()) tab.terminal.focus();
+  }
+
+  /** No Editor, o shell pode terminar de abrir enquanto a pessoa já escreve no arquivo. */
+  private isTypingElsewhere(): boolean {
+    let focused = document.activeElement;
+    while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
+    return focused instanceof HTMLElement && focused.getRootNode() !== this.root
+      && (focused.isContentEditable || focused.matches('input, textarea'));
   }
 
   private removeTab(tab: Tab) {
