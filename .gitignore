@@ -87,7 +87,15 @@ temp/
 # Database dumps
 *.sql
 *.sqlite
+*.sqlite3
 *.db
+*.db3
+# Arquivos auxiliares do SQLite, que também guardam dados
+*.db-*
+*.sqlite-*
+*.sqlite3-*
+# Backups do MugenOs: vão só para o repositório privado
+MugenOs-*.zip
 
 # Certificates
 *.pem
