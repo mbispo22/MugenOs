@@ -12,7 +12,6 @@ import {
     editProjectModalSheet
 } from './css.ts';
 import { onSubmit, trySave } from './dom.ts';
-import { filesStore, type FileNode } from './files.ts';
 import { projectsStore, type Project, type Step } from './store.ts';
 
 import './notifications.ts';
@@ -34,11 +33,6 @@ const CHEVRON = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 
 function currentPage(): string {
   const name = location.pathname.split('/').pop()?.replace(/\.html$/, '') || 'index';
   return `${name}.html`;
-}
-
-// O app tem acesso ao PowerShell: conteúdo de arquivo nunca pode virar HTML
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function current(page: string): string {
