@@ -18,8 +18,12 @@ interface Tab {
   fit: FitAddon;
   screen: HTMLElement;
   button: HTMLElement;
+  /** Aviso de tamanho novo ao shell, à espera de o tamanho parar de mudar. */
+  resizing?: number;
 }
 
+/** Milissegundos sem mudar para um tamanho valer. */
+const SETTLE_TIME = 100;
 const ACTIVE_KEY = 'mugenActiveTerminal';
 const CLOSE_ICON = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
 const PLUS_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg>';
@@ -78,7 +82,20 @@ class TerminalPanel extends HTMLElement {
     // O xterm mede a letra ao abrir, então a fonte precisa estar carregada.
     this.fontFamily = getComputedStyle(this).getPropertyValue('--font-mono').trim() || 'monospace';
     await document.fonts.load(`14px ${this.fontFamily}`).catch(() => []);
+    await this.settleSize();
     await this.restore();
+  }
+
+  /**
+   * Espera o espaço do terminal parar de mudar: o cabeçalho depende do banco e pode chegar depois.
+   * A cada mudança de tamanho o Windows redesenha o shell, e o que estava na tela se perde.
+   */
+  private async settleSize() {
+    await customElements.whenDefined('app-header');
+    const { clientWidth, clientHeight } = this.element('.screens');
+    await new Promise(resolve => setTimeout(resolve, SETTLE_TIME));
+    const now = this.element('.screens');
+    if (now.clientWidth !== clientWidth || now.clientHeight !== clientHeight) await this.settleSize();
   }
 
   /** Volta aos shells que continuaram abertos enquanto a pessoa estava em outra página. */
@@ -178,7 +195,10 @@ class TerminalPanel extends HTMLElement {
     });
 
     terminal.open(screen);
-    terminal.onResize(() => void this.resize(tab));
+    terminal.onResize(() => {
+      clearTimeout(tab.resizing);
+      tab.resizing = setTimeout(() => void this.resize(tab), SETTLE_TIME);
+    });
     terminal.attachCustomKeyEventHandler(event => this.handleShortcut(terminal, event));
     this.tabs.push(tab);
     return tab;
