@@ -5,6 +5,7 @@ import { el } from './dom.ts';
 import { financeStore, formatMoney, type Flow } from './finance-store.ts';
 import { startScene } from './home-scene.ts';
 import { radarStore } from './radar-store.ts';
+import { settingsStore } from './settings-store.ts';
 import { projectsStore, type Project } from './store.ts';
 
 const MAX_ROWS = 3;
@@ -69,7 +70,7 @@ class HomePage extends HTMLElement {
     this.root.append(canvas, el('main', '',
       el('h1', '', 'MugenOs'), stage, el('div', 'side left', this.money, shortcuts), this.work, this.strip));
     this.render();
-    startScene(canvas, stage);
+    startScene(canvas, stage, settingsStore.parallax);
     onDayChange(() => this.render());
     window.addEventListener('keydown', openShortcut);
 

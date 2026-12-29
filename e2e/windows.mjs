@@ -149,6 +149,11 @@ try {
   await page.locator('radar-column .card.danger').getByText('Falta o próximo passo').waitFor();
   await page.screenshot({ path: 'e2e/telas/radar.png' });
 
+  // Configurações: desliga o parallax da página inicial.
+  await page.locator('app-header').getByLabel('Configurações').click();
+  await page.locator('appearance-settings').getByRole('checkbox').click();
+  await page.getByText('Parallax desligado').waitFor();
+
   // Tudo está no banco, que é um arquivo só: copiar esse arquivo basta como backup.
   page = await reopen(() => {
     const files = readdirSync(DATA).filter(name => name.startsWith('mugenos.db'));
@@ -194,17 +199,43 @@ try {
   await page.locator('app-header .nav-links').getByText('Projetos').click();
   await page.locator('project-card').getByText('Projeto editado').waitFor();
 
+  // Configurações: faz um zip, apaga um item e o traz de volta pelo zip.
+  await page.locator('app-header').getByLabel('Configurações').click();
+  await page.locator('backup-settings').getByText('Nenhum backup ainda.').waitFor();
+  if (await page.locator('appearance-settings').getByRole('checkbox').isChecked()) throw new Error('O parallax voltou a ligar sozinho.');
+  await page.locator('backup-settings').getByText('Fazer backup agora').click();
+  await page.locator('backup-settings li').getByText('.zip').waitFor();
+  await page.screenshot({ path: 'e2e/telas/configuracoes.png' });
+  await page.locator('app-header .nav-links').getByText('Radar').click();
+  await page.locator('radar-column .card').getByText('Concluir').click();
+  await page.locator('radar-column .card').waitFor({ state: 'detached' });
+  await page.locator('app-header').getByLabel('Configurações').click();
+  await page.locator('backup-settings li').getByRole('button', { name: 'Restaurar' }).click();
+  await page.screenshot({ path: 'e2e/telas/restaurar.png' });
+  const restarted = once(app, 'exit');
+  await page.locator('backup-settings').getByText('Sim, restaurar').click();
+  await restarted;
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  page = await connect(); // O app abriu de novo sozinho.
+  await watch();
+  await page.locator('app-header .nav-links').getByText('Radar').click();
+  await page.locator('radar-column .card').getByText('Decisão de teste').waitFor();
+  await page.locator('app-header').getByLabel('Configurações').click();
+  await page.locator('backup-settings li').getByText('antes-de-restaurar').waitFor();
+
   // Nada fica no armazenamento interno do WebView.
   const leftover = await page.evaluate(() => Object.keys(localStorage));
   if (leftover.length > 0) throw new Error(`Sobrou no armazenamento interno: ${leftover.join(', ')}`);
 
   if (problems.length > 0) throw new Error(`Erros no console:\n${problems.join('\n')}`);
-  console.log('O terminal, Projetos, o Editor, Finanças e o Radar funcionam no app instalado, e o backup do banco pode ser restaurado.');
+  console.log('O terminal, Projetos, o Editor, Finanças e o Radar funcionam no app instalado, e o backup pode ser restaurado, copiando o banco ou pelo zip.');
 } catch (error) {
   await page?.screenshot({ path: 'e2e/telas/falha.png' }).catch(() => {});
   console.error(error);
   process.exitCode = 1;
 } finally {
   app.kill();
+  // Depois de restaurar, o app aberto é outro processo.
+  try { execFileSync('taskkill', ['/F', '/IM', 'mugenos.exe']); } catch { /* Já fechou. */ }
 }
 process.exit();

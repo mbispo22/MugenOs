@@ -2,24 +2,44 @@
 //! No Windows, `%APPDATA%\io.github.mbispo22.mugenos\mugenos.db`.
 //! As telas leem e gravam por `src/ts/db.ts`.
 
+use sqlx::{migrate::MigrationType, SqlSafeStr};
 use tauri::{plugin::TauriPlugin, Runtime};
 use tauri_plugin_sql::{Builder, Migration, MigrationKind, PluginConfig};
 
-const URL: &str = "sqlite:mugenos.db";
+pub const FILE: &str = "mugenos.db";
+pub const URL: &str = "sqlite:mugenos.db";
 
 pub fn plugin<R: Runtime>() -> TauriPlugin<R, Option<PluginConfig>> {
     Builder::new().add_migrations(URL, migrations()).build()
 }
 
+/// Versão e assinatura de cada migração, como ficam gravadas no banco.
+pub fn checksums() -> Vec<(i64, Vec<u8>)> {
+    let checksum = |migration: Migration| {
+        let sql = migration.sql.into_sql_str();
+        let same = sqlx::migrate::Migration::new(migration.version, "".into(), MigrationType::ReversibleUp, sql, false);
+        (migration.version, same.checksum.into_owned())
+    };
+    migrations().into_iter().map(checksum).collect()
+}
+
 /// Uma migração publicada nunca muda: o app recusa um banco criado com outro texto.
 /// Para alterar as tabelas, acrescente outra com a versão seguinte.
 fn migrations() -> Vec<Migration> {
-    vec![Migration {
-        version: 1,
-        description: "tabelas iniciais",
-        sql: INITIAL,
-        kind: MigrationKind::Up,
-    }]
+    vec![
+        Migration {
+            version: 1,
+            description: "tabelas iniciais",
+            sql: INITIAL,
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 2,
+            description: "preferencias",
+            sql: "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;",
+            kind: MigrationKind::Up,
+        },
+    ]
 }
 
 // Fica aqui, e não num arquivo .sql, porque o Git troca as quebras de linha no
