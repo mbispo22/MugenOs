@@ -65,6 +65,12 @@ a {
     background: var(--danger-bg);
 }
 
+.btn-small {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 13px;
+}
+
 form {
     display: flex;
     flex-direction: column;

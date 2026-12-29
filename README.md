@@ -8,7 +8,7 @@
 
 **Um sistema infinito para a sua organização pessoal.**
 
-O MugenOs é um aplicativo para Windows que reúne seus projetos, seus arquivos de texto e um terminal PowerShell na mesma janela. Ele roda inteiro no seu computador: não tem servidor, não pede login e funciona sem internet.
+O MugenOs é um aplicativo para Windows que reúne seus projetos, seus arquivos de texto, suas finanças, seus prazos e pendências e um terminal PowerShell na mesma janela. Ele roda inteiro no seu computador: não tem servidor, não pede login e funciona sem internet.
 
 ## ✨ Módulos
 
@@ -17,7 +17,8 @@ O MugenOs é um aplicativo para Windows que reúne seus projetos, seus arquivos 
 | 📁 **Projetos** | ✅ Funcional | Cadastra, edita e apaga projetos com tipo, prazo e etapas, e mostra o progresso de cada um. |
 | 📝 **Editor** | ✅ Funcional | Cria e edita arquivos de texto puro, guardados dentro do MugenOs. |
 | 💻 **Terminal** | ✅ Funcional | O PowerShell do seu computador, em abas, dentro do app. |
-| 💸 **Despesas** | 🚧 Em breve | Receitas e despesas com categorias, contas e relatórios. |
+| 💸 **Finanças** | ✅ Funcional | Mostra o saldo dos próximos 30 dias e o dia mais apertado, com contas fixas, dívidas e lançamento rápido. |
+| 📡 **Radar** | ✅ Funcional | Reúne em três colunas o que vence, o que depende de outra pessoa e o que você decidiu e não executou. Substitui o antigo Compromissos. |
 
 ## 💻 Terminal
 
@@ -28,6 +29,25 @@ O terminal abre o PowerShell de verdade, na sua pasta de usuário. Se o PowerShe
 - **Copiar e colar:** Ctrl+C copia quando há texto selecionado e interrompe o comando quando não há. Ctrl+V cola.
 
 O terminal só existe no app. No navegador, a página mostra um aviso, porque um site não pode executar comandos no seu computador.
+
+## 💸 Finanças
+
+Uma tela só, sem gráficos nem relatórios.
+
+- **Resumo:** saldo hoje, saldo em 30 dias e o menor saldo do período com a data, em vermelho quando fica negativo. Em **Editar saldo**, você informa quanto tem agora.
+- **Lançamento rápido:** digite o valor e aperte Enter. Até a data de hoje, o lançamento já conta como pago ou recebido. Com data futura, entra como previsto.
+- **Próximos 30 dias:** entradas e saídas em ordem de data, com o saldo acumulado ao lado de cada uma. As contas fixas em aberto entram sozinhas, e o que está atrasado conta como se fosse sair hoje.
+- **Fixas e dívidas:** contas que se repetem todo mês, em seis categorias. **Marcar pago** lança a saída no fluxo com a data de hoje.
+
+## 📡 Radar
+
+Três colunas, sem agenda, sem horário e sem notificação.
+
+- **Vence:** prazos com data. Ficam amarelos quando faltam 7 dias ou menos e vermelhos quando faltam 2 ou já venceram.
+- **Espera:** o que depende de outra pessoa, com quem é, há quantos dias você espera e o último contato.
+- **Decidi e não executei:** decisões com o próximo passo. Sem próximo passo, o item fica vermelho.
+
+**Concluir** remove o item.
 
 ## 🔄 De site para aplicativo
 
@@ -51,7 +71,8 @@ O plano agora é outro: um aplicativo de Windows feito com [Tauri](https://v2.ta
 └────────┼────────────────────────────────┼───────────────────┘
          ▼                                ▼
    localStorage                       PowerShell
-   (projetos e arquivos)              (terminais abertos)
+   (projetos, arquivos,               (terminais abertos)
+   finanças e radar)
 ```
 
 | Parte | Tecnologia |
@@ -72,7 +93,7 @@ A interface e o PowerShell conversam só por dentro do app, sem abrir nenhuma po
 
 O Windows pode mostrar um aviso, porque o instalador ainda não tem assinatura digital.
 
-Os projetos e arquivos salvos no navegador não aparecem no app: cada um guarda os próprios dados.
+O que você salvou no navegador não aparece no app: cada um guarda os próprios dados.
 
 ## ⚙️ Desenvolver
 
@@ -103,7 +124,8 @@ Para mexer só na interface, basta o Node.js.
 - [x] Terminal PowerShell dentro do app
 - [x] Editar, apagar e marcar etapas em Projetos
 - [x] Salvar de verdade os arquivos do Editor
-- [ ] Módulo de Despesas
+- [x] Módulo Finanças
+- [x] Módulo Radar, no lugar de Compromissos
 
 ## ⛩️ Filosofia
 

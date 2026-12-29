@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanças - MugenOs</title>
+
+    <link rel="stylesheet" href="/src/css/style.css">
+</head>
+<body>
+    <app-header></app-header>
+
+    <div class="layout">
+        <app-sidebar></app-sidebar>
+
+        <main class="content">
+            <section class="section">
+                <h1>Finanças</h1>
+                <p class="lead">Quanto você tem, quanto vai ter e qual é o dia mais apertado.</p>
+            </section>
+
+            <finance-summary></finance-summary>
+
+            <section class="section">
+                <h2>Lançamento rápido</h2>
+                <quick-entry></quick-entry>
+            </section>
+
+            <section class="section">
+                <h2>Próximos 30 dias</h2>
+                <finance-flow></finance-flow>
+            </section>
+
+            <finance-bills></finance-bills>
+        </main>
+    </div>
+
+    <script type="module" src="/src/ts/app.ts"></script>
+    <script type="module" src="/src/ts/finance.ts"></script>
+</body>
+</html>

@@ -11,6 +11,8 @@ import repositorySidebarStyles from '../css/components/repository-sidebar.css?ra
 import updateBannerStyles from '../css/components/update-banner.css?raw';
 import terminalPanelStyles from '../css/components/terminal-panel.css?raw';
 import xtermStyles from '@xterm/xterm/css/xterm.css?raw';
+import financeStyles from '../css/components/finance.css?raw';
+import radarStyles from '../css/components/radar.css?raw';
 import fileViewerStyles from '../css/components/file-viewer.css?raw';
 
 function createSheet(css: string): CSSStyleSheet {
@@ -32,4 +34,6 @@ export const repositorySidebarSheet = createSheet(repositorySidebarStyles);
 export const fileViewerSheet = createSheet(fileViewerStyles);
 export const updateBannerSheet = createSheet(updateBannerStyles);
 export const terminalPanelSheet = createSheet(terminalPanelStyles);
+export const financeSheet = createSheet(financeStyles);
+export const radarSheet = createSheet(radarStyles);
 export const xtermSheet = createSheet(xtermStyles);

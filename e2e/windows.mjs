@@ -1,4 +1,4 @@
-// Abre o app instalado no Windows e usa o terminal, Projetos e o Editor como uma pessoa usaria.
+// Abre o app instalado no Windows e usa todos os módulos como uma pessoa usaria.
 // Uso: node e2e/windows.mjs <caminho do mugenos.exe>
 // O WebView2 precisa estar com a porta de depuração 9222 ligada; veja windows.yml.
 import { execFileSync, spawn } from 'node:child_process';
@@ -113,12 +113,44 @@ try {
   await page.locator('file-viewer #content').getByText('texto guardado').waitFor();
   await page.screenshot({ path: 'e2e/telas/editor.png' });
 
+  // Finanças: informa o saldo, lança uma saída e paga uma conta fixa.
+  await page.locator('app-header .nav-links').getByText('Finanças').click();
+  await page.locator('finance-summary').getByText('Editar saldo').click();
+  await page.locator('finance-summary #balance').fill('1.000,00');
+  await page.locator('finance-summary #balance').press('Enter');
+  await page.locator('quick-entry #amount').fill('150,50');
+  await page.locator('quick-entry #amount').press('Enter');
+  await page.locator('finance-summary').getByText('849,50').first().waitFor();
+  await page.locator('finance-bills').getByText('Adicionar conta').click();
+  await page.locator('finance-bills #name').fill('Aluguel');
+  await page.locator('finance-bills #amount').fill('900');
+  await page.locator('finance-bills #day').fill('31');
+  await page.locator('finance-bills #day').press('Enter');
+  await page.locator('finance-summary #lowest .negative').first().waitFor();
+  await page.locator('finance-bills').getByText('Marcar pago').click();
+  await page.locator('finance-flow tr', { hasText: 'Aluguel' }).getByText('Desfazer').waitFor();
+  await page.screenshot({ path: 'e2e/telas/financas.png' });
+
+  // Radar: uma decisão sem próximo passo fica em destaque.
+  await page.locator('app-header .nav-links').getByText('Radar').click();
+  await page.locator('radar-column[name=decidi]').getByText('Adicionar').click();
+  await page.locator('radar-column[name=decidi] #title').fill('Decisão de teste');
+  await page.locator('radar-column[name=decidi] #title').press('Enter');
+  await page.locator('radar-column .card.danger').getByText('Falta o próximo passo').waitFor();
+  await page.screenshot({ path: 'e2e/telas/radar.png' });
+
   // Tudo continua lá depois de fechar e abrir o app.
   page = await reopen();
   watch();
   await page.locator('app-header .nav-links').getByText('Editor').click();
   await page.locator('repository-sidebar').getByText('teste.txt').click();
   await page.locator('file-viewer #content').getByText('texto guardado').waitFor();
+  await page.locator('app-header .nav-links').getByText('Finanças').click();
+  await page.locator('finance-summary').getByText('-R$').first().waitFor();
+  await page.locator('finance-bills').getByText('Aluguel').waitFor();
+  await page.locator('app-header .nav-links').getByText('Radar').click();
+  await page.locator('radar-column .card').getByText('Concluir').click();
+  await page.locator('radar-column .card').waitFor({ state: 'detached' });
   await page.locator('app-header .nav-links').getByText('Projetos').click();
   await page.locator('project-card').getByText('Projeto editado').waitFor();
   await page.locator('project-card').getByText('50% concluído').waitFor();
@@ -128,7 +160,7 @@ try {
   await page.locator('project-card').waitFor({ state: 'detached' });
 
   if (problems.length > 0) throw new Error(`Erros no console:\n${problems.join('\n')}`);
-  console.log('O terminal, Projetos e o Editor funcionam no app instalado.');
+  console.log('O terminal, Projetos, o Editor, Finanças e o Radar funcionam no app instalado.');
 } catch (error) {
   await page?.screenshot({ path: 'e2e/telas/falha.png' }).catch(() => {});
   console.error(error);
