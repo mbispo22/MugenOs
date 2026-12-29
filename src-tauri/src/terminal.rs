@@ -272,20 +272,21 @@ mod tests {
         (output, receiver)
     }
 
-    /// Lê até achar o texto. Responde à consulta de cursor que o ConPTY faz ao abrir.
-    fn read_until(terminals: &Terminals, id: u32, receiver: &Receiver<Vec<u8>>, expected: &str) -> String {
+    fn read_until(receiver: &Receiver<Vec<u8>>, expected: &str) {
+        read_answering(receiver, expected, |_| {});
+    }
+
+    /// Lê até achar o texto, entregando cada trecho a quem precisa responder ao shell.
+    fn read_answering(receiver: &Receiver<Vec<u8>>, expected: &str, answer: impl Fn(&str)) {
         let mut seen = String::new();
         while !seen.contains(expected) {
             let bytes = receiver
                 .recv_timeout(Duration::from_secs(30))
                 .unwrap_or_else(|_| panic!("não achei {expected:?} em {seen:?}"));
             let chunk = String::from_utf8_lossy(&bytes);
-            if chunk.contains("\x1b[6n") {
-                terminals.write(id, "\x1b[1;1R").unwrap();
-            }
+            answer(&chunk);
             seen.push_str(&chunk);
         }
-        seen
     }
 
     #[test]
@@ -296,16 +297,22 @@ mod tests {
 
         // O resultado (42) não aparece no comando digitado, então prova que ele rodou.
         terminals.write(id, "echo \"mugen$(40+2)\"\r".replace("40+2", sum()).as_str()).unwrap();
-        read_until(&terminals, id, &receiver, "mugen42");
+        // O ConPTY pergunta a posição do cursor ao abrir. No histórico a pergunta se
+        // repete, mas responder de novo viraria texto digitado no shell.
+        read_answering(&receiver, "mugen42", |chunk| {
+            if chunk.contains("\x1b[6n") {
+                terminals.write(id, "\x1b[1;1R").unwrap();
+            }
+        });
 
         terminals.detach_all();
         let (output, receiver) = listen();
         terminals.attach(id, output).unwrap();
-        read_until(&terminals, id, &receiver, "mugen42");
+        read_until(&receiver, "mugen42");
 
         terminals.resize(id, 100, 30).unwrap();
         terminals.write(id, "exit\r").unwrap();
-        read_until(&terminals, id, &receiver, "\"exit\"");
+        read_until(&receiver, "\"exit\"");
         assert!(terminals.list().is_empty());
     }
 
@@ -315,7 +322,7 @@ mod tests {
         let (output, receiver) = listen();
         let id = terminals.create(std::env::temp_dir(), 80, 24, output).unwrap().id;
         terminals.close(id);
-        read_until(&terminals, id, &receiver, "\"exit\"");
+        read_until(&receiver, "\"exit\"");
         assert!(terminals.list().is_empty());
     }
 
