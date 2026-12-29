@@ -8,6 +8,8 @@ import addProjectFormStyles from '../css/components/add-project-form.css?raw';
 import projectStatsStyles from '../css/components/project-stats.css?raw';
 import editProjectModalStyles from '../css/components/edit-project-modal.css?raw';
 import repositorySidebarStyles from '../css/components/repository-sidebar.css?raw';
+import terminalPanelStyles from '../css/components/terminal-panel.css?raw';
+import xtermStyles from '@xterm/xterm/css/xterm.css?raw';
 import fileViewerStyles from '../css/components/file-viewer.css?raw';
 
 function createSheet(css: string): CSSStyleSheet {
@@ -27,3 +29,5 @@ export const projectStatsSheet = createSheet(projectStatsStyles);
 export const editProjectModalSheet = createSheet(editProjectModalStyles);
 export const repositorySidebarSheet = createSheet(repositorySidebarStyles);
 export const fileViewerSheet = createSheet(fileViewerStyles);
+export const terminalPanelSheet = createSheet(terminalPanelStyles);
+export const xtermSheet = createSheet(xtermStyles);

@@ -16,6 +16,7 @@ Organize projetos, arquivos, finanças e compromissos. O MugenOs é um ecossiste
 | :--- | :--- | :--- |
 | 📙 **Projetos** | ✅ **Funcional** | Crie e gira projetos com etapas, prazos e acompanhamento visual do progresso. |
 | 📙 **Editor** | ✅ **Funcional** | Um editor de texto puro com um explorador de arquivos lateral para gestão de documentos. |
+| 💻 **Terminal** | ✅ **Funcional** | O PowerShell do seu computador em abas, dentro do app para Windows. |
 | 💸 **Finanças** | 🚧 **Em Desenvolvimento** | Controlo completo de receitas e despesas com categorias, contas e relatórios detalhados. |
 | 📅 **Compromissos** | 🚧 **Em Desenvolvimento** | Uma agenda integrada com calendário, lembretes e priorização de tarefas. |
 
@@ -99,6 +100,7 @@ O nosso objetivo é criar um ecossistema de organização completo e integrado.
 | Área | Tecnologia |
 | :--- | :--- |
 | **Frontend** | HTML5, CSS3, TypeScript, Web Components |
+| **App para Windows** | Tauri (Rust) e xterm.js |
 | **Ferramentas** | Vite (Servidor de Desenvolvimento e Build) |
 | **Backend (Planeado)** | C (API RESTful) |
 | **Banco de Dados (Planeado)** | PostgreSQL |
@@ -138,10 +140,20 @@ O nosso objetivo é criar um ecossistema de organização completo e integrado.
 | Comando | Descrição |
 |---------|-----------|
 | `npm run dev` | Inicia o servidor de desenvolvimento (http://localhost:5173) |
+| `npm run tauri dev` | Abre o app para Windows em modo de desenvolvimento |
+| `npm run tauri build` | Gera o instalador em `src-tauri/target/release/bundle/nsis/` |
 | `npm run build` | Constrói a versão de produção na pasta `dist/` |
 | `npm run preview` | Pré-visualiza a build de produção localmente |
 | `npm run type-check` | Verifica os tipos TypeScript sem compilar |
 | `npm run lint` | Executa o linter para verificar qualidade do código |
+
+#### App para Windows
+
+O app usa [Tauri](https://v2.tauri.app), que aproveita o WebView2 do próprio Windows. Para gerar o app no seu computador, instale antes os [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/) (Rust e Microsoft C++ Build Tools).
+
+Sem instalar nada disso, o instalador pronto fica no GitHub, em **Actions > App Windows > MugenOs-instalador**.
+
+O terminal só funciona no app: uma página aberta no navegador não pode executar comandos no computador. Os projetos salvos no navegador também não aparecem no app, porque cada um guarda os próprios dados.
 
 #### Desenvolvimento
 

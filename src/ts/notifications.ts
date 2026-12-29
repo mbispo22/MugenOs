@@ -1,6 +1,8 @@
 // Sistema de notificações melhorado para MugenOs
+type NotificationType = 'success' | 'error' | 'warning' | 'info';
+
 class NotificationSystem {
-    private container: HTMLElement;
+    private container = document.createElement('div');
     private notifications: Map<string, HTMLElement> = new Map();
 
     constructor() {
@@ -8,7 +10,6 @@ class NotificationSystem {
     }
 
     private createContainer() {
-        this.container = document.createElement('div');
         this.container.className = 'notifications-container';
         this.container.style.cssText = `
             position: fixed;
@@ -22,7 +23,7 @@ class NotificationSystem {
         document.body.appendChild(this.container);
     }
 
-    show(message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info', duration = 4000) {
+    show(message: string, type: NotificationType = 'info', duration = 4000) {
         const id = Date.now().toString();
         const notification = this.createNotification(message, type, id);
         
@@ -42,7 +43,7 @@ class NotificationSystem {
         return id;
     }
 
-    private createNotification(message: string, type: string, id: string): HTMLElement {
+    private createNotification(message: string, type: NotificationType, id: string): HTMLElement {
         const notification = document.createElement('div');
         notification.className = `notification ${type}`;
         notification.style.cssText = `
@@ -71,7 +72,7 @@ class NotificationSystem {
             <div style="display: flex; align-items: center; gap: 12px;">
                 <span style="color: ${this.getTypeColor(type)};">${icons[type]}</span>
                 <span style="flex: 1;">${message}</span>
-                <button style="background: none; border: none; color: var(--fg-muted); cursor: pointer; font-size: 16px;" onclick="window.notifications.remove('${id}')">&times;</button>
+                <button style="background: none; border: none; color: var(--fg-muted); cursor: pointer; font-size: 16px;" aria-label="Fechar aviso">&times;</button>
             </div>
         `;
 
@@ -81,7 +82,7 @@ class NotificationSystem {
         return notification;
     }
 
-    private getTypeColor(type: string): string {
+    private getTypeColor(type: NotificationType): string {
         const colors = {
             success: 'var(--success-fg)',
             error: 'var(--danger-fg)',

@@ -96,3 +96,6 @@ temp/
 
 # Local storage backups (from your current app)
 backup_*.json
+
+# Telas geradas pelo teste do app
+e2e/telas/
