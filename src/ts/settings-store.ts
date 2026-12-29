@@ -2,7 +2,7 @@ import { execute, select } from './db.ts';
 
 /** O que se move na página inicial. */
 export interface Motion {
-  /** O relógio surge aos poucos ao abrir o app. Sem isso, já aparece pronto. */
+  /** Ao abrir o app, a passagem é escrita e o relógio surge aos poucos. Sem isso, já aparecem prontos. */
   symbol: boolean;
   /** A galáxia. Sem ela, ficam só algumas estrelas paradas. */
   effects: boolean;
@@ -46,9 +46,9 @@ class SettingsStore {
     this.values.set('symbol', values[0]).set('effects', values[1]);
   }
 
-  /** O relógio, a data e a passagem no centro da página inicial. Desligados, fica só a galáxia. */
+  /** O relógio, a data e uma passagem fixos no centro da página inicial. Desligados, fica só a galáxia. */
   get clock(): boolean {
-    return this.values.get('clock') !== 'off';
+    return this.values.get('clock') === 'on';
   }
 
   async setClock(on: boolean) {
