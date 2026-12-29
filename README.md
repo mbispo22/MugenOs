@@ -14,8 +14,8 @@ O MugenOs é um aplicativo para Windows que reúne seus projetos, seus arquivos 
 
 | Módulo | Situação | O que faz |
 | :--- | :--- | :--- |
-| 📁 **Projetos** | 🟡 Parcial | Cadastra projetos com tipo, prazo e etapas, e guarda tudo no computador. Editar, apagar e marcar etapas ainda não funcionam. |
-| 📝 **Editor** | 🟡 Parcial | Abre e edita texto puro em um explorador de arquivos de demonstração. As mudanças ainda se perdem ao sair da página. |
+| 📁 **Projetos** | ✅ Funcional | Cadastra, edita e apaga projetos com tipo, prazo e etapas, e mostra o progresso de cada um. |
+| 📝 **Editor** | ✅ Funcional | Cria e edita arquivos de texto puro, guardados dentro do MugenOs. |
 | 💻 **Terminal** | ✅ Funcional | O PowerShell do seu computador, em abas, dentro do app. |
 | 💸 **Despesas** | 🚧 Em breve | Receitas e despesas com categorias, contas e relatórios. |
 
@@ -51,7 +51,7 @@ O plano agora é outro: um aplicativo de Windows feito com [Tauri](https://v2.ta
 └────────┼────────────────────────────────┼───────────────────┘
          ▼                                ▼
    localStorage                       PowerShell
-   (seus projetos)                    (terminais abertos)
+   (projetos e arquivos)              (terminais abertos)
 ```
 
 | Parte | Tecnologia |
@@ -72,7 +72,7 @@ A interface e o PowerShell conversam só por dentro do app, sem abrir nenhuma po
 
 O Windows pode mostrar um aviso, porque o instalador ainda não tem assinatura digital.
 
-Os projetos salvos no navegador não aparecem no app: cada um guarda os próprios dados.
+Os projetos e arquivos salvos no navegador não aparecem no app: cada um guarda os próprios dados.
 
 ## ⚙️ Desenvolver
 
@@ -101,8 +101,8 @@ Para mexer só na interface, basta o Node.js.
 - [x] Novo visual escuro
 - [x] App para Windows em Tauri
 - [x] Terminal PowerShell dentro do app
-- [ ] Editar, apagar e marcar etapas em Projetos
-- [ ] Salvar de verdade os arquivos do Editor
+- [x] Editar, apagar e marcar etapas em Projetos
+- [x] Salvar de verdade os arquivos do Editor
 - [ ] Módulo de Despesas
 
 ## ⛩️ Filosofia

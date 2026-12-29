@@ -43,6 +43,13 @@
     gap: 4px 16px;
 }
 
+/* Nome do arquivo novo */
+.header .name-input {
+    max-width: 360px;
+    min-height: 36px;
+    padding-block: 4px;
+}
+
 /* Editor com numeração de linhas */
 .editor-container {
     display: flex;
