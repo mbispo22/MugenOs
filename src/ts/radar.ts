@@ -1,6 +1,6 @@
 import { controlsSheet, radarSheet } from './css.ts';
 import { daysBetween, formatDate, onDayChange, plural, today } from './dates.ts';
-import { button, el, trySave } from './dom.ts';
+import { button, el, onSubmit, trySave } from './dom.ts';
 import { radarStore, type RadarColumn, type RadarItem } from './radar-store.ts';
 
 interface Field {
@@ -140,8 +140,7 @@ class RadarColumnElement extends HTMLElement {
     save.type = 'submit';
     form.append(el('div', 'form-actions', button('Cancelar', close, 'btn'), save));
 
-    form.addEventListener('submit', async e => {
-      e.preventDefault();
+    onSubmit(form, async () => {
       const blank = inputs.find(input => input.required && !input.value.trim());
       if (blank) {
         window.notifications?.show('Preencha os campos obrigatórios', 'error');

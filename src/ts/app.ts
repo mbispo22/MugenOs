@@ -14,7 +14,7 @@ import {
     repositorySidebarSheet,
     fileViewerSheet
 } from './css.ts';
-import { trySave } from './dom.ts';
+import { once, onSubmit, trySave } from './dom.ts';
 import { filesStore, type FileNode } from './files.ts';
 import { projectsStore, type Project, type Step } from './store.ts';
 
@@ -433,8 +433,7 @@ class AddProjectForm extends HTMLElement {
       </section>`;
 
     // Event listener com validações melhoradas
-    this.root.querySelector('#form')!.addEventListener('submit',async e=>{
-      e.preventDefault();
+    onSubmit(this.root.querySelector<HTMLFormElement>('#form')!,async()=>{
       const name=this.root.querySelector<HTMLInputElement>('#name')!.value.trim();
       const type=this.root.querySelector<HTMLInputElement>('#type')!.value;
       const description=this.root.querySelector<HTMLInputElement>('#desc')!.value.trim();
@@ -575,8 +574,7 @@ class EditProjectModal extends HTMLElement {
     modal.querySelector('.close-btn')!.addEventListener('click', () => this.hide());
     modal.querySelector('#cancel')!.addEventListener('click', () => this.hide());
     
-    modal.querySelector('#form')!.addEventListener('submit', async e => {
-      e.preventDefault();
+    onSubmit(modal.querySelector<HTMLFormElement>('#form')!, async () => {
       
       const name = this.root.querySelector<HTMLInputElement>('#name')!.value.trim();
       const type = this.root.querySelector<HTMLInputElement>('#type')!.value;
@@ -911,7 +909,7 @@ ${escapeHtml(content)}</textarea>
     });
   }
 
-  private async save() {
+  private save = once(async () => {
     const content = this.root.querySelector<HTMLTextAreaElement>('#text')!.value;
     const nameInput = this.root.querySelector<HTMLInputElement>('#fileName');
     const name = nameInput?.value.trim() ?? '';
@@ -929,7 +927,7 @@ ${escapeHtml(content)}</textarea>
         : await filesStore.add(name, content));
       window.notifications?.show('Arquivo salvo', 'success');
     });
-  }
+  });
 
   updateCounters() {
     let text = '';

@@ -6,15 +6,15 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = ''
   return element;
 }
 
-export function button(text: string, onClick: () => void, className = 'btn btn-small'): HTMLButtonElement {
+export function button(text: string, onClick: () => unknown, className = 'btn btn-small'): HTMLButtonElement {
   const element = el('button', className, text);
   element.type = 'button';
-  element.addEventListener('click', onClick);
+  element.addEventListener('click', once(onClick));
   return element;
 }
 
 /** Botão Apagar que pede confirmação no próprio lugar, porque apagar não tem volta. */
-export function deleteButton(onConfirm: () => void): HTMLElement {
+export function deleteButton(onConfirm: () => unknown): HTMLElement {
   const group = el('span', 'actions');
   const ask = button('Apagar', () => {
     const cancel = button('Cancelar', () => {
@@ -28,23 +28,43 @@ export function deleteButton(onConfirm: () => void): HTMLElement {
   return group;
 }
 
-let saving = false;
+/** Ignora uma nova chamada enquanto a anterior não termina, para um clique duplo não gravar em dobro. */
+export function once(action: () => unknown): () => Promise<void> {
+  let running = false;
+  return async () => {
+    if (running) return;
+    running = true;
+    try {
+      await action();
+    } finally {
+      running = false;
+    }
+  };
+}
+
+export function onSubmit(form: HTMLFormElement, action: () => unknown) {
+  const run = once(action);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    void run();
+  });
+}
+
+let lastSave: Promise<unknown> = Promise.resolve();
 
 /**
  * Grava e avisa se falhar. Devolve false para o formulário manter o que foi digitado.
- * Um segundo clique antes de a gravação terminar é ignorado, para não gravar em dobro.
+ * As gravações entram em fila, porque cada uma parte do resultado da anterior.
  */
 export async function trySave(save: () => Promise<unknown>): Promise<boolean> {
-  if (saving) return false;
-  saving = true;
+  const current = lastSave.then(save);
+  lastSave = current.catch(() => {});
   try {
-    await save();
+    await current;
     return true;
   } catch (error) {
     console.error(error);
     window.notifications?.show('Não foi possível salvar', 'error');
     return false;
-  } finally {
-    saving = false;
   }
 }
