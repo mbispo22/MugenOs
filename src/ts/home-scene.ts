@@ -68,10 +68,10 @@ const PITCH = 0.22;
 const YAW_SHIFT = 0.16;
 const PITCH_SHIFT = 0.12;
 
-/** Deslocamento máximo com o mouse em cada eixo, em pixels. */
-const LINES_SHIFT = 12;
-const FRONT_SHIFT = -2;
-const STARS_SHIFT = 26;
+/** Deslocamento máximo com o mouse em cada eixo, em pixels: quanto mais ao fundo, maior. */
+const FRONT_SHIFT = 16;
+const LINES_SHIFT = 24;
+const GALAXY_SHIFT = 32;
 
 /** Raio da galáxia, em partes do maior lado da janela: passa dos cantos em tela cheia. */
 const GALAXY_RADIUS = 0.62;
@@ -251,8 +251,8 @@ export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCan
 
   function drawGalaxy() {
     const box = stage.getBoundingClientRect();
-    const centerX = box.left + box.width / 2 + eased.x * STARS_SHIFT * 0.4;
-    const centerY = box.top + box.height / 2 + eased.y * STARS_SHIFT * 0.4;
+    const centerX = box.left + box.width / 2 + eased.x * GALAXY_SHIFT;
+    const centerY = box.top + box.height / 2 + eased.y * GALAXY_SHIFT;
     const radius = Math.max(width, height) * GALAXY_RADIUS;
     const angle = (time / GALAXY_TURN) * Math.PI * 2;
     const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
@@ -269,8 +269,8 @@ export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCan
       const y = star.x * sin + star.y * cos;
       // Quem está na frente do disco, mais embaixo, fica maior e se desloca mais com o mouse
       const near = 1 + y * 0.18;
-      star.screenX = centerX + x * near * radius + eased.x * STARS_SHIFT * (0.5 + y * 0.5);
-      star.screenY = centerY + (y * near * GALAXY_TILT - star.height) * radius + eased.y * STARS_SHIFT * (0.5 + y * 0.5);
+      star.screenX = centerX + x * near * radius + eased.x * GALAXY_SHIFT * y * 0.3;
+      star.screenY = centerY + (y * near * GALAXY_TILT - star.height) * radius + eased.y * GALAXY_SHIFT * y * 0.3;
     };
     for (const star of stars) {
       place(star);
@@ -441,7 +441,7 @@ export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCan
     symbol.lineWidth = 2;
     for (let layer = LAYERS; layer > 0; layer--) {
       const distance = layer / LAYERS;
-      const shapes = LOOPS.map(loop => shape(loop, -layer * LAYER_GAP, LINES_SHIFT * distance));
+      const shapes = LOOPS.map(loop => shape(loop, -layer * LAYER_GAP, FRONT_SHIFT + (LINES_SHIFT - FRONT_SHIFT) * distance));
       symbol.strokeStyle = `rgba(${RGB.purple}, ${0.12 + 0.75 * (1 - distance)})`;
       for (const { edges } of shapes) symbol.stroke(edges);
       symbol.fillStyle = '#000';
