@@ -1,5 +1,6 @@
 import { controlsSheet, settingsSheet } from './css.ts';
 import { el, trySave } from './dom.ts';
+import type { Motion } from './home-scene.ts';
 import { settingsStore } from './settings-store.ts';
 
 class AppearanceSettings extends HTMLElement {
@@ -7,22 +8,29 @@ class AppearanceSettings extends HTMLElement {
 
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, settingsSheet];
+    const panel = el('section', 'panel',
+      el('h2', '', 'Página inicial'),
+      this.option('symbol', 'Animação do símbolo', 'O símbolo e os anéis roxos acompanham o mouse.'),
+      this.option('effects', 'Efeitos de imagem', 'Uma galáxia de estrelas brancas e roxas, com sinapses e raios entre elas.'));
+    if (settingsStore.systemReducesMotion) {
+      panel.append(el('p', 'details', 'O Windows está com os efeitos de animação desligados. O que você escolher aqui vale mesmo assim.'));
+    }
+    this.root.append(panel);
+  }
+
+  private option(key: keyof Motion, label: string, description: string): HTMLElement {
     const input = el('input');
     input.type = 'checkbox';
-    input.checked = settingsStore.parallax;
+    input.checked = settingsStore.motion[key];
     input.addEventListener('change', async () => {
       const on = input.checked;
-      if (await trySave(() => settingsStore.setParallax(on))) {
-        window.notifications.show(on ? 'Parallax ligado' : 'Parallax desligado', 'success');
+      if (await trySave(() => settingsStore.setMotion({ [key]: on }))) {
+        window.notifications.show(`${label}: ${on ? 'ligado' : 'desligado'}`, 'success');
       } else {
-        input.checked = settingsStore.parallax;
+        input.checked = settingsStore.motion[key];
       }
     });
-    this.root.append(el('section', 'panel',
-      el('div', '',
-        el('h2', '', 'Página inicial'),
-        el('p', 'description', 'As linhas atrás do símbolo acompanham o mouse. Se o Windows estiver com os efeitos de animação desligados, elas ficam paradas de qualquer jeito.')),
-      el('label', 'check', input, 'Parallax do símbolo')));
+    return el('label', 'check', input, el('span', '', label, el('small', 'details', description)));
   }
 }
 customElements.define('appearance-settings', AppearanceSettings);
