@@ -1,11 +1,9 @@
-// Cena da página inicial, em telas sobrepostas:
-// - ao fundo, uma galáxia discreta que gira devagar, com estrelas que se ligam como sinapses.
-// - por cima dela, um véu parado que a apaga atrás dos textos e do símbolo;
-// - no meio, as linhas do símbolo, que só se movem ao acompanhar o mouse;
-// - na frente, os pulsos de luz que percorrem o símbolo.
+// Cena da página inicial, em camadas:
+// - uma nebulosa, que é uma imagem pronta e só desliza devagar;
+// - as estrelas da galáxia, que giram e se ligam como sinapses, com pulsos e raios. Elas se
+//   movem sozinhas, e o mouse só realça as que estão perto dele;
+// - um véu parado, quase preto atrás dos textos.
 // Com a cena em pausa, tudo para.
-
-import { drawWireframe, Pulses, type View } from './home-symbol.ts';
 
 /** Estrela distante, fora da galáxia. */
 interface Dust {
@@ -49,11 +47,20 @@ interface Pulse {
   nextZigzag: number;
 }
 
+/** Partícula solta pelo mouse. */
+interface Spark {
+  x: number;
+  y: number;
+  speedX: number;
+  speedY: number;
+  age: number;
+  life: number;
+  size: number;
+  color: Color;
+}
+
 type Color = 'white' | 'purple';
 const RGB: Record<Color, string> = { white: '255, 255, 255', purple: '163, 112, 255' };
-
-/** Deslocamento máximo da galáxia com o mouse, em pixels: um pouco maior que o do símbolo. */
-const GALAXY_SHIFT = 16;
 
 /** Raio da galáxia, em partes do maior lado da janela: passa dos cantos em tela cheia. */
 const GALAXY_RADIUS = 0.62;
@@ -63,17 +70,26 @@ const GALAXY_TILT = 0.56;
 const GALAXY_TURN = 240;
 const ARMS = 2;
 const ARM_TWIST = 2.6;
+/** Quanto cada estrela passeia em volta do seu lugar, em pixels. */
+const WANDER = 7;
 
-const STARS = 1700;
-const NEURONS = 190;
-const LINK_DISTANCE = 0.17;
+const STARS = 3800;
+const BRIGHT_STARS = 46;
+const NEURONS = 330;
+const LINK_DISTANCE = 0.13;
 
-const MAX_PULSES = 10;
-const PULSE_INTERVAL = 0.6;
+const MAX_PULSES = 26;
+const PULSE_INTERVAL = 0.2;
 /** De tempos em tempos, um raio mais forte atravessa várias estrelas. */
-const BOLT_INTERVAL = 6;
+const BOLT_INTERVAL = 1.8;
 /** Parte do caminho em que o raio ainda se apaga, depois de chegar. */
 const FADE = 0.6;
+
+/** Raio em pixels em que o mouse realça a galáxia. */
+const REACH = 190;
+/** Faíscas que nascem por onde o mouse passa: uma a cada tantos pixels. */
+const SPARK_STEP = 2.5;
+const MAX_SPARKS = 420;
 
 /** No máximo 60 quadros por segundo, mesmo em monitores mais rápidos. */
 const FRAME = 1000 / 60;
@@ -101,9 +117,9 @@ function createStar(spread: number, purple: number): Star {
     x,
     y,
     height: (Math.random() - 0.5) * 0.16 * (1.2 - radius),
-    size: 0.7 + Math.random() ** 2 * 1.3,
+    size: 0.9 + Math.random() ** 2 * 1.5,
     color: Math.random() < purple ? 'purple' : 'white',
-    light: (0.35 + Math.random() * 0.65) * (1 - radius * 0.45),
+    light: (0.5 + Math.random() * 0.5) * (1 - radius * 0.25),
     phase: Math.random() * Math.PI * 2,
     screenX: 0,
     screenY: 0
@@ -128,22 +144,6 @@ function createNeurons(): Neuron[] {
   return neurons;
 }
 
-/** A névoa dos braços, pintada uma vez e depois só girada. */
-function createNebula(glows: Record<Color, HTMLCanvasElement>): HTMLCanvasElement {
-  const nebula = document.createElement('canvas');
-  nebula.width = nebula.height = 768;
-  const context = nebula.getContext('2d')!;
-  context.globalCompositeOperation = 'lighter';
-  // Poucas manchas e bem visíveis: muitas quase transparentes arredondam para cinza
-  for (let i = 0; i < 210; i++) {
-    const { x, y, radius } = inArm(0.45);
-    const size = 34 + Math.random() * 60 * (0.6 + radius);
-    context.globalAlpha = 0.13 * (1.08 - radius);
-    context.drawImage(glows.purple, 384 + x * 340 - size, 384 + y * 340 - size, size * 2, size * 2);
-  }
-  return nebula;
-}
-
 /** Brilho pronto para carimbar, bem mais leve que desfocar a cada quadro. */
 function createGlow(color: Color): HTMLCanvasElement {
   const glow = document.createElement('canvas');
@@ -158,44 +158,60 @@ function createGlow(color: Color): HTMLCanvasElement {
   return glow;
 }
 
-/** O que se move na cena. */
-export interface Motion {
-  /** O símbolo acompanha o mouse, com pulsos de luz pelas linhas. */
-  symbol: boolean;
-  /** Estrelas ligadas, com pulsos. Sem isso, ficam só estrelas paradas. */
-  effects: boolean;
-}
-
 export interface Scene {
-  setMotion(motion: Motion): void;
+  /** Liga ou desliga a galáxia. Sem ela, ficam só algumas estrelas paradas. */
+  setEffects(on: boolean): void;
   /** Para tudo onde está, ou continua. */
   setPaused(paused: boolean): void;
 }
 
-/** Desenha as estrelas na tela toda e o símbolo no centro de `stage`. */
-export function startScene(canvases: Record<'stars' | 'veil' | 'symbol' | 'light', HTMLCanvasElement>, stage: HTMLElement, motion: Motion): Scene {
+export interface Layers {
+  nebula: HTMLElement;
+  stars: HTMLCanvasElement;
+  veil: HTMLCanvasElement;
+}
+
+/** Estrela grande, com um brilho em cruz. */
+function createFlare(color: Color): HTMLCanvasElement {
+  const flare = document.createElement('canvas');
+  flare.width = flare.height = 96;
+  const context = flare.getContext('2d')!;
+  context.globalCompositeOperation = 'lighter';
+  context.drawImage(createGlow(color), 24, 24, 48, 48);
+  context.translate(48, 48);
+  for (let i = 0; i < 2; i++) {
+    const gradient = context.createLinearGradient(-48, 0, 48, 0);
+    gradient.addColorStop(0, `rgba(${RGB[color]}, 0)`);
+    gradient.addColorStop(0.5, `rgba(${RGB[color]}, 1)`);
+    gradient.addColorStop(1, `rgba(${RGB[color]}, 0)`);
+    context.fillStyle = gradient;
+    context.fillRect(-48, -1, 96, 2);
+    context.rotate(Math.PI / 2);
+  }
+  return flare;
+}
+
+/** Desenha a galáxia na tela toda, em volta do centro de `stage`. */
+export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, effects: boolean): Scene {
   const context = canvases.stars.getContext('2d')!;
-  const symbol = canvases.symbol.getContext('2d')!;
-  const light = canvases.light.getContext('2d')!;
   const veil = canvases.veil.getContext('2d')!;
   const glows = { white: createGlow('white'), purple: createGlow('purple') };
-  const target = { x: 0, y: 0 };
-  const eased = { x: 0, y: 0 };
-  /** As linhas de trás do símbolo chegam depois das da frente. */
-  const late = { x: 0, y: 0 };
-  const energy = new Pulses(glows);
-  const nebula = createNebula(glows);
-  const stars = Array.from({ length: STARS }, () => createStar(0.95, 0.35));
+  const flares = { white: createFlare('white'), purple: createFlare('purple') };
+  const stars = Array.from({ length: STARS }, () => createStar(2.2, 0.35));
+  const brightStars = Array.from({ length: BRIGHT_STARS }, () => createStar(4, 0.5));
   const neurons = createNeurons();
   const dust = createDust(260);
+  /** `power` é a força do realce: sobe quando o mouse se move na página e cai quando ele para ou sai. */
+  const mouse = { x: 0, y: 0, power: 0, movedAt: -Infinity };
+  let sparks: Spark[] = [];
   let pulses: Pulse[] = [];
   let width = 0;
   let height = 0;
   /** Segundos de movimento. Não conta o tempo com a janela escondida. */
   let time = 0;
-  let energyTime = 0;
   let nextPulse = 0;
   let nextBolt = 1;
+  let nextTouch = 0;
   let last = 0;
   let frame = 0;
   let paused = false;
@@ -216,37 +232,53 @@ export function startScene(canvases: Record<'stars' | 'veil' | 'symbol' | 'light
     context.drawImage(glows[color], x - radius, y - radius, radius * 2, radius * 2);
   }
 
+  /** De 0, longe do mouse, a 1, embaixo dele. */
+  function touch(x: number, y: number): number {
+    if (mouse.power < 0.01) return 0;
+    const distance = Math.hypot(x - mouse.x, y - mouse.y);
+    return distance < REACH ? (1 - distance / REACH) ** 1.5 * mouse.power : 0;
+  }
+
   function drawGalaxy() {
     const box = stage.getBoundingClientRect();
-    const centerX = box.left + box.width / 2 + eased.x * GALAXY_SHIFT;
-    const centerY = box.top + box.height / 2 + eased.y * GALAXY_SHIFT;
+    const centerX = box.left + box.width / 2;
+    const centerY = box.top + box.height / 2;
     const radius = Math.max(width, height) * GALAXY_RADIUS;
     const angle = (time / GALAXY_TURN) * Math.PI * 2;
     const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
 
-    context.save();
-    context.translate(centerX, centerY);
-    context.scale(1, GALAXY_TILT);
-    context.rotate(angle);
-    context.drawImage(nebula, -radius * 1.13, -radius * 1.13, radius * 2.26, radius * 2.26);
-    context.restore();
-
-    const place = (star: Star) => {
+    const place = (star: Star): number => {
       const x = star.x * cos - star.y * sin;
       const y = star.x * sin + star.y * cos;
-      // Quem está na frente do disco, mais embaixo, fica maior e se desloca mais com o mouse
+      // Quem está na frente do disco, mais embaixo, fica maior
       const near = 1 + y * 0.18;
-      star.screenX = centerX + x * near * radius + eased.x * GALAXY_SHIFT * y * 0.3;
-      star.screenY = centerY + (y * near * GALAXY_TILT - star.height) * radius + eased.y * GALAXY_SHIFT * y * 0.3;
+      star.screenX = centerX + x * near * radius + Math.sin(time * 0.5 + star.phase) * WANDER;
+      star.screenY = centerY + (y * near * GALAXY_TILT - star.height) * radius + Math.cos(time * 0.37 + star.phase * 2) * WANDER;
+      const lit = touch(star.screenX, star.screenY);
+      if (lit > 0) {
+        star.screenX += Math.sin(time * 7 + star.phase * 5) * 6 * lit;
+        star.screenY += Math.cos(time * 6 + star.phase * 3) * 6 * lit;
+      }
+      return lit;
     };
+    if (mouse.power > 0.01) stamp('purple', mouse.x, mouse.y, REACH, 0.3 * mouse.power);
     for (const star of stars) {
-      place(star);
+      const lit = place(star);
       if (!onScreen(star)) continue;
-      context.globalAlpha = star.light * (0.65 + 0.35 * Math.sin(time * 1.4 + star.phase));
+      context.globalAlpha = Math.min(1, star.light * (0.65 + 0.35 * Math.sin(time * 1.4 + star.phase)) + lit);
       context.fillStyle = `rgb(${RGB[star.color]})`;
-      context.fillRect(star.screenX, star.screenY, star.size, star.size);
+      const size = star.size * (1 + lit);
+      context.fillRect(star.screenX, star.screenY, size, size);
+      if (lit > 0.25) stamp(star.color, star.screenX, star.screenY, 9, lit);
     }
-    neurons.forEach(place);
+    for (const star of brightStars) {
+      const lit = place(star);
+      if (!onScreen(star)) continue;
+      const size = 14 + star.size * 9 + lit * 14;
+      context.globalAlpha = Math.min(1, 0.55 + 0.45 * Math.sin(time * 0.9 + star.phase) + lit);
+      context.drawImage(flares[star.color], star.screenX - size, star.screenY - size, size * 2, size * 2);
+    }
+    for (const neuron of neurons) neuron.flash = Math.max(neuron.flash, place(neuron) * 0.9);
     drawLinks();
     for (const neuron of neurons) {
       if (!onScreen(neuron)) continue;
@@ -258,10 +290,65 @@ export function startScene(canvases: Record<'stars' | 'veil' | 'symbol' | 'light
       if (neuron.flash > 0.02) stamp(neuron.color, neuron.screenX, neuron.screenY, 10 + neuron.size * 6, neuron.flash);
     }
     for (const pulse of pulses) drawPulse(pulse);
+    drawSparks();
     context.globalAlpha = 1;
   }
 
-  /** Quase preto atrás dos textos, que ficam em volta do símbolo, e do próprio símbolo. Só muda com a janela. */
+  function drawSparks() {
+    context.lineWidth = 1;
+    for (const { x, y, speedX, speedY, age, life, size, color } of sparks) {
+      const alpha = (1 - age / life) ** 1.5;
+      context.strokeStyle = context.fillStyle = `rgb(${RGB[color]})`;
+      context.globalAlpha = alpha * 0.5;
+      context.beginPath();
+      context.moveTo(x - speedX * 0.12, y - speedY * 0.12);
+      context.lineTo(x, y);
+      context.stroke();
+      context.globalAlpha = alpha;
+      context.fillRect(x - size / 2, y - size / 2, size, size);
+    }
+  }
+
+  /** O rastro do mouse: faíscas que se soltam dele e se apagam. */
+  function addSparks(fromX: number, fromY: number) {
+    const count = Math.min(24, Math.ceil(Math.hypot(mouse.x - fromX, mouse.y - fromY) / SPARK_STEP));
+    for (let i = 0; i < count && sparks.length < MAX_SPARKS; i++) {
+      const at = Math.random();
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 12 + Math.random() ** 2 * 90;
+      sparks.push({
+        x: fromX + (mouse.x - fromX) * at + Math.cos(angle) * 12 * Math.random(),
+        y: fromY + (mouse.y - fromY) * at + Math.sin(angle) * 12 * Math.random(),
+        speedX: Math.cos(angle) * speed,
+        speedY: Math.sin(angle) * speed,
+        age: 0,
+        life: 0.9 + Math.random() * 1.5,
+        size: 1.2 + Math.random() * 1.7,
+        color: Math.random() < 0.5 ? 'purple' : 'white'
+      });
+    }
+  }
+
+  function moveMouse(elapsed: number) {
+    // Parado sobre a galáxia, o realce diminui, mas não some
+    const wanted = mouse.movedAt === -Infinity ? 0 : time - mouse.movedAt < 0.6 ? 1 : 0.45;
+    mouse.power += (wanted - mouse.power) * (1 - Math.exp(-elapsed / 0.25));
+    const drag = Math.exp(-elapsed / 0.6);
+    for (const spark of sparks) {
+      spark.age += elapsed;
+      spark.x += spark.speedX * elapsed;
+      spark.y += spark.speedY * elapsed;
+      spark.speedX *= drag;
+      spark.speedY *= drag;
+    }
+    sparks = sparks.filter(({ age, life }) => age < life);
+    if (time < nextTouch || wanted < 1) return;
+    nextTouch = time + 0.16;
+    const near = neurons.filter(({ screenX, screenY }) => touch(screenX, screenY) > 0.1);
+    if (near.length > 0) fire(near[Math.floor(Math.random() * near.length)], 2, 1);
+  }
+
+  /** Quase preto atrás dos textos, que ficam em volta de 無限, e só um pouco escuro atrás dele. Só muda com a janela. */
   function drawVeil() {
     const { left, right, top, bottom, width: across, height: tall } = stage.getBoundingClientRect();
     const black = (alpha: number) => `rgba(0, 0, 0, ${alpha})`;
@@ -275,21 +362,21 @@ export function startScene(canvases: Record<'stars' | 'veil' | 'symbol' | 'light
     };
     veil.clearRect(0, 0, width, height);
     if (left > 100) {
-      const soft = across * 0.22;
+      const soft = across * 0.13;
       fade(left + soft, 0, left, 0, [0, 0, left + soft, height]);
       fade(right - soft, 0, right, 0, [right - soft, 0, width - right + soft, height]);
     }
-    const soft = tall * 0.15;
+    const soft = tall * 0.08;
     fade(0, top + soft, 0, top, [0, 0, width, top + soft]);
     fade(0, bottom - soft, 0, bottom, [0, bottom - soft, width, height - bottom + soft]);
 
-    const radius = symbolSize(across, tall) * 1.7;
+    const radius = across * 0.42;
     veil.save();
     veil.translate(left + across / 2, top + tall / 2);
-    veil.scale(1, 0.62);
+    veil.scale(1, 0.6);
     const gradient = veil.createRadialGradient(0, 0, 0, 0, 0, radius);
-    gradient.addColorStop(0, black(0.95));
-    gradient.addColorStop(0.6, black(0.85));
+    gradient.addColorStop(0, black(0.55));
+    gradient.addColorStop(0.55, black(0.42));
     gradient.addColorStop(1, black(0));
     veil.fillStyle = gradient;
     veil.fillRect(-radius, -radius, radius * 2, radius * 2);
@@ -303,7 +390,7 @@ export function startScene(canvases: Record<'stars' | 'veil' | 'symbol' | 'light
       for (const other of neuron.links) {
         // Cada ligação está nas duas pontas, e basta desenhar uma vez
         if (neuron.phase > other.phase || !(onScreen(neuron) || onScreen(other))) continue;
-        context.globalAlpha = 0.28 * Math.min(neuron.light, other.light) + 0.3 * Math.max(neuron.flash, other.flash);
+        context.globalAlpha = 0.36 * Math.min(neuron.light, other.light) + 0.3 * Math.max(neuron.flash, other.flash);
         context.beginPath();
         context.moveTo(neuron.screenX, neuron.screenY);
         context.lineTo(other.screenX, other.screenY);
@@ -390,39 +477,10 @@ export function startScene(canvases: Record<'stars' | 'veil' | 'symbol' | 'light
     }
   }
 
-  const symbolSize = (across: number, tall: number) => Math.min(across * 0.37, tall * 0.6);
-
-  function symbolView(): View | null {
-    const box = stage.getBoundingClientRect();
-    const size = symbolSize(box.width, box.height);
-    if (size <= 0 || box.bottom < 0) return null;
-    const still = { x: 0, y: 0 };
-    return {
-      centerX: box.left + box.width / 2,
-      centerY: box.top + box.height / 2,
-      size,
-      front: motion.symbol ? eased : still,
-      back: motion.symbol ? late : still
-    };
-  }
-
-  function drawSymbol() {
-    symbol.clearRect(0, 0, width, height);
-    const view = symbolView();
-    if (view) drawWireframe(symbol, view);
-    drawEnergy();
-  }
-
-  function drawEnergy() {
-    light.clearRect(0, 0, width, height);
-    const view = motion.symbol && symbolView();
-    if (view) energy.draw(light, view, energyTime);
-  }
-
   function drawStars() {
     context.clearRect(0, 0, width, height);
-    drawDust();
-    if (motion.effects) drawGalaxy();
+    if (!effects) drawDust();
+    if (effects) drawGalaxy();
   }
 
   function animate(now: number) {
@@ -432,49 +490,39 @@ export function startScene(canvases: Record<'stars' | 'veil' | 'symbol' | 'light
     const elapsed = Math.min(now - last, 50) / 1000;
     last = now;
 
-    const away = (point: { x: number; y: number }) => Math.max(Math.abs(target.x - point.x), Math.abs(target.y - point.y)) > 0.004;
-    const following = away(eased) || away(late);
-    if (following) {
-      for (const [point, seconds] of [[eased, 0.32], [late, 0.55]] as const) {
-        const ease = 1 - Math.exp(-elapsed / seconds);
-        point.x += (target.x - point.x) * ease;
-        point.y += (target.y - point.y) * ease;
-      }
-    }
-    if (motion.symbol) {
-      energyTime += elapsed;
-      energy.move(energyTime);
-      if (following) drawSymbol();
-      else drawEnergy();
-    }
-    if (motion.effects) {
-      time += elapsed;
-      movePulses(elapsed);
-      drawStars();
-    } else if (!motion.symbol) {
-      cancelAnimationFrame(frame);
-      frame = 0;
-    }
+    time += elapsed;
+    moveMouse(elapsed);
+    movePulses(elapsed);
+    drawStars();
+  }
+
+  /** A nebulosa se move por CSS, que não ocupa o processador, e para junto com as estrelas. */
+  function updateNebula() {
+    nebula.hidden = !effects;
+    nebula.classList.toggle('moving', effects && !paused);
   }
 
   function wake() {
-    if (frame || paused || !(motion.symbol || motion.effects)) return;
+    if (frame || paused || !effects) return;
     last = performance.now() - FRAME;
     frame = requestAnimationFrame(animate);
   }
 
-  function setMotion(next: Motion) {
-    motion = next;
-    if (!motion.symbol && !motion.effects) target.x = target.y = eased.x = eased.y = late.x = late.y = 0;
+  function setEffects(on: boolean) {
+    effects = on;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    updateNebula();
     drawStars();
-    drawSymbol();
     wake();
   }
 
   function setPaused(on: boolean) {
+    if (paused === on) return;
     paused = on;
     cancelAnimationFrame(frame);
     frame = 0;
+    updateNebula();
     wake();
   }
 
@@ -482,35 +530,31 @@ export function startScene(canvases: Record<'stars' | 'veil' | 'symbol' | 'light
     const ratio = Math.min(devicePixelRatio, 2);
     width = canvases.stars.clientWidth;
     height = canvases.stars.clientHeight;
-    for (const layer of [context, veil, symbol, light]) {
+    for (const layer of [context, veil]) {
       layer.canvas.width = Math.round(width * ratio);
       layer.canvas.height = Math.round(height * ratio);
       layer.setTransform(ratio, 0, 0, ratio, 0, 0);
     }
     drawStars();
     drawVeil();
-    drawSymbol();
   }
 
   const observer = new ResizeObserver(resize);
   observer.observe(canvases.stars);
   observer.observe(stage);
-  // Na janela estreita a página rola, e o símbolo vai junto
+  // Na janela estreita a página rola, e o centro da galáxia vai junto
   window.addEventListener('scroll', () => {
     drawStars();
     drawVeil();
-    drawSymbol();
   }, { passive: true });
-  window.addEventListener('pointermove', event => {
-    if ((!motion.symbol && !motion.effects) || event.pointerType === 'touch') return;
-    target.x = (event.clientX / width) * 2 - 1;
-    target.y = (event.clientY / height) * 2 - 1;
-    wake();
+  window.addEventListener('pointermove', ({ clientX, clientY, pointerType }) => {
+    if (!effects || paused || pointerType === 'touch') return;
+    const [fromX, fromY] = mouse.movedAt === -Infinity ? [clientX, clientY] : [mouse.x, mouse.y];
+    Object.assign(mouse, { x: clientX, y: clientY, movedAt: time });
+    addSparks(fromX, fromY);
   }, { passive: true });
-  document.documentElement.addEventListener('pointerleave', () => {
-    target.x = target.y = 0;
-    wake();
-  });
+  document.documentElement.addEventListener('pointerleave', () => { mouse.movedAt = -Infinity; });
+  updateNebula();
   wake();
-  return { setMotion, setPaused };
+  return { setEffects, setPaused };
 }

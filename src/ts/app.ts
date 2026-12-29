@@ -49,7 +49,6 @@ class AppHeader extends HTMLElement {
       <header class="header">
         <div class="nav">
           <a href="index.html" class="nav-brand">
-            <svg aria-hidden="true" width="30" height="16" viewBox="0 0 30 16" fill="none" stroke-width="2.6"><path d="M15 8C12 3.6 10 2 7.3 2a6 6 0 0 0 0 12C10 14 12 12.4 15 8s5-6 7.7-6a6 6 0 0 1 0 12C20 14 18 12.4 15 8Z"/></svg>
             MugenOs
           </a>
           <nav class="nav-links" aria-label="Principal">

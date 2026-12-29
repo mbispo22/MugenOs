@@ -1,5 +1,12 @@
 import { execute, select } from './db.ts';
-import type { Motion } from './home-scene.ts';
+
+/** O que se move na página inicial. */
+export interface Motion {
+  /** 無限 é escrito a pincel ao abrir. Sem isso, já aparece pronto. */
+  symbol: boolean;
+  /** A galáxia. Sem ela, ficam só algumas estrelas paradas. */
+  effects: boolean;
+}
 
 /** Último backup completo, último backup automático e último aviso ignorado. */
 type BackupDay = 'backup-done' | 'backup-auto' | 'backup-ignored';
