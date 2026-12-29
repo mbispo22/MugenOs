@@ -83,7 +83,7 @@ try {
   await page.screenshot({ path: 'e2e/telas/inicio.png' });
 
   // A animação ligada pela pessoa vale mesmo com o Windows pedindo menos movimento.
-  const moves = () => page.locator('home-page canvas.stars').evaluate(async canvas => {
+  const moves = (layer = 'stars') => page.locator(`home-page canvas.${layer}`).evaluate(async canvas => {
     const before = canvas.toDataURL();
     await new Promise(resolve => setTimeout(resolve, 500));
     return canvas.toDataURL() !== before;
@@ -99,6 +99,7 @@ try {
   await page.reload();
   await page.locator('home-page .stat').first().waitFor();
   if (!await moves()) throw new Error('A animação ligada não valeu ao abrir de novo.');
+  if (!await moves('light')) throw new Error('Os pulsos de luz do símbolo estão parados.');
 
   // Minimizado, o app não pode gastar processador com a animação.
   const powershell = command => execFileSync('powershell', ['-NoProfile', '-Command', command], { encoding: 'utf8' }).trim();
@@ -109,6 +110,8 @@ try {
   await new Promise(resolve => setTimeout(resolve, 1000));
   const readWindow = () => page.evaluate(async () => ({
     minimized: await window.__TAURI_INTERNALS__.invoke('plugin:window|is_minimized', { label: 'main' }),
+    focused: await window.__TAURI_INTERNALS__.invoke('plugin:window|is_focused', { label: 'main' }),
+    pageFocused: document.hasFocus(),
     visibility: document.visibilityState,
     size: [innerWidth, innerHeight]
   }));

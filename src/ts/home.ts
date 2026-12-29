@@ -57,9 +57,12 @@ class HomePage extends HTMLElement {
 
   async connectedCallback() {
     this.root.adoptedStyleSheets = [homeSheet];
-    const stars = el('canvas', 'stars');
-    const symbol = el('canvas', 'symbol');
-    stars.ariaHidden = symbol.ariaHidden = 'true';
+    const layer = (name: string) => {
+      const canvas = el('canvas', name);
+      canvas.ariaHidden = 'true';
+      return canvas;
+    };
+    const canvases = { stars: layer('stars'), veil: layer('veil'), symbol: layer('symbol'), light: layer('light') };
     const stage = el('div', 'stage');
     this.strip.setAttribute('aria-label', 'Resumo');
 
@@ -70,11 +73,11 @@ class HomePage extends HTMLElement {
     }));
     shortcuts.setAttribute('aria-label', 'Atalhos');
 
-    this.root.append(stars, symbol, el('main', '',
+    this.root.append(...Object.values(canvases), el('main', '',
       el('h1', '', 'MugenOs'), stage, el('div', 'side left', this.money, shortcuts), this.work, this.strip));
     this.render();
-    const scene = startScene(stars, symbol, stage, settingsStore.motion);
-    if (isTauri()) pauseWhenMinimized(scene);
+    const scene = startScene(canvases, stage, settingsStore.motion);
+    if (isTauri()) pauseWhenAway(scene);
     // Sem este aviso, a página parada pareceria um defeito
     if (settingsStore.systemReducesMotion && !settingsStore.hasMotionChoice) {
       const hint = el('p', 'hint', 'O Windows pede menos movimento. ', button('Ligar animação', async () => {
@@ -213,17 +216,23 @@ function stat(href: string, value: number | string, label: string, detail: strin
 }
 
 /** O WebView pode continuar desenhando com a janela minimizada. */
-function pauseWhenMinimized(scene: Scene) {
+function pauseWhenAway(scene: Scene) {
   const appWindow = getCurrentWindow();
   let timer = 0;
   const update = async () => {
-    const minimized = await appWindow.isMinimized();
-    scene.setPaused(minimized);
+    const [minimized, focused] = await Promise.all([appWindow.isMinimized(), appWindow.isFocused()]);
+    // O Windows pode dar o foco à janela ou só à página dentro dela: basta um dos dois
+    const away = minimized || !(focused || document.hasFocus());
+    scene.setPaused(away);
     // Confere até a janela voltar: a cena não pode ficar parada se o aviso de volta se perder
     clearTimeout(timer);
-    if (minimized) timer = setTimeout(update, 500);
+    if (away) timer = setTimeout(update, 500);
   };
   void appWindow.onResized(update);
+  void appWindow.onFocusChanged(update);
+  window.addEventListener('blur', update);
+  window.addEventListener('focus', update);
+  void update();
 }
 
 function openShortcut(event: KeyboardEvent) {

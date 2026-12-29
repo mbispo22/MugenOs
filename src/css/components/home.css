@@ -33,6 +33,11 @@ canvas {
     pointer-events: none;
 }
 
+/* A galáxia é presença discreta, e não cenário */
+.stars {
+    opacity: 0.5;
+}
+
 h1 {
     position: absolute;
     width: 1px;
