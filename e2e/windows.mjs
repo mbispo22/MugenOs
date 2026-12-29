@@ -72,7 +72,7 @@ try {
     await rows.getByText(expected).first().waitFor();
   };
 
-  await page.getByRole('heading', { name: 'Sistema Infinito' }).waitFor();
+  await page.locator('home-page .stat').first().waitFor();
   await page.screenshot({ path: 'e2e/telas/inicio.png' });
 
   await header.getByText('Terminal').click();

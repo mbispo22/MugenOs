@@ -8,55 +8,12 @@
     <title>MugenOs - Sistema Infinito de Organização Pessoal</title>
     <link rel="stylesheet" href="/src/css/style.css">
 </head>
-<body>
-    <app-header></app-header>
-
-    <div class="layout">
-        <app-sidebar></app-sidebar>
-
-        <main class="content">
-            <section class="section">
-                <h1>Sistema Infinito de Organização Pessoal</h1>
-                <p class="lead">Organize sua vida sem limites. Gerencie projetos e faça anotações de forma simples.</p>
-                <div class="hero-actions">
-                    <a href="Project.html" class="pill pill-primary">Abrir Projetos</a>
-                    <a href="Editor.html" class="pill">Abrir Editor</a>
-                </div>
-            </section>
-
-            <section class="section">
-                <h2>Módulos</h2>
-                <div class="modules">
-                    <a href="Editor.html" class="module">
-                        <div class="module-title"><h3>Editor</h3><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3.5 10.5 8 6 12.5"/></svg></div>
-                        <p>Visualize e edite arquivos de texto e Markdown diretamente do seu repositório.</p>
-                    </a>
-                    <a href="Project.html" class="module">
-                        <div class="module-title"><h3>Projetos</h3><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3.5 10.5 8 6 12.5"/></svg></div>
-                        <p>Gerencie projetos pessoais e profissionais com controle de progresso.</p>
-                    </a>
-                    <a href="Terminal.html" class="module">
-                        <div class="module-title"><h3>Terminal</h3><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3.5 10.5 8 6 12.5"/></svg></div>
-                        <p>Use o PowerShell do seu computador sem sair do MugenOs.</p>
-                    </a>
-                    <a href="Finance.html" class="module">
-                        <div class="module-title"><h3>Finanças</h3><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3.5 10.5 8 6 12.5"/></svg></div>
-                        <p>Veja o saldo dos próximos 30 dias e o dia mais apertado, com contas fixas e dívidas.</p>
-                    </a>
-                    <a href="Radar.html" class="module">
-                        <div class="module-title"><h3>Radar</h3><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3.5 10.5 8 6 12.5"/></svg></div>
-                        <p>Acompanhe o que vence, o que depende de outra pessoa e o que você decidiu e não executou.</p>
-                    </a>
-                </div>
-            </section>
-
-            <section class="section" id="recentes">
-                <h2>Projetos recentes</h2>
-                <recent-projects></recent-projects>
-            </section>
-        </main>
-    </div>
+<body class="home-page">
+    <app-header wide></app-header>
+    <app-sidebar></app-sidebar>
+    <home-page></home-page>
 
     <script type="module" src="/src/ts/app.ts"></script>
+    <script type="module" src="/src/ts/home.ts"></script>
 </body>
 </html>

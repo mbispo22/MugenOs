@@ -5,7 +5,6 @@ import {
     controlsSheet,
     appHeaderSheet,
     appSidebarSheet,
-    recentProjectsSheet,
     projectCardSheet,
     projectsListSheet,
     addProjectFormSheet,
@@ -96,18 +95,12 @@ class AppSidebar extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
 
   connectedCallback() {
-    this.render();
-    filesStore.addEventListener('change', () => this.render());
-  }
-
-  private render() {
     this.root.adoptedStyleSheets = [controlsSheet, appSidebarSheet];
     this.root.innerHTML = `
-      <nav aria-label="Módulos e arquivos">
+      <nav aria-label="Módulos">
         <div>
           <div class="group-title">Início</div>
           <a class="item" href="index.html"${current('index.html')}>Página inicial</a>
-          <a class="item" href="index.html#recentes">Projetos recentes</a>
         </div>
         <div>
           <div class="group-title">Módulos</div>
@@ -117,75 +110,10 @@ class AppSidebar extends HTMLElement {
           <a class="item" href="Finance.html"${current('Finance.html')}>Finanças${CHEVRON}</a>
           <a class="item" href="Radar.html"${current('Radar.html')}>Radar${CHEVRON}</a>
         </div>
-        <div>
-          <div class="group-title">Arquivos</div>
-          ${this.renderFiles(filesStore.getTree())}
-        </div>
       </nav>`;
-  }
-
-  private renderFiles(items: FileNode[]): string {
-    return items.map(item => item.type === 'file'
-      ? `<a class="item" href="Editor.html#arquivo-${item.id}">${escapeHtml(item.name)}</a>`
-      : `<div class="item">${escapeHtml(item.name)}</div><div class="children">${this.renderFiles(item.children ?? [])}</div>`
-    ).join('');
   }
 }
 customElements.define('app-sidebar', AppSidebar);
-
-class RecentProjects extends HTMLElement {
-  private root = this.attachShadow({ mode: 'open' });
-
-  connectedCallback() {
-    this.root.adoptedStyleSheets = [controlsSheet, recentProjectsSheet];
-    this.render();
-    projectsStore.addEventListener('change', () => this.render());
-  }
-
-  private render() {
-    const projects = projectsStore.getAll()
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, 5);
-
-    if (projects.length === 0) {
-      this.root.innerHTML = `
-        <div class="empty">
-          <p>Nenhum projeto adicionado ainda.</p>
-          <a class="btn" href="Project.html#novo">Criar o primeiro projeto</a>
-        </div>`;
-      return;
-    }
-
-    this.root.innerHTML = `
-      <div class="scroll">
-        <table>
-          <thead><tr><th scope="col">Prazo</th><th scope="col">Tipo</th><th scope="col">Projeto</th><th scope="col">Etapas</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>`;
-    this.root.querySelector('tbody')!.append(...projects.map(p => this.renderRow(p)));
-  }
-
-  private renderRow(project: Project): HTMLTableRowElement {
-    const row = document.createElement('tr');
-    row.innerHTML = '<td class="date"></td><td><span class="type"></span></td><th scope="row"></th><td><div class="steps"></div></td>';
-    // Textos digitados pelo usuário entram como texto, nunca como HTML
-    row.querySelector('.date')!.textContent = project.endDate.split('-').reverse().join('/');
-    row.querySelector('.type')!.textContent = project.type;
-    row.querySelector('th')!.textContent = project.name;
-
-    const steps = row.querySelector('.steps')!;
-    const total = project.steps.length;
-    if (total === 0) {
-      steps.textContent = 'Sem etapas';
-    } else {
-      const done = project.steps.filter(s => s.completed).length;
-      steps.innerHTML = `<div class="bar" aria-hidden="true"><div style="width:${(done / total) * 100}%"></div></div>${done} de ${total}`;
-    }
-    return row;
-  }
-}
-customElements.define('recent-projects', RecentProjects);
 
 class ProjectCard extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });

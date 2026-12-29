@@ -38,10 +38,6 @@ a.item:hover {
     font-weight: 500;
 }
 
-.children {
-    padding-left: 14px;
-}
-
 @media (max-width: 859px) {
     nav {
         padding: 16px 14px 24px;

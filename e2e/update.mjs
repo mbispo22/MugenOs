@@ -56,7 +56,7 @@ try {
   await page.getByText('MugenOs 0.1.2 disponível').waitFor({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Atualizar' }).click();
   const updated = await waitForVersion('0.1.2');
-  await updated.getByRole('heading', { name: 'Sistema Infinito' }).waitFor({ timeout: 30_000 });
+  await updated.locator('home-page .stat').first().waitFor({ timeout: 30_000 });
   if (await updated.locator('update-banner').count()) throw new Error('O aviso continua depois de atualizar.');
   await updated.locator('app-header .nav-links').getByText('Radar').click();
   await updated.locator('radar-column .card').getByText('Guardado antes de atualizar').waitFor({ timeout: 30_000 });
