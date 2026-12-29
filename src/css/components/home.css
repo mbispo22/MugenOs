@@ -1,4 +1,4 @@
-/* Página inicial: símbolo no centro e o resumo dos módulos em volta */
+/* Página inicial: 無限 no centro e o resumo dos módulos em volta */
 *,
 *::before,
 *::after {
@@ -24,7 +24,8 @@ main {
     padding: 20px 24px 24px;
 }
 
-canvas {
+canvas,
+.nebula {
     position: fixed;
     inset: 0;
     z-index: -1;
@@ -33,9 +34,62 @@ canvas {
     pointer-events: none;
 }
 
-/* A galáxia é presença discreta, e não cenário */
-.stars {
-    opacity: 0.5;
+/* Maior que a janela, para as bordas não aparecerem quando ela se move */
+.nebula {
+    background: center / cover no-repeat;
+    opacity: 0.84;
+    transform: scale(1.12);
+    animation: drift 50s ease-in-out infinite alternate paused;
+}
+
+.nebula.moving {
+    animation-play-state: running;
+}
+
+.nebula[hidden] {
+    display: none;
+}
+
+@keyframes drift {
+    from {
+        transform: scale(1.12) translate(-1.5%, 1%) rotate(-1.5deg);
+    }
+
+    to {
+        transform: scale(1.24) translate(1.5%, -1%) rotate(2deg);
+    }
+}
+
+/* 無限, escrito a pincel */
+.mugen {
+    position: absolute;
+    inset: 0;
+    width: min(58%, 780px);
+    height: 62%;
+    margin: auto;
+    fill: #fff;
+    pointer-events: none;
+    filter: drop-shadow(0 0 14px rgba(163, 112, 255, 0.55));
+}
+
+.mugen mask path {
+    fill: none;
+    stroke: #fff;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.05;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: write both cubic-bezier(0.45, 0.05, 0.4, 1);
+}
+
+@keyframes write {
+    from {
+        stroke-dashoffset: 1.05;
+    }
+
+    to {
+        stroke-dashoffset: 0;
+    }
 }
 
 h1 {
@@ -85,6 +139,7 @@ a {
 }
 
 .stage {
+    position: relative;
     grid-area: stage;
     display: flex;
     align-items: flex-end;

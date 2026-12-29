@@ -1,11 +1,13 @@
 import { isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import nebulaUrl from '../img/nebulosa.webp';
 import { homeSheet } from './css.ts';
 import { addDays, daysBetween, formatDate, onDayChange, plural, today } from './dates.ts';
 import { select } from './db.ts';
 import { button, el, trySave } from './dom.ts';
 import { financeStore, formatMoney, type Flow } from './finance-store.ts';
 import { startScene, type Scene } from './home-scene.ts';
+import { createMugenTitle } from './mugen-title.ts';
 import { radarStore } from './radar-store.ts';
 import { settingsStore } from './settings-store.ts';
 import { projectsStore, type Project } from './store.ts';
@@ -62,8 +64,10 @@ class HomePage extends HTMLElement {
       canvas.ariaHidden = 'true';
       return canvas;
     };
-    const canvases = { stars: layer('stars'), veil: layer('veil'), symbol: layer('symbol'), light: layer('light') };
-    const stage = el('div', 'stage');
+    const nebula = el('div', 'nebula');
+    nebula.style.backgroundImage = `url(${nebulaUrl})`;
+    const layers = { nebula, stars: layer('stars'), veil: layer('veil') };
+    const stage = el('div', 'stage', createMugenTitle(settingsStore.motion.symbol));
     this.strip.setAttribute('aria-label', 'Resumo');
 
     const shortcuts = el('nav', 'shortcuts', ...SHORTCUTS.map(({ key, label, href }) => {
@@ -73,17 +77,18 @@ class HomePage extends HTMLElement {
     }));
     shortcuts.setAttribute('aria-label', 'Atalhos');
 
-    this.root.append(...Object.values(canvases), el('main', '',
+    this.root.append(...Object.values(layers), el('main', '',
       el('h1', '', 'MugenOs'), stage, el('div', 'side left', this.money, shortcuts), this.work, this.strip));
     this.render();
-    const scene = startScene(canvases, stage, settingsStore.motion);
+    const scene = startScene(layers, stage, settingsStore.motion.effects);
     if (isTauri()) pauseWhenAway(scene);
     // Sem este aviso, a página parada pareceria um defeito
     if (settingsStore.systemReducesMotion && !settingsStore.hasMotionChoice) {
       const hint = el('p', 'hint', 'O Windows pede menos movimento. ', button('Ligar animação', async () => {
         if (!await trySave(() => settingsStore.setMotion({ symbol: true, effects: true }))) return;
         hint.remove();
-        scene.setMotion(settingsStore.motion);
+        scene.setEffects(settingsStore.motion.effects);
+        stage.querySelector('.mugen')!.replaceWith(createMugenTitle(true));
       }, 'more'));
       stage.append(hint);
     }
@@ -216,23 +221,38 @@ function stat(href: string, value: number | string, label: string, detail: strin
 }
 
 /** O WebView pode continuar desenhando com a janela minimizada. */
+/**
+ * Para a cena quando a janela é minimizada ou perde o foco. Só a perda do foco conta: o app pode
+ * abrir sem ele, como depois de atualizar, e a cena precisa se mover mesmo assim.
+ */
 function pauseWhenAway(scene: Scene) {
   const appWindow = getCurrentWindow();
   let timer = 0;
+  let lostFocus = false;
   const update = async () => {
     const [minimized, focused] = await Promise.all([appWindow.isMinimized(), appWindow.isFocused()]);
     // O Windows pode dar o foco à janela ou só à página dentro dela: basta um dos dois
-    const away = minimized || !(focused || document.hasFocus());
+    if (focused || document.hasFocus()) lostFocus = false;
+    const away = minimized || lostFocus;
     scene.setPaused(away);
     // Confere até a janela voltar: a cena não pode ficar parada se o aviso de volta se perder
     clearTimeout(timer);
     if (away) timer = setTimeout(update, 500);
   };
+  const leave = () => {
+    lostFocus = true;
+    void update();
+  };
   void appWindow.onResized(update);
-  void appWindow.onFocusChanged(update);
-  window.addEventListener('blur', update);
+  void appWindow.onFocusChanged(({ payload: focused }) => focused ? void update() : leave());
+  window.addEventListener('blur', leave);
   window.addEventListener('focus', update);
-  void update();
+  // O mouse sobre a janela mostra que a pessoa está olhando para ela
+  window.addEventListener('pointermove', () => {
+    if (!lostFocus) return;
+    lostFocus = false;
+    void update();
+  }, { passive: true });
 }
 
 function openShortcut(event: KeyboardEvent) {

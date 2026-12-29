@@ -83,7 +83,7 @@ try {
   await page.screenshot({ path: 'e2e/telas/inicio.png' });
 
   // A animação ligada pela pessoa vale mesmo com o Windows pedindo menos movimento.
-  const moves = (layer = 'stars') => page.locator(`home-page canvas.${layer}`).evaluate(async canvas => {
+  const moves = () => page.locator('home-page canvas.stars').evaluate(async canvas => {
     const before = canvas.toDataURL();
     await new Promise(resolve => setTimeout(resolve, 500));
     return canvas.toDataURL() !== before;
@@ -99,7 +99,8 @@ try {
   await page.reload();
   await page.locator('home-page .stat').first().waitFor();
   if (!await moves()) throw new Error('A animação ligada não valeu ao abrir de novo.');
-  if (!await moves('light')) throw new Error('Os pulsos de luz do símbolo estão parados.');
+  await page.locator('home-page .mugen').waitFor();
+  await page.locator('home-page .mugen mask').waitFor({ state: 'detached' });
 
   // Minimizado, o app não pode gastar processador com a animação.
   const powershell = command => execFileSync('powershell', ['-NoProfile', '-Command', command], { encoding: 'utf8' }).trim();
@@ -322,7 +323,7 @@ try {
   await page.locator('backup-settings').getByText('Nenhum backup ainda.').waitFor();
   const options = page.locator('appearance-settings');
   if (await options.getByLabel('Efeitos de imagem').isChecked()) throw new Error('Os efeitos voltaram a ligar sozinhos.');
-  if (!await options.getByLabel('Animação do símbolo').isChecked()) throw new Error('A animação do símbolo desligou junto.');
+  if (!await options.getByLabel('Escrita de 無限').isChecked()) throw new Error('A escrita de 無限 desligou junto.');
   await page.locator('backup-settings').getByText('Fazer backup agora').click();
   await page.locator('backup-settings li').getByText('.zip').waitFor();
   await page.screenshot({ path: 'e2e/telas/configuracoes.png' });
