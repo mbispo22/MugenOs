@@ -1,0 +1,359 @@
+/* Página inicial: símbolo no centro e o resumo dos módulos em volta */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:host {
+    display: flex;
+    flex: 1;
+}
+
+main {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    grid-template: minmax(0, 1fr) auto / 264px minmax(0, 1fr) 264px;
+    grid-template-areas:
+        'left stage right'
+        'strip strip strip';
+    gap: 24px 32px;
+    padding: 20px 24px 24px;
+}
+
+canvas {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+h2,
+p,
+small,
+.detail,
+figcaption,
+.axis {
+    color: var(--fg-muted);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.number {
+    font-size: 40px;
+    font-weight: 300;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+}
+
+.strong {
+    color: var(--fg-default);
+}
+
+.late {
+    color: var(--danger-fg);
+}
+
+.stage {
+    grid-area: stage;
+    min-height: 240px;
+}
+
+.side {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 28px;
+    min-width: 0;
+}
+
+.left {
+    grid-area: left;
+}
+
+.right {
+    grid-area: right;
+}
+
+.block {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.more {
+    display: inline-block;
+    padding: 6px 0;
+    color: var(--fg-soft);
+    font-size: 13px;
+    text-decoration: underline;
+    text-decoration-color: var(--border-hover);
+    text-underline-offset: 3px;
+}
+
+.more:hover {
+    color: var(--fg-default);
+    text-decoration-color: currentColor;
+}
+
+/* Atalhos */
+.shortcuts a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 40px;
+    margin: 0 -10px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--border-muted);
+    font-weight: 500;
+    transition: background 0.15s ease;
+}
+
+.shortcuts a:last-child {
+    border-bottom: 0;
+}
+
+.shortcuts a:hover {
+    background: var(--bg-muted);
+}
+
+.shortcuts a:first-child {
+    border-bottom-color: transparent;
+    background: var(--fg-default);
+    color: #0a0a0a;
+}
+
+.shortcuts a:first-child:hover {
+    background: #fff;
+}
+
+kbd {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    font: 500 11px var(--font-sans);
+    opacity: 0.6;
+}
+
+/* Projetos e prazos */
+.row {
+    display: block;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-muted);
+}
+
+.row:last-child {
+    border-bottom: 0;
+}
+
+.row strong {
+    display: block;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.row:hover strong {
+    text-decoration: underline;
+    text-decoration-color: var(--border-hover);
+    text-underline-offset: 3px;
+}
+
+.detail {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bar {
+    height: 2px;
+    margin-top: 8px;
+    background: var(--border-strong);
+}
+
+.bar div {
+    height: 100%;
+    background: var(--accent);
+}
+
+.empty {
+    padding: 10px 0;
+}
+
+/* Faixa de números */
+.strip {
+    display: grid;
+    grid-area: strip;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 2.6fr);
+    gap: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-muted);
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat .number {
+    font-size: 30px;
+}
+
+.stat span {
+    font-size: 13px;
+}
+
+.stat:hover span {
+    text-decoration: underline;
+    text-decoration-color: var(--border-hover);
+    text-underline-offset: 3px;
+}
+
+.chart {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+figcaption,
+.axis {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+figcaption,
+.axis,
+.number {
+    font-variant-numeric: tabular-nums;
+}
+
+.plot {
+    position: relative;
+    display: flex;
+    flex: 1;
+    gap: 2px;
+    min-height: 40px;
+}
+
+.day {
+    position: relative;
+    flex: 1;
+}
+
+.day:hover {
+    background: var(--bg-muted);
+}
+
+.day div {
+    position: absolute;
+    right: 15%;
+    left: 15%;
+    min-height: 1px;
+    border-radius: 2px 2px 0 0;
+    background: var(--fg-soft);
+}
+
+.day .negative {
+    border-radius: 0 0 2px 2px;
+    background: var(--danger-fg);
+}
+
+.day:hover div:not(.negative) {
+    background: #fff;
+}
+
+.zero {
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 1px;
+    background: var(--border-hover);
+    pointer-events: none;
+}
+
+@media (max-width: 1099px) {
+    main {
+        grid-template: auto / repeat(2, minmax(0, 1fr));
+        grid-template-areas:
+            'stage stage'
+            'left right'
+            'strip strip';
+        gap: 32px 40px;
+    }
+
+    .stage {
+        height: clamp(220px, 42vw, 400px);
+    }
+
+    .strip {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .chart {
+        grid-column: 1 / -1;
+    }
+
+    .plot {
+        height: 64px;
+    }
+}
+
+@media (max-width: 699px) {
+    main {
+        grid-template: auto / minmax(0, 1fr);
+        grid-template-areas: 'stage' 'left' 'right' 'strip';
+    }
+
+    .shortcuts a {
+        height: 44px;
+    }
+
+    .strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1700px) {
+    main {
+        grid-template-columns: 340px minmax(0, 1fr) 340px;
+        padding: 28px 32px 32px;
+    }
+
+    .number {
+        font-size: 52px;
+    }
+
+    .stat .number {
+        font-size: 38px;
+    }
+}

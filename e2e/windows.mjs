@@ -73,7 +73,7 @@ try {
     await rows.getByText(expected).first().waitFor();
   };
 
-  await page.getByRole('heading', { name: 'Sistema Infinito' }).waitFor();
+  await page.locator('home-page .stat').first().waitFor();
   await page.screenshot({ path: 'e2e/telas/inicio.png' });
 
   await header.getByText('Terminal').click();
@@ -218,6 +218,11 @@ try {
   await page.locator('radar-column .card.danger').getByText('Falta o próximo passo').waitFor();
   await page.screenshot({ path: 'e2e/telas/radar.png' });
 
+  // Configurações: desliga o parallax da página inicial.
+  await page.locator('app-header').getByLabel('Configurações').click();
+  await page.locator('appearance-settings').getByRole('checkbox').click();
+  await page.getByText('Parallax desligado').waitFor();
+
   // Tudo está no banco, que é um arquivo só: copiar esse arquivo basta como backup.
   page = await reopen(() => {
     const files = readdirSync(DATA).filter(name => name.startsWith('mugenos.db'));
@@ -266,6 +271,7 @@ try {
   // Configurações: faz um zip, apaga um item e o traz de volta pelo zip.
   await page.locator('app-header').getByLabel('Configurações').click();
   await page.locator('backup-settings').getByText('Nenhum backup ainda.').waitFor();
+  if (await page.locator('appearance-settings').getByRole('checkbox').isChecked()) throw new Error('O parallax voltou a ligar sozinho.');
   await page.locator('backup-settings').getByText('Fazer backup agora').click();
   await page.locator('backup-settings li').getByText('.zip').waitFor();
   await page.screenshot({ path: 'e2e/telas/configuracoes.png' });

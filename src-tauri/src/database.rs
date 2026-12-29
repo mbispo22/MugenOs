@@ -26,12 +26,20 @@ pub fn checksums() -> Vec<(i64, Vec<u8>)> {
 /// Uma migração publicada nunca muda: o app recusa um banco criado com outro texto.
 /// Para alterar as tabelas, acrescente outra com a versão seguinte.
 fn migrations() -> Vec<Migration> {
-    vec![Migration {
-        version: 1,
-        description: "tabelas iniciais",
-        sql: INITIAL,
-        kind: MigrationKind::Up,
-    }]
+    vec![
+        Migration {
+            version: 1,
+            description: "tabelas iniciais",
+            sql: INITIAL,
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 2,
+            description: "preferencias",
+            sql: "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;",
+            kind: MigrationKind::Up,
+        },
+    ]
 }
 
 // Fica aqui, e não num arquivo .sql, porque o Git troca as quebras de linha no
