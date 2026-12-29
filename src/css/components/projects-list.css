@@ -4,15 +4,15 @@
 
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 16px;
 }
 
-.card {
-    background: linear-gradient(135deg, #1A0F2E 0%, rgba(26, 15, 46, 0.8) 100%);
-    border: 1px solid #3D2B52;
-    border-radius: 12px;
-    padding: 20px;
+.empty {
+    grid-column: 1 / -1;
+    padding: 40px 24px;
+    border: 1px dashed var(--border-default);
+    border-radius: var(--radius);
+    color: var(--fg-muted);
     text-align: center;
-    color: #B8A9D1;
 }

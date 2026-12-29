@@ -2,53 +2,169 @@
 
 // Importa todos os "moldes" de estilo do novo arquivo css.js
 import {
+    controlsSheet,
     appHeaderSheet,
+    appSidebarSheet,
+    recentProjectsSheet,
     projectCardSheet,
     projectsListSheet,
     addProjectFormSheet,
     projectStatsSheet,
     editProjectModalSheet,
+    repositorySidebarSheet,
     fileViewerSheet
 } from './css.ts';
+import { demoFiles, type FileNode } from './files.ts';
 import { projectsStore, type Project, type Step } from './store.ts';
 
 import './notifications.ts';
 
 /* MugenOs Web Components */
 
+const CHEVRON = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+const FILE_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M9 1.8H4v12.4h8V4.8L9 1.8Zm0 0v3h3"/></svg>';
+const FOLDER_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.8 3.3h4.4l1.4 1.6h6.6v8H1.8v-9.6Z"/></svg>';
+
+// Página aberta agora, para destacar o item certo na navegação
+function currentPage(): string {
+  const name = location.pathname.split('/').pop()?.replace(/\.html$/, '') || 'index';
+  return `${name}.html`;
+}
+
+function current(page: string): string {
+  return currentPage() === page ? ' aria-current="page"' : '';
+}
+
 class AppHeader extends HTMLElement {
-  constructor() {
-    super();
-    this.attachShadow({ mode: 'open' });
-    // Aplica o "molde" de estilo ao componente
-    this.shadowRoot.adoptedStyleSheets = [appHeaderSheet];
-  }
+  private root = this.attachShadow({ mode: 'open' });
 
   connectedCallback() {
-    this.render();
-  }
-
-  render() {
-    // Agora o innerHTML contém apenas o HTML
-    this.shadowRoot.innerHTML = `
+    this.root.adoptedStyleSheets = [controlsSheet, appHeaderSheet];
+    this.root.innerHTML = `
       <header class="header">
-        <nav class="nav">
-          <a href="index.html" class="nav-brand">MugenOs</a>
-          <div class="nav-links">
-            <a href="Editor.html">Editor</a>
-            <a href="Project.html">Projetos</a>
+        <div class="nav">
+          <a href="index.html" class="nav-brand">
+            <svg aria-hidden="true" width="30" height="16" viewBox="0 0 30 16" fill="none" stroke-width="2.6"><path d="M15 8C12 3.6 10 2 7.3 2a6 6 0 0 0 0 12C10 14 12 12.4 15 8s5-6 7.7-6a6 6 0 0 1 0 12C20 14 18 12.4 15 8Z"/></svg>
+            MugenOs
+          </a>
+          <nav class="nav-links" aria-label="Principal">
+            <a href="Editor.html"${current('Editor.html')}>Editor</a>
+            <a href="Project.html"${current('Project.html')}>Projetos</a>
+          </nav>
+          <div class="nav-actions">
+            <a href="Project.html#novo" class="btn btn-primary">Novo projeto</a>
+            <button type="button" class="btn menu-btn" aria-label="Menu" aria-expanded="false">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.5"><path d="M2 6h14M2 12h14"/></svg>
+            </button>
           </div>
-        </nav>
+        </div>
       </header>`;
+
+    const button = this.root.querySelector<HTMLButtonElement>('.menu-btn')!;
+    const setOpen = (open: boolean) => {
+      document.body.classList.toggle('menu-open', open);
+      button.setAttribute('aria-expanded', String(open));
+    };
+    button.addEventListener('click', () => setOpen(!document.body.classList.contains('menu-open')));
+    window.addEventListener('hashchange', () => setOpen(false));
   }
 }
 customElements.define('app-header', AppHeader);
+
+class AppSidebar extends HTMLElement {
+  private root = this.attachShadow({ mode: 'open' });
+
+  connectedCallback() {
+    this.root.adoptedStyleSheets = [controlsSheet, appSidebarSheet];
+    this.root.innerHTML = `
+      <nav aria-label="Módulos e arquivos">
+        <div>
+          <div class="group-title">Início</div>
+          <a class="item" href="index.html"${current('index.html')}>Página inicial</a>
+          <a class="item" href="index.html#recentes">Projetos recentes</a>
+        </div>
+        <div>
+          <div class="group-title">Módulos</div>
+          <a class="item" href="Editor.html"${current('Editor.html')}>Editor${CHEVRON}</a>
+          <a class="item" href="Project.html"${current('Project.html')}>Projetos${CHEVRON}</a>
+          <div class="item soon">Despesas<small>Em breve</small></div>
+          <div class="item soon">Compromissos<small>Em breve</small></div>
+        </div>
+        <div>
+          <div class="group-title">Arquivos</div>
+          ${this.renderFiles(demoFiles)}
+        </div>
+      </nav>`;
+  }
+
+  private renderFiles(items: FileNode[]): string {
+    return items.map(item => item.type === 'file'
+      ? `<a class="item" href="Editor.html#arquivo-${item.id}">${item.name}</a>`
+      : `<div class="item">${item.name}</div><div class="children">${this.renderFiles(item.children ?? [])}</div>`
+    ).join('');
+  }
+}
+customElements.define('app-sidebar', AppSidebar);
+
+class RecentProjects extends HTMLElement {
+  private root = this.attachShadow({ mode: 'open' });
+
+  connectedCallback() {
+    this.root.adoptedStyleSheets = [controlsSheet, recentProjectsSheet];
+    this.render();
+    projectsStore.addEventListener('change', () => this.render());
+  }
+
+  private render() {
+    const projects = projectsStore.getAll()
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 5);
+
+    if (projects.length === 0) {
+      this.root.innerHTML = `
+        <div class="empty">
+          <p>Nenhum projeto adicionado ainda.</p>
+          <a class="btn" href="Project.html#novo">Criar o primeiro projeto</a>
+        </div>`;
+      return;
+    }
+
+    this.root.innerHTML = `
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">Prazo</th><th scope="col">Tipo</th><th scope="col">Projeto</th><th scope="col">Etapas</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>`;
+    this.root.querySelector('tbody')!.append(...projects.map(p => this.renderRow(p)));
+  }
+
+  private renderRow(project: Project): HTMLTableRowElement {
+    const row = document.createElement('tr');
+    row.innerHTML = '<td class="date"></td><td><span class="type"></span></td><th scope="row"></th><td><div class="steps"></div></td>';
+    // Textos digitados pelo usuário entram como texto, nunca como HTML
+    row.querySelector('.date')!.textContent = project.endDate.split('-').reverse().join('/');
+    row.querySelector('.type')!.textContent = project.type;
+    row.querySelector('th')!.textContent = project.name;
+
+    const steps = row.querySelector('.steps')!;
+    const total = project.steps.length;
+    if (total === 0) {
+      steps.textContent = 'Sem etapas';
+    } else {
+      const done = project.steps.filter(s => s.completed).length;
+      steps.innerHTML = `<div class="bar" aria-hidden="true"><div style="width:${(done / total) * 100}%"></div></div>${done} de ${total}`;
+    }
+    return row;
+  }
+}
+customElements.define('recent-projects', RecentProjects);
 
 class ProjectCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: 'open' });
-    this.shadowRoot.adoptedStyleSheets = [projectCardSheet];
+    this.shadowRoot.adoptedStyleSheets = [controlsSheet, projectCardSheet];
   }
 
   set project(value) {
@@ -86,7 +202,6 @@ class ProjectCard extends HTMLElement {
 
     const desc = document.createElement('p');
     desc.style.color = 'var(--fg-muted)';
-    desc.style.flexGrow = '1';
     desc.textContent = p.description || 'Sem descrição.';
     card.appendChild(desc);
 
@@ -193,7 +308,7 @@ class ProjectsList extends HTMLElement {
   constructor(){
     super();
     this.attachShadow({mode:'open'});
-    this.shadowRoot.adoptedStyleSheets = [projectsListSheet];
+    this.shadowRoot.adoptedStyleSheets = [controlsSheet, projectsListSheet];
     this.projects=[];
   }
 
@@ -215,7 +330,7 @@ class ProjectsList extends HTMLElement {
     this.shadowRoot.innerHTML=`<div class="grid"></div>`;
     const grid=this.shadowRoot.querySelector('.grid');
     if(this.projects.length===0){
-      grid.innerHTML='<div class="card" style="grid-column:1/-1;text-align:center;padding:40px;color:var(--fg-muted);">Nenhum projeto adicionado ainda.</div>';
+      grid.innerHTML='<div class="empty">Nenhum projeto adicionado ainda.</div>';
       return;
     }
     this.projects.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
@@ -234,7 +349,7 @@ class AddProjectForm extends HTMLElement {
   constructor(){
     super();
     this.attachShadow({mode:'open'});
-    this.shadowRoot.adoptedStyleSheets = [addProjectFormSheet];
+    this.shadowRoot.adoptedStyleSheets = [controlsSheet, addProjectFormSheet];
   }
 
   connectedCallback(){
@@ -243,7 +358,8 @@ class AddProjectForm extends HTMLElement {
 
   render(){
     this.shadowRoot.innerHTML=`
-      <h2 style="margin-bottom:20px;">Adicionar Novo Projeto</h2>
+      <section class="panel">
+      <h2>Adicionar Novo Projeto</h2>
       <form id="form">
         <div class="form-row">
           <div class="form-group"><label for="name">Nome do Projeto</label><input id="name" required></div>
@@ -255,8 +371,9 @@ class AddProjectForm extends HTMLElement {
           <div class="form-group"><label for="end">Data de Conclusão</label><input type="date" id="end" required></div>
         </div>
         <div class="form-group"><label for="steps">Etapas do Projeto (uma por linha)</label><textarea id="steps" placeholder="Etapa 1\nEtapa 2\nEtapa 3"></textarea></div>
-        <button type="submit">Adicionar Projeto</button>
-      </form>`;
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Adicionar Projeto</button></div>
+      </form>
+      </section>`;
 
     // Event listener com validações melhoradas
     this.shadowRoot.querySelector('#form').addEventListener('submit',e=>{
@@ -307,7 +424,7 @@ class ProjectStats extends HTMLElement {
   constructor(){
     super();
     this.attachShadow({mode:'open'});
-    this.shadowRoot.adoptedStyleSheets = [projectStatsSheet];
+    this.shadowRoot.adoptedStyleSheets = [controlsSheet, projectStatsSheet];
   }
   set projects(arr){this._projects=arr||[];if(this.isConnected)this.render();}
   get projects(){return this._projects||[];}
@@ -336,7 +453,7 @@ class EditProjectModal extends HTMLElement {
   constructor(){
     super();
     this.attachShadow({mode:'open'});
-    this.shadowRoot.adoptedStyleSheets = [editProjectModalSheet];
+    this.shadowRoot.adoptedStyleSheets = [controlsSheet, editProjectModalSheet];
   }
 
   connectedCallback(){
@@ -382,13 +499,13 @@ class EditProjectModal extends HTMLElement {
             <div class="form-group">
               <label for="steps">Etapas do Projeto (uma por linha)</label>
               <textarea id="steps" placeholder="Etapa 1\nEtapa 2\nEtapa 3"></textarea>
-              <small style="color: var(--fg-muted); font-size: 12px; margin-top: 4px;">
-                ⚠️ Etapas já concluídas manterão seu status
+              <small style="color: var(--fg-muted); font-size: 12px;">
+                Etapas já concluídas manterão seu status
               </small>
             </div>
-            <div style="display:flex;gap:10px;justify-content:flex-end;">
-              <button type="button" class="danger" id="cancel">Cancelar</button>
-              <button type="submit">Salvar Alterações</button>
+            <div class="form-actions">
+              <button type="button" class="btn" id="cancel">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Salvar Alterações</button>
             </div>
           </form>
         </div>
@@ -480,29 +597,11 @@ customElements.define('edit-project-modal',EditProjectModal);
 
 class RepositorySidebar extends HTMLElement {
   private activeFileId: string | null = null;
-  private mockFileSystem = [
-    { id: '1', name: 'BoasVindas.md', type: 'file', content: '# MugenOs Editor\n\nSelecione um arquivo para começar.' },
-    { 
-      id: '2', 
-      name: 'Projetos', 
-      type: 'folder', 
-      children: [
-        { id: '3', name: 'Ideias.txt', type: 'file', content: '- Conquistar o mundo\n- Aprender TypeScript\n- Criar o melhor sistema de organização' },
-        { 
-          id: '4', 
-          name: 'Financeiro', 
-          type: 'folder', 
-          children: [
-            { id: '5', name: 'planejamento.md', type: 'file', content: '## Orçamento 2025\n\n### Receitas\n- Salário: R$ 5.000\n- Freelance: R$ 1.500\n\n### Despesas\n- Aluguel: R$ 1.200\n- Alimentação: R$ 800' }
-          ]
-        }
-      ]
-    }
-  ];
 
   constructor() {
     super();
     this.attachShadow({ mode: 'open' });
+    this.shadowRoot.adoptedStyleSheets = [controlsSheet, repositorySidebarSheet];
   }
 
   connectedCallback() {
@@ -511,102 +610,12 @@ class RepositorySidebar extends HTMLElement {
 
   render() {
     this.shadowRoot.innerHTML = `
-      <style>
-        :host {
-          background: transparent;
-          border-right: 1px solid var(--border-default);
-          padding: 0;
-          display: flex;
-          flex-direction: column;
-          height: 100%;
-          color: #cccccc;
-        }
-        
-        .sidebar-header {
-          font-weight: 500;
-          font-size: 11px;
-          color: #cccccc;
-          padding: 16px 12px 8px 16px;
-          border-bottom: 1px solid #2d2d30;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          text-transform: uppercase;
-          letter-spacing: 1px;
-        }
-        
-        .new-file-btn {
-          font-size: 12px;
-          padding: 4px 8px;
-          background: #007acc;
-          color: white;
-          border: none;
-          border-radius: 2px;
-          cursor: pointer;
-          transition: background 0.2s ease;
-          text-transform: none;
-          letter-spacing: 0;
-        }
-        
-        .new-file-btn:hover {
-          background: #1177bb;
-        }
-        
-        .file-tree {
-          list-style: none;
-          padding: 0;
-          margin: 0;
-          flex-grow: 1;
-          overflow-y: auto;
-        }
-        
-        .file-item {
-          padding: 4px 16px;
-          margin: 0;
-          cursor: pointer;
-          transition: background 0.2s ease;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 13px;
-          line-height: 22px;
-        }
-        
-        .file-item:hover {
-          background: #2a2d2e;
-        }
-        
-        .file-item.file {
-          color: #cccccc;
-        }
-        
-        .file-item.file.active {
-          background: #37373d;
-          color: #ffffff;
-        }
-        
-        .file-item.folder {
-          color: #cccccc;
-          font-weight: 400;
-        }
-        
-        .file-icon {
-          font-size: 14px;
-          width: 16px;
-          text-align: center;
-          opacity: 0.8;
-        }
-        
-        .nested {
-          margin-left: 20px;
-        }
-      </style>
       <div class="sidebar-header">
-        <span>Explorer</span>
-        <button class="new-file-btn" id="newFileBtn">+</button>
+        <span>Arquivos</span>
+        <button class="btn new-file-btn" id="newFileBtn" aria-label="Novo arquivo" title="Novo arquivo"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg></button>
       </div>
       <ul class="file-tree">
-        ${this.renderFileTree(this.mockFileSystem)}
+        ${this.renderFileTree(demoFiles)}
       </ul>
     `;
     
@@ -618,18 +627,16 @@ class RepositorySidebar extends HTMLElement {
       if (item.type === 'file') {
         const isActive = this.activeFileId === item.id;
         return `
-          <li class="file-item file ${isActive ? 'active' : ''}" data-id="${item.id}">
-            <span class="file-icon">📄</span>
-            <span>${item.name}</span>
+          <li>
+            <button type="button" class="file-item file ${isActive ? 'active' : ''}" data-id="${item.id}">${FILE_ICON}${item.name}</button>
           </li>
         `;
       } else {
         return `
-          <li class="file-item folder">
-            <span class="file-icon">📁</span>
-            <span>${item.name}</span>
+          <li>
+            <div class="file-item">${FOLDER_ICON}${item.name}</div>
+            ${item.children ? `<ul class="nested">${this.renderFileTree(item.children, true)}</ul>` : ''}
           </li>
-          ${item.children ? `<ul class="nested">${this.renderFileTree(item.children, true)}</ul>` : ''}
         `;
       }
     }).join('');
@@ -640,17 +647,7 @@ class RepositorySidebar extends HTMLElement {
     const fileItems = this.shadowRoot.querySelectorAll('.file-item.file');
     fileItems.forEach(item => {
       item.addEventListener('click', () => {
-        const fileId = item.dataset.id;
-        const file = this.findFileById(fileId, this.mockFileSystem);
-        if (file) {
-          this.activeFileId = fileId;
-          this.render(); // Re-render to update active state
-          this.dispatchEvent(new CustomEvent('file-selected', {
-            bubbles: true,
-            composed: true,
-            detail: { file }
-          }));
-        }
+        this.openFile(item.dataset.id);
       });
     });
 
@@ -665,6 +662,19 @@ class RepositorySidebar extends HTMLElement {
           composed: true
         }));
       });
+    }
+  }
+
+  openFile(fileId: string) {
+    const file = this.findFileById(fileId, demoFiles);
+    if (file) {
+      this.activeFileId = fileId;
+      this.render(); // Re-render to update active state
+      this.dispatchEvent(new CustomEvent('file-selected', {
+        bubbles: true,
+        composed: true,
+        detail: { file }
+      }));
     }
   }
 
@@ -691,7 +701,7 @@ class FileViewer extends HTMLElement {
   constructor(){
     super();
     this.attachShadow({mode:'open'});
-    this.shadowRoot.adoptedStyleSheets = [fileViewerSheet];
+    this.shadowRoot.adoptedStyleSheets = [controlsSheet, fileViewerSheet];
   }
 
   connectedCallback() {
@@ -786,7 +796,7 @@ class FileViewer extends HTMLElement {
   renderContent(content: string): string {
     if (!this.currentFile && !this.isEditing) {
       // Empty state - no file selected
-      return '<div class="empty-state">Selecione um arquivo no painel à esquerda para visualizá-lo.</div>';
+      return '<div class="empty-state">Selecione um arquivo para visualizá-lo.</div>';
     }
     
     if (this.isEditing) {
@@ -888,6 +898,16 @@ document.addEventListener('DOMContentLoaded',()=>{
   const projectsList=document.querySelector('projects-list');
   const stats=document.querySelector('project-stats');
   const modal=document.querySelector('edit-project-modal');
+  const explorer=document.querySelector<RepositorySidebar>('repository-sidebar');
+  if(explorer){
+    // Editor.html#arquivo-3 abre o arquivo escolhido no menu lateral
+    const openFromHash=()=>{
+      const id=location.hash.match(/^#arquivo-(.+)$/)?.[1];
+      if(id) explorer.openFile(id);
+    };
+    openFromHash();
+    window.addEventListener('hashchange',openFromHash);
+  }
   if(projectsList){
     stats.projects=projectsStore.getAll();
     projectsStore.addEventListener('change',e=>{stats.projects=e.detail;});

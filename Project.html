@@ -5,22 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Projetos</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/src/css/style.css">
 </head>
 <body>
     <app-header></app-header>
 
-    <main class="container">
+    <div class="layout">
+        <app-sidebar></app-sidebar>
 
-        <project-stats></project-stats>
+        <main class="content">
+            <section class="section">
+                <h1>Projetos</h1>
+                <p class="lead">Gerencie projetos pessoais e profissionais com controle de progresso.</p>
+            </section>
 
-        <add-project-form></add-project-form>
+            <project-stats></project-stats>
 
-        <projects-list></projects-list>
-    </main>
+            <add-project-form id="novo"></add-project-form>
+
+            <section class="section">
+                <h2>Seus projetos</h2>
+                <projects-list></projects-list>
+            </section>
+        </main>
+    </div>
 
     <edit-project-modal></edit-project-modal>
     <script type="module" src="/src/ts/app.ts"></script>

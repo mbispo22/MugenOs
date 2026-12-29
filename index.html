@@ -6,41 +6,53 @@
     <meta http-equiv="Content-Language" content="pt-BR">
     <meta name="description" content="MugenOs (無限) - Sistema Infinito de Organização Pessoal">
     <title>MugenOs - Sistema Infinito de Organização Pessoal</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/src/css/style.css">
 </head>
 <body>
     <app-header></app-header>
 
-    <main class="container">
-        <section class="hero">
-            <h1>MugenOs - Sistema Infinito de Organização Pessoal</h1>
-            <p>Organize sua vida sem limites. Gerencie projetos e faça anotações de forma simples.</p>
-        </section>
+    <div class="layout">
+        <app-sidebar></app-sidebar>
 
-        <div class="features">
-            <div class="card">
-                <div class="feature-title">Editor</div>
-                <div class="feature-desc">Visualize e edite arquivos de texto e Markdown diretamente do seu repositório.</div>
-                <a href="Editor.html" class="btn">Abrir</a>
-            </div>
-            <div class="card">
-                <div class="feature-title">Projetos</div>
-                <div class="feature-desc">Gerencie projetos pessoais e profissionais com controle de progresso.</div>
-                <a href="Project.html" class="btn">Abrir</a>
-            </div>
-            <div class="card nav-item--disabled">
-                <div class="feature-title">Despesas</div>
-                <div class="feature-desc">Em breve</div>
-            </div>
-            <div class="card nav-item--disabled">
-                <div class="feature-title">Compromissos</div>
-                <div class="feature-desc">Em breve</div>
-            </div>
-        </div>
-    </main>
+        <main class="content">
+            <section class="section">
+                <h1>Sistema Infinito de Organização Pessoal</h1>
+                <p class="lead">Organize sua vida sem limites. Gerencie projetos e faça anotações de forma simples.</p>
+                <div class="hero-actions">
+                    <a href="Project.html" class="pill pill-primary">Abrir Projetos</a>
+                    <a href="Editor.html" class="pill">Abrir Editor</a>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>Módulos</h2>
+                <div class="modules">
+                    <a href="Editor.html" class="module">
+                        <div class="module-title"><h3>Editor</h3><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3.5 10.5 8 6 12.5"/></svg></div>
+                        <p>Visualize e edite arquivos de texto e Markdown diretamente do seu repositório.</p>
+                    </a>
+                    <a href="Project.html" class="module">
+                        <div class="module-title"><h3>Projetos</h3><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3.5 10.5 8 6 12.5"/></svg></div>
+                        <p>Gerencie projetos pessoais e profissionais com controle de progresso.</p>
+                    </a>
+                    <div class="module module-soon">
+                        <div class="module-title"><h3>Despesas</h3><span class="badge">Em breve</span></div>
+                        <p>Controle completo de receitas e despesas com categorias, contas e relatórios detalhados.</p>
+                    </div>
+                    <div class="module module-soon">
+                        <div class="module-title"><h3>Compromissos</h3><span class="badge">Em breve</span></div>
+                        <p>Uma agenda integrada com calendário, lembretes e priorização de tarefas.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section" id="recentes">
+                <h2>Projetos recentes</h2>
+                <recent-projects></recent-projects>
+            </section>
+        </main>
+    </div>
+
     <script type="module" src="/src/ts/app.ts"></script>
 </body>
 </html>
