@@ -1,16 +1,11 @@
-// Cena da página inicial, em duas telas sobrepostas:
-// - ao fundo, uma galáxia que gira devagar em volta do símbolo. As estrelas se ligam, e
-//   pulsos e raios correm entre elas como sinapses. Ela se move sozinha;
-// - na frente, o símbolo do MugenOs em 3D, que só se move ao acompanhar o mouse.
-// Com a janela escondida, tudo para.
+// Cena da página inicial, em telas sobrepostas:
+// - ao fundo, uma galáxia discreta que gira devagar, com estrelas que se ligam como sinapses.
+// - por cima dela, um véu parado que a apaga atrás dos textos e do símbolo;
+// - no meio, as linhas do símbolo, que só se movem ao acompanhar o mouse;
+// - na frente, os pulsos de luz que percorrem o símbolo.
+// Com a cena em pausa, tudo para.
 
-type Point = readonly [x: number, y: number];
-
-/** As duas bordas de um trecho da fita. */
-interface Ribbon {
-  outer: Point[];
-  inner: Point[];
-}
+import { drawWireframe, Pulses, type View } from './home-symbol.ts';
 
 /** Estrela distante, fora da galáxia. */
 interface Dust {
@@ -57,21 +52,8 @@ interface Pulse {
 type Color = 'white' | 'purple';
 const RGB: Record<Color, string> = { white: '255, 255, 255', purple: '163, 112, 255' };
 
-const LAYERS = 14;
-const LAYER_GAP = 0.034;
-const CAMERA = 4.2;
-const HALF = Math.PI / 2;
-
-/** Inclinação do símbolo em repouso e quanto o mouse a muda, em radianos. */
-const YAW = -0.3;
-const PITCH = 0.22;
-const YAW_SHIFT = 0.16;
-const PITCH_SHIFT = 0.12;
-
-/** Deslocamento máximo com o mouse em cada eixo, em pixels: quanto mais ao fundo, maior. */
-const FRONT_SHIFT = 16;
-const LINES_SHIFT = 24;
-const GALAXY_SHIFT = 32;
+/** Deslocamento máximo da galáxia com o mouse, em pixels: um pouco maior que o do símbolo. */
+const GALAXY_SHIFT = 16;
 
 /** Raio da galáxia, em partes do maior lado da janela: passa dos cantos em tela cheia. */
 const GALAXY_RADIUS = 0.62;
@@ -86,38 +68,15 @@ const STARS = 1700;
 const NEURONS = 190;
 const LINK_DISTANCE = 0.17;
 
-const MAX_PULSES = 18;
-const PULSE_INTERVAL = 0.28;
+const MAX_PULSES = 10;
+const PULSE_INTERVAL = 0.6;
 /** De tempos em tempos, um raio mais forte atravessa várias estrelas. */
-const BOLT_INTERVAL = 2.6;
+const BOLT_INTERVAL = 6;
 /** Parte do caminho em que o raio ainda se apaga, depois de chegar. */
 const FADE = 0.6;
 
 /** No máximo 60 quadros por segundo, mesmo em monitores mais rápidos. */
 const FRAME = 1000 / 60;
-
-function edge(t: number, side: 1 | -1): Point {
-  const at = (u: number): Point => {
-    const k = 1 + Math.sin(u) ** 2;
-    return [Math.cos(u) / k, (1.36 * Math.sin(u) * Math.cos(u)) / k];
-  };
-  const [x, y] = at(t);
-  const [ax, ay] = at(t - 0.001);
-  const [bx, by] = at(t + 0.001);
-  const length = Math.hypot(bx - ax, by - ay);
-  // A fita é mais larga nas pontas e mais fina no cruzamento
-  const width = (0.085 + 0.075 * Math.cos(t) ** 2) * side;
-  return [x - ((by - ay) / length) * width, y + ((bx - ax) / length) * width];
-}
-
-function ribbon(from: number, to: number, steps: number): Ribbon {
-  const times = Array.from({ length: steps + 1 }, (_, i) => from + ((to - from) * i) / steps);
-  return { outer: times.map(t => edge(t, 1)), inner: times.map(t => edge(t, -1)) };
-}
-
-const LOOPS = [ribbon(-HALF, HALF, 90), ribbon(HALF, 3 * HALF, 90)];
-const OVER = ribbon(HALF - 0.5, HALF + 0.5, 40);
-const UNDER = ribbon(3 * HALF - 0.5, 3 * HALF + 0.5, 40);
 
 function createDust(count: number): Dust[] {
   return Array.from({ length: count }, () => ({
@@ -182,8 +141,6 @@ function createNebula(glows: Record<Color, HTMLCanvasElement>): HTMLCanvasElemen
     context.globalAlpha = 0.13 * (1.08 - radius);
     context.drawImage(glows.purple, 384 + x * 340 - size, 384 + y * 340 - size, size * 2, size * 2);
   }
-  context.globalAlpha = 0.35;
-  context.drawImage(glows.white, 304, 304, 160, 160);
   return nebula;
 }
 
@@ -203,7 +160,7 @@ function createGlow(color: Color): HTMLCanvasElement {
 
 /** O que se move na cena. */
 export interface Motion {
-  /** O símbolo acompanha o mouse. */
+  /** O símbolo acompanha o mouse, com pulsos de luz pelas linhas. */
   symbol: boolean;
   /** Estrelas ligadas, com pulsos. Sem isso, ficam só estrelas paradas. */
   effects: boolean;
@@ -216,12 +173,17 @@ export interface Scene {
 }
 
 /** Desenha as estrelas na tela toda e o símbolo no centro de `stage`. */
-export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCanvasElement, stage: HTMLElement, motion: Motion): Scene {
-  const context = starsCanvas.getContext('2d')!;
-  const symbol = symbolCanvas.getContext('2d')!;
+export function startScene(canvases: Record<'stars' | 'veil' | 'symbol' | 'light', HTMLCanvasElement>, stage: HTMLElement, motion: Motion): Scene {
+  const context = canvases.stars.getContext('2d')!;
+  const symbol = canvases.symbol.getContext('2d')!;
+  const light = canvases.light.getContext('2d')!;
+  const veil = canvases.veil.getContext('2d')!;
   const glows = { white: createGlow('white'), purple: createGlow('purple') };
   const target = { x: 0, y: 0 };
   const eased = { x: 0, y: 0 };
+  /** As linhas de trás do símbolo chegam depois das da frente. */
+  const late = { x: 0, y: 0 };
+  const energy = new Pulses(glows);
   const nebula = createNebula(glows);
   const stars = Array.from({ length: STARS }, () => createStar(0.95, 0.35));
   const neurons = createNeurons();
@@ -231,6 +193,7 @@ export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCan
   let height = 0;
   /** Segundos de movimento. Não conta o tempo com a janela escondida. */
   let time = 0;
+  let energyTime = 0;
   let nextPulse = 0;
   let nextBolt = 1;
   let last = 0;
@@ -295,25 +258,42 @@ export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCan
       if (neuron.flash > 0.02) stamp(neuron.color, neuron.screenX, neuron.screenY, 10 + neuron.size * 6, neuron.flash);
     }
     for (const pulse of pulses) drawPulse(pulse);
-    dimBehindText(box);
     context.globalAlpha = 1;
   }
 
-  /** Os textos ficam em volta do símbolo: ali a galáxia aparece mais fraca, para dar para ler. */
-  function dimBehindText({ left, right, bottom }: DOMRect) {
+  /** Quase preto atrás dos textos, que ficam em volta do símbolo, e do próprio símbolo. Só muda com a janela. */
+  function drawVeil() {
+    const { left, right, top, bottom, width: across, height: tall } = stage.getBoundingClientRect();
+    const black = (alpha: number) => `rgba(0, 0, 0, ${alpha})`;
     const fade = (x: number, y: number, toX: number, toY: number, area: [number, number, number, number]) => {
-      const gradient = context.createLinearGradient(x, y, toX, toY);
-      gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      gradient.addColorStop(1, 'rgba(0, 0, 0, 0.6)');
-      context.fillStyle = gradient;
-      context.fillRect(...area);
+      const gradient = veil.createLinearGradient(x, y, toX, toY);
+      gradient.addColorStop(0, black(0));
+      gradient.addColorStop(0.5, black(0.55));
+      gradient.addColorStop(1, black(0.95));
+      veil.fillStyle = gradient;
+      veil.fillRect(...area);
     };
-    context.globalAlpha = 1;
+    veil.clearRect(0, 0, width, height);
     if (left > 100) {
-      fade(left, 0, left * 0.6, 0, [0, 0, left, height]);
-      fade(right, 0, right + (width - right) * 0.4, 0, [right, 0, width - right, height]);
+      const soft = across * 0.22;
+      fade(left + soft, 0, left, 0, [0, 0, left + soft, height]);
+      fade(right - soft, 0, right, 0, [right - soft, 0, width - right + soft, height]);
     }
-    fade(0, bottom, 0, bottom + 40, [0, bottom, width, height - bottom]);
+    const soft = tall * 0.15;
+    fade(0, top + soft, 0, top, [0, 0, width, top + soft]);
+    fade(0, bottom - soft, 0, bottom, [0, bottom - soft, width, height - bottom + soft]);
+
+    const radius = symbolSize(across, tall) * 1.7;
+    veil.save();
+    veil.translate(left + across / 2, top + tall / 2);
+    veil.scale(1, 0.62);
+    const gradient = veil.createRadialGradient(0, 0, 0, 0, 0, radius);
+    gradient.addColorStop(0, black(0.95));
+    gradient.addColorStop(0.6, black(0.85));
+    gradient.addColorStop(1, black(0));
+    veil.fillStyle = gradient;
+    veil.fillRect(-radius, -radius, radius * 2, radius * 2);
+    veil.restore();
   }
 
   function drawLinks() {
@@ -410,63 +390,33 @@ export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCan
     }
   }
 
+  const symbolSize = (across: number, tall: number) => Math.min(across * 0.37, tall * 0.6);
+
+  function symbolView(): View | null {
+    const box = stage.getBoundingClientRect();
+    const size = symbolSize(box.width, box.height);
+    if (size <= 0 || box.bottom < 0) return null;
+    const still = { x: 0, y: 0 };
+    return {
+      centerX: box.left + box.width / 2,
+      centerY: box.top + box.height / 2,
+      size,
+      front: motion.symbol ? eased : still,
+      back: motion.symbol ? late : still
+    };
+  }
+
   function drawSymbol() {
     symbol.clearRect(0, 0, width, height);
-    const mouse = motion.symbol ? eased : { x: 0, y: 0 };
-    const box = stage.getBoundingClientRect();
-    const size = Math.min(box.width * 0.37, box.height * 0.6);
-    if (size <= 0 || box.bottom < 0) return;
-    const centerX = box.left + box.width / 2;
-    const centerY = box.top + box.height / 2;
-    const yaw = YAW + mouse.x * YAW_SHIFT;
-    const pitch = PITCH + mouse.y * PITCH_SHIFT;
-    const [sinYaw, cosYaw, sinPitch, cosPitch] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)];
+    const view = symbolView();
+    if (view) drawWireframe(symbol, view);
+    drawEnergy();
+  }
 
-    const project = (points: Point[], z: number, shift: number): Point[] => points.map(([x, y]) => {
-      const x1 = x * cosYaw + z * sinYaw;
-      const z1 = z * cosYaw - x * sinYaw;
-      const y1 = y * cosPitch - z1 * sinPitch;
-      const scale = (size * CAMERA) / (CAMERA - (y * sinPitch + z1 * cosPitch));
-      return [centerX + mouse.x * shift + x1 * scale, centerY + mouse.y * shift + y1 * scale];
-    });
-    const shape = ({ outer, inner }: Ribbon, z = 0, shift = FRONT_SHIFT) => {
-      const [first, second] = [project(outer, z, shift), project(inner, z, shift)];
-      const edges = new Path2D();
-      const area = new Path2D();
-      first.forEach(([x, y], i) => { edges[i ? 'lineTo' : 'moveTo'](x, y); area[i ? 'lineTo' : 'moveTo'](x, y); });
-      second.forEach(([x, y], i) => edges[i ? 'lineTo' : 'moveTo'](x, y));
-      for (let i = second.length - 1; i >= 0; i--) area.lineTo(...second[i] as [number, number]);
-      area.closePath();
-      return { edges, area };
-    };
-
-    // Do fundo para a frente: cada camada cobre a anterior e só a borda aparece
-    symbol.lineJoin = 'round';
-    symbol.lineWidth = 2;
-    for (let layer = LAYERS; layer > 0; layer--) {
-      const distance = layer / LAYERS;
-      const shapes = LOOPS.map(loop => shape(loop, -layer * LAYER_GAP, FRONT_SHIFT + (LINES_SHIFT - FRONT_SHIFT) * distance));
-      symbol.strokeStyle = `rgba(${RGB.purple}, ${0.12 + 0.75 * (1 - distance)})`;
-      for (const { edges } of shapes) symbol.stroke(edges);
-      symbol.fillStyle = '#000';
-      for (const { area } of shapes) symbol.fill(area);
-    }
-
-    const shine = symbol.createLinearGradient(centerX - size * 1.1, centerY + size * 0.4, centerX + size * 1.1, centerY - size * 0.4);
-    shine.addColorStop(0, '#a79fb8');
-    shine.addColorStop(Math.min(0.9, Math.max(0.3, 0.6 - yaw * 0.7)), '#ffffff');
-    shine.addColorStop(1, '#dcd6e8');
-    symbol.fillStyle = shine;
-    for (const loop of LOOPS) symbol.fill(shape(loop).area);
-    // No cruzamento, um vão escuro mostra qual lado da fita passa por cima
-    const over = shape(OVER);
-    symbol.save();
-    symbol.clip(shape(UNDER).area);
-    symbol.strokeStyle = '#000';
-    symbol.lineWidth = size * 0.05;
-    symbol.stroke(over.edges);
-    symbol.restore();
-    symbol.fill(over.area);
+  function drawEnergy() {
+    light.clearRect(0, 0, width, height);
+    const view = motion.symbol && symbolView();
+    if (view) energy.draw(light, view, energyTime);
   }
 
   function drawStars() {
@@ -482,33 +432,40 @@ export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCan
     const elapsed = Math.min(now - last, 50) / 1000;
     last = now;
 
-    const following = Math.abs(target.x - eased.x) > 0.004 || Math.abs(target.y - eased.y) > 0.004;
+    const away = (point: { x: number; y: number }) => Math.max(Math.abs(target.x - point.x), Math.abs(target.y - point.y)) > 0.004;
+    const following = away(eased) || away(late);
     if (following) {
-      const ease = 1 - Math.exp(-elapsed / 0.32);
-      eased.x += (target.x - eased.x) * ease;
-      eased.y += (target.y - eased.y) * ease;
-      if (motion.symbol) drawSymbol();
+      for (const [point, seconds] of [[eased, 0.32], [late, 0.55]] as const) {
+        const ease = 1 - Math.exp(-elapsed / seconds);
+        point.x += (target.x - point.x) * ease;
+        point.y += (target.y - point.y) * ease;
+      }
+    }
+    if (motion.symbol) {
+      energyTime += elapsed;
+      energy.move(energyTime);
+      if (following) drawSymbol();
+      else drawEnergy();
     }
     if (motion.effects) {
       time += elapsed;
       movePulses(elapsed);
       drawStars();
-    } else if (!following) {
-      // Nada mais se move: só volta a desenhar com o mouse
+    } else if (!motion.symbol) {
       cancelAnimationFrame(frame);
       frame = 0;
     }
   }
 
   function wake() {
-    if (frame || paused) return;
+    if (frame || paused || !(motion.symbol || motion.effects)) return;
     last = performance.now() - FRAME;
     frame = requestAnimationFrame(animate);
   }
 
   function setMotion(next: Motion) {
     motion = next;
-    if (!motion.symbol && !motion.effects) target.x = target.y = eased.x = eased.y = 0;
+    if (!motion.symbol && !motion.effects) target.x = target.y = eased.x = eased.y = late.x = late.y = 0;
     drawStars();
     drawSymbol();
     wake();
@@ -523,23 +480,25 @@ export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCan
 
   function resize() {
     const ratio = Math.min(devicePixelRatio, 2);
-    width = starsCanvas.clientWidth;
-    height = starsCanvas.clientHeight;
-    for (const layer of [context, symbol]) {
+    width = canvases.stars.clientWidth;
+    height = canvases.stars.clientHeight;
+    for (const layer of [context, veil, symbol, light]) {
       layer.canvas.width = Math.round(width * ratio);
       layer.canvas.height = Math.round(height * ratio);
       layer.setTransform(ratio, 0, 0, ratio, 0, 0);
     }
     drawStars();
+    drawVeil();
     drawSymbol();
   }
 
   const observer = new ResizeObserver(resize);
-  observer.observe(starsCanvas);
+  observer.observe(canvases.stars);
   observer.observe(stage);
   // Na janela estreita a página rola, e o símbolo vai junto
   window.addEventListener('scroll', () => {
     drawStars();
+    drawVeil();
     drawSymbol();
   }, { passive: true });
   window.addEventListener('pointermove', event => {

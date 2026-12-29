@@ -10,8 +10,8 @@ class AppearanceSettings extends HTMLElement {
     this.root.adoptedStyleSheets = [controlsSheet, settingsSheet];
     const panel = el('section', 'panel',
       el('h2', '', 'Página inicial'),
-      this.option('symbol', 'Animação do símbolo', 'O símbolo e os anéis roxos acompanham o mouse.'),
-      this.option('effects', 'Efeitos de imagem', 'Uma galáxia de estrelas brancas e roxas, com sinapses e raios entre elas.'));
+      this.option('symbol', 'Animação do símbolo', 'O símbolo acompanha o mouse, e pulsos de luz branca percorrem as linhas.'),
+      this.option('effects', 'Efeitos de imagem', 'Uma galáxia discreta ao fundo, com estrelas brancas e roxas que se ligam.'));
     if (settingsStore.systemReducesMotion) {
       panel.append(el('p', 'details', 'O Windows está com os efeitos de animação desligados. O que você escolher aqui vale mesmo assim.'));
     }
