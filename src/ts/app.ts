@@ -14,12 +14,24 @@ import {
     repositorySidebarSheet,
     fileViewerSheet
 } from './css.ts';
-import { demoFiles, type FileNode } from './files.ts';
+import { filesStore, type FileNode } from './files.ts';
 import { projectsStore, type Project, type Step } from './store.ts';
 
 import './notifications.ts';
+import './updates.ts';
 
 /* MugenOs Web Components */
+
+declare global {
+  interface HTMLElementEventMap {
+    'delete-project': CustomEvent<{ projectId: string }>;
+    'edit-project': CustomEvent<{ projectId: string }>;
+    'toggle-step': CustomEvent<{ projectId: string; stepId: string }>;
+  }
+  interface WindowEventMap {
+    'file-selected': CustomEvent<{ file: FileNode }>;
+  }
+}
 
 const CHEVRON = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
 const FILE_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M9 1.8H4v12.4h8V4.8L9 1.8Zm0 0v3h3"/></svg>';
@@ -29,6 +41,11 @@ const FOLDER_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0
 function currentPage(): string {
   const name = location.pathname.split('/').pop()?.replace(/\.html$/, '') || 'index';
   return `${name}.html`;
+}
+
+// O app tem acesso ao PowerShell: conteúdo de arquivo nunca pode virar HTML
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function current(page: string): string {
@@ -50,6 +67,7 @@ class AppHeader extends HTMLElement {
           <nav class="nav-links" aria-label="Principal">
             <a href="Editor.html"${current('Editor.html')}>Editor</a>
             <a href="Project.html"${current('Project.html')}>Projetos</a>
+            <a href="Terminal.html"${current('Terminal.html')}>Terminal</a>
           </nav>
           <div class="nav-actions">
             <a href="Project.html#novo" class="btn btn-primary">Novo projeto</a>
@@ -75,6 +93,11 @@ class AppSidebar extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
 
   connectedCallback() {
+    this.render();
+    filesStore.addEventListener('change', () => this.render());
+  }
+
+  private render() {
     this.root.adoptedStyleSheets = [controlsSheet, appSidebarSheet];
     this.root.innerHTML = `
       <nav aria-label="Módulos e arquivos">
@@ -87,20 +110,20 @@ class AppSidebar extends HTMLElement {
           <div class="group-title">Módulos</div>
           <a class="item" href="Editor.html"${current('Editor.html')}>Editor${CHEVRON}</a>
           <a class="item" href="Project.html"${current('Project.html')}>Projetos${CHEVRON}</a>
+          <a class="item" href="Terminal.html"${current('Terminal.html')}>Terminal${CHEVRON}</a>
           <div class="item soon">Despesas<small>Em breve</small></div>
-          <div class="item soon">Compromissos<small>Em breve</small></div>
         </div>
         <div>
           <div class="group-title">Arquivos</div>
-          ${this.renderFiles(demoFiles)}
+          ${this.renderFiles(filesStore.getTree())}
         </div>
       </nav>`;
   }
 
   private renderFiles(items: FileNode[]): string {
     return items.map(item => item.type === 'file'
-      ? `<a class="item" href="Editor.html#arquivo-${item.id}">${item.name}</a>`
-      : `<div class="item">${item.name}</div><div class="children">${this.renderFiles(item.children ?? [])}</div>`
+      ? `<a class="item" href="Editor.html#arquivo-${item.id}">${escapeHtml(item.name)}</a>`
+      : `<div class="item">${escapeHtml(item.name)}</div><div class="children">${this.renderFiles(item.children ?? [])}</div>`
     ).join('');
   }
 }
@@ -161,13 +184,15 @@ class RecentProjects extends HTMLElement {
 customElements.define('recent-projects', RecentProjects);
 
 class ProjectCard extends HTMLElement {
+  private root = this.attachShadow({ mode: 'open' });
+  private _project?: Project;
+
   constructor() {
     super();
-    this.attachShadow({ mode: 'open' });
-    this.shadowRoot.adoptedStyleSheets = [controlsSheet, projectCardSheet];
+    this.root.adoptedStyleSheets = [controlsSheet, projectCardSheet];
   }
 
-  set project(value) {
+  set project(value: Project | undefined) {
     this._project = value;
     if (this.isConnected) this.render();
   }
@@ -182,12 +207,13 @@ class ProjectCard extends HTMLElement {
 
   render() {
     const p = this._project;
+    if (!p) return;
     const progress = this.calculateProgress(p.steps);
     const { days, isOverdue } = this.calculateDaysRemaining(p.endDate);
     const dateLabel = isOverdue ? 'Atrasado há' : 'Restam';
 
-    this.shadowRoot.innerHTML = `<div class="card"></div>`;
-    const card = this.shadowRoot.querySelector('.card') as HTMLElement;
+    this.root.innerHTML = `<div class="card"></div>`;
+    const card = this.root.querySelector('.card') as HTMLElement;
 
     const header = document.createElement('div');
     header.className = 'project-header';
@@ -266,31 +292,54 @@ class ProjectCard extends HTMLElement {
     actions.append(editBtn, deleteBtn);
     card.appendChild(actions);
 
-    deleteBtn.addEventListener('click', () => {
-      this.dispatchEvent(new CustomEvent('delete-project', { bubbles: true, detail: { projectId: p.id } }));
+    // Apagar não tem volta, então o cartão pede uma confirmação antes
+    const confirmation = document.createElement('div');
+    confirmation.className = 'project-actions';
+    confirmation.hidden = true;
+    const question = document.createElement('span');
+    question.className = 'confirm-text';
+    question.textContent = 'Apagar este projeto?';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'btn';
+    cancelBtn.textContent = 'Cancelar';
+    const confirmBtn = document.createElement('button');
+    confirmBtn.className = 'btn btn-danger';
+    confirmBtn.textContent = 'Sim, apagar';
+    confirmation.append(question, cancelBtn, confirmBtn);
+    card.appendChild(confirmation);
+
+    const askToDelete = (asking: boolean) => {
+      actions.hidden = asking;
+      confirmation.hidden = !asking;
+      (asking ? cancelBtn : deleteBtn).focus();
+    };
+    deleteBtn.addEventListener('click', () => askToDelete(true));
+    cancelBtn.addEventListener('click', () => askToDelete(false));
+    confirmBtn.addEventListener('click', () => {
+      this.dispatchEvent(new CustomEvent('delete-project', { bubbles: true, composed: true, detail: { projectId: p.id } }));
     });
     editBtn.addEventListener('click', () => {
-      this.dispatchEvent(new CustomEvent('edit-project', { bubbles: true, detail: { projectId: p.id } }));
+      this.dispatchEvent(new CustomEvent('edit-project', { bubbles: true, composed: true, detail: { projectId: p.id } }));
     });
     card.querySelectorAll('.step-checkbox').forEach(cb => {
       cb.addEventListener('change', () => {
         const id = (cb as HTMLInputElement).dataset.id!;
-        this.dispatchEvent(new CustomEvent('toggle-step', { bubbles: true, detail: { projectId: p.id, stepId: id } }));
+        this.dispatchEvent(new CustomEvent('toggle-step', { bubbles: true, composed: true, detail: { projectId: p.id, stepId: id } }));
       });
     });
   }
 
-  calculateProgress(steps){
+  calculateProgress(steps: Step[]){
     if(!steps||!steps.length)return 0;
     const completed=steps.filter(s=>s.completed).length;
     return Math.round((completed/steps.length)*100);
   }
-  formatDate(str){
+  formatDate(str: string){
     if(!str) return 'N/A';
     const d = this.parseDateUTC(str);
     return new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'}).format(d);
   }
-  calculateDaysRemaining(end){
+  calculateDaysRemaining(end: string){
     if(!end) return {days:0,isOverdue:false};
     const today = this.parseDateUTC(new Date().toISOString().slice(0,10));
     const endDate = this.parseDateUTC(end);
@@ -305,38 +354,38 @@ class ProjectCard extends HTMLElement {
 customElements.define('project-card',ProjectCard);
 
 class ProjectsList extends HTMLElement {
-  constructor(){
+  private root = this.attachShadow({ mode: 'open' });
+  private projects: Project[] = [];
+
+  constructor() {
     super();
-    this.attachShadow({mode:'open'});
-    this.shadowRoot.adoptedStyleSheets = [controlsSheet, projectsListSheet];
-    this.projects=[];
+    this.root.adoptedStyleSheets = [controlsSheet, projectsListSheet];
   }
 
   connectedCallback(){
     this.projects = projectsStore.getAll();
     this.render();
     this.addEventListener('delete-project',e=>projectsStore.delete(e.detail.projectId));
-    this.addEventListener('edit-project',e=>{this.dispatchEvent(new CustomEvent('edit-project',{bubbles:true,detail:e.detail}));});
     this.addEventListener('toggle-step',e=>projectsStore.toggleStep(e.detail.projectId,e.detail.stepId));
-    projectsStore.addEventListener('change',e=>{this.projects=e.detail;this.render();});
+    projectsStore.addEventListener('change',()=>{this.projects=projectsStore.getAll();this.render();});
   }
 
 
-  getProjectById(id){
+  getProjectById(id: string){
     return projectsStore.getById(id);
   }
 
   render(){
-    this.shadowRoot.innerHTML=`<div class="grid"></div>`;
-    const grid=this.shadowRoot.querySelector('.grid');
+    this.root.innerHTML=`<div class="grid"></div>`;
+    const grid=this.root.querySelector('.grid')!;
     if(this.projects.length===0){
       grid.innerHTML='<div class="empty">Nenhum projeto adicionado ainda.</div>';
       return;
     }
-    this.projects.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+    this.projects.sort((a,b)=>new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime());
     grid.innerHTML='';
     this.projects.forEach(p=>{
-      const card=document.createElement('project-card');
+      const card=document.createElement('project-card') as ProjectCard;
       card.project=p;
       grid.appendChild(card);
     });
@@ -346,10 +395,11 @@ class ProjectsList extends HTMLElement {
 customElements.define('projects-list',ProjectsList);
 
 class AddProjectForm extends HTMLElement {
-  constructor(){
+  private root = this.attachShadow({ mode: 'open' });
+
+  constructor() {
     super();
-    this.attachShadow({mode:'open'});
-    this.shadowRoot.adoptedStyleSheets = [controlsSheet, addProjectFormSheet];
+    this.root.adoptedStyleSheets = [controlsSheet, addProjectFormSheet];
   }
 
   connectedCallback(){
@@ -357,7 +407,7 @@ class AddProjectForm extends HTMLElement {
   }
 
   render(){
-    this.shadowRoot.innerHTML=`
+    this.root.innerHTML=`
       <section class="panel">
       <h2>Adicionar Novo Projeto</h2>
       <form id="form">
@@ -376,14 +426,14 @@ class AddProjectForm extends HTMLElement {
       </section>`;
 
     // Event listener com validações melhoradas
-    this.shadowRoot.querySelector('#form').addEventListener('submit',e=>{
+    this.root.querySelector('#form')!.addEventListener('submit',e=>{
       e.preventDefault();
-      const name=this.shadowRoot.querySelector('#name').value.trim();
-      const type=this.shadowRoot.querySelector('#type').value;
-      const description=this.shadowRoot.querySelector('#desc').value.trim();
-      const startDate=this.shadowRoot.querySelector('#start').value;
-      const endDate=this.shadowRoot.querySelector('#end').value;
-      const stepsText=this.shadowRoot.querySelector('#steps').value.trim();
+      const name=this.root.querySelector<HTMLInputElement>('#name')!.value.trim();
+      const type=this.root.querySelector<HTMLInputElement>('#type')!.value;
+      const description=this.root.querySelector<HTMLInputElement>('#desc')!.value.trim();
+      const startDate=this.root.querySelector<HTMLInputElement>('#start')!.value;
+      const endDate=this.root.querySelector<HTMLInputElement>('#end')!.value;
+      const stepsText=this.root.querySelector<HTMLInputElement>('#steps')!.value.trim();
       
       // Validações melhoradas
       if(!name||!type||!startDate||!endDate) {
@@ -411,7 +461,7 @@ class AddProjectForm extends HTMLElement {
       };
 
       projectsStore.add(project);
-      this.shadowRoot.querySelector('#form').reset();
+      this.root.querySelector<HTMLFormElement>('#form')!.reset();
       
       // Notificação de sucesso
       window.notifications?.show('Projeto adicionado com sucesso!', 'success');
@@ -421,13 +471,15 @@ class AddProjectForm extends HTMLElement {
 customElements.define('add-project-form',AddProjectForm);
 
 class ProjectStats extends HTMLElement {
-  constructor(){
+  private root = this.attachShadow({ mode: 'open' });
+  private _projects: Project[] = [];
+
+  constructor() {
     super();
-    this.attachShadow({mode:'open'});
-    this.shadowRoot.adoptedStyleSheets = [controlsSheet, projectStatsSheet];
+    this.root.adoptedStyleSheets = [controlsSheet, projectStatsSheet];
   }
-  set projects(arr){this._projects=arr||[];if(this.isConnected)this.render();}
-  get projects(){return this._projects||[];}
+  set projects(arr: Project[]){this._projects=arr;if(this.isConnected)this.render();}
+  get projects(){return this._projects;}
   connectedCallback(){this.render();}
   render(){
     const total=this.projects.length;
@@ -437,7 +489,7 @@ class ProjectStats extends HTMLElement {
         return progress === 100;
     }).length;
     const pending=total-completed;
-    this.shadowRoot.innerHTML=`
+    this.root.innerHTML=`
       <div class="stats">
         <div class="stat-card"><div class="stat-number">${total}</div><div class="stat-label">Total de Projetos</div></div>
         <div class="stat-card"><div class="stat-number">${completed}</div><div class="stat-label">Concluídos</div></div>
@@ -448,12 +500,13 @@ class ProjectStats extends HTMLElement {
 customElements.define('project-stats',ProjectStats);
 
 class EditProjectModal extends HTMLElement {
-  private currentProject: any = null;
+  private currentProject: Project | null = null;
 
-  constructor(){
+  private root = this.attachShadow({ mode: 'open' });
+
+  constructor() {
     super();
-    this.attachShadow({mode:'open'});
-    this.shadowRoot.adoptedStyleSheets = [controlsSheet, editProjectModalSheet];
+    this.root.adoptedStyleSheets = [controlsSheet, editProjectModalSheet];
   }
 
   connectedCallback(){
@@ -461,7 +514,7 @@ class EditProjectModal extends HTMLElement {
   }
 
   render(){
-    this.shadowRoot.innerHTML=`
+    this.root.innerHTML=`
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
         <div class="modal-content">
           <span class="close-btn">&times;</span>
@@ -511,19 +564,19 @@ class EditProjectModal extends HTMLElement {
         </div>
       </div>`;
 
-    const modal = this.shadowRoot.querySelector('.modal');
-    modal.querySelector('.close-btn').addEventListener('click', () => this.hide());
-    modal.querySelector('#cancel').addEventListener('click', () => this.hide());
+    const modal = this.root.querySelector('.modal')!;
+    modal.querySelector('.close-btn')!.addEventListener('click', () => this.hide());
+    modal.querySelector('#cancel')!.addEventListener('click', () => this.hide());
     
-    modal.querySelector('#form').addEventListener('submit', e => {
+    modal.querySelector('#form')!.addEventListener('submit', e => {
       e.preventDefault();
       
-      const name = this.shadowRoot.querySelector('#name').value.trim();
-      const type = this.shadowRoot.querySelector('#type').value;
-      const description = this.shadowRoot.querySelector('#desc').value.trim();
-      const startDate = this.shadowRoot.querySelector('#start').value;
-      const endDate = this.shadowRoot.querySelector('#end').value;
-      const stepsText = this.shadowRoot.querySelector('#steps').value.trim();
+      const name = this.root.querySelector<HTMLInputElement>('#name')!.value.trim();
+      const type = this.root.querySelector<HTMLInputElement>('#type')!.value;
+      const description = this.root.querySelector<HTMLInputElement>('#desc')!.value.trim();
+      const startDate = this.root.querySelector<HTMLInputElement>('#start')!.value;
+      const endDate = this.root.querySelector<HTMLInputElement>('#end')!.value;
+      const stepsText = this.root.querySelector<HTMLInputElement>('#steps')!.value.trim();
       
       // Validações melhoradas
       if (!name || !type || !startDate || !endDate) {
@@ -539,19 +592,8 @@ class EditProjectModal extends HTMLElement {
         return;
       }
 
-      // CORREÇÃO PRINCIPAL: Preservar status das etapas existentes
-      const newSteps: Step[] = stepsText ?
-        stepsText.split('\n')
-          .map(t=>t.trim())
-          .filter(t=>t.length>0)
-          .map((text, index) => {
-            const existing = this.currentProject?.steps?.[index];
-            return {
-              id: existing?.id || crypto.randomUUID(),
-              text,
-              completed: existing?.completed || false
-            };
-          }) : [];
+      const texts = stepsText.split('\n').map(t => t.trim()).filter(t => t);
+      const newSteps = this.mergeSteps(texts, this.currentProject?.steps ?? []);
 
       const data: Partial<Project> = {
         name,
@@ -563,7 +605,7 @@ class EditProjectModal extends HTMLElement {
         updatedAt: new Date().toISOString()
       };
 
-      const id = this.shadowRoot.querySelector('#pid').value;
+      const id = this.root.querySelector<HTMLInputElement>('#pid')!.value;
 
       projectsStore.update(id, data);
       
@@ -572,70 +614,100 @@ class EditProjectModal extends HTMLElement {
     });
   }
 
-  open(project: any) {
+  // Etapas de mesmo texto mantêm o status, mesmo que mudem de lugar.
+  // Uma linha reescrita herda o status da etapa que estava naquela posição.
+  private mergeSteps(texts: string[], oldSteps: Step[]): Step[] {
+    const free = new Set(oldSteps);
+    const matches = texts.map(text => {
+      const same = [...free].find(s => s.text === text);
+      if (same) free.delete(same);
+      return same;
+    });
+    return texts.map((text, index) => {
+      let old = matches[index];
+      if (!old && free.has(oldSteps[index])) {
+        old = oldSteps[index];
+        free.delete(old);
+      }
+      return { id: old?.id ?? crypto.randomUUID(), text, completed: old?.completed ?? false };
+    });
+  }
+
+  open(project: Project) {
     this.currentProject = project; // Guardar referência do projeto atual
     
-    this.shadowRoot.querySelector('.modal').classList.add('visible');
-    this.shadowRoot.querySelector('#pid').value = project.id;
-    this.shadowRoot.querySelector('#name').value = project.name;
-    this.shadowRoot.querySelector('#type').value = project.type;
-    this.shadowRoot.querySelector('#desc').value = project.description || '';
-    this.shadowRoot.querySelector('#start').value = project.startDate;
-    this.shadowRoot.querySelector('#end').value = project.endDate;
+    this.root.querySelector('.modal')!.classList.add('visible');
+    this.root.querySelector<HTMLInputElement>('#pid')!.value = project.id;
+    this.root.querySelector<HTMLInputElement>('#name')!.value = project.name;
+    this.root.querySelector<HTMLInputElement>('#type')!.value = project.type;
+    this.root.querySelector<HTMLInputElement>('#desc')!.value = project.description || '';
+    this.root.querySelector<HTMLInputElement>('#start')!.value = project.startDate;
+    this.root.querySelector<HTMLInputElement>('#end')!.value = project.endDate;
     
     // Preencher etapas preservando ordem e status
     const stepsText = project.steps?.map(s => s.text).join('\n') || '';
-    this.shadowRoot.querySelector('#steps').value = stepsText;
+    this.root.querySelector<HTMLInputElement>('#steps')!.value = stepsText;
   }
 
   hide() {
-    this.shadowRoot.querySelector('.modal').classList.remove('visible');
+    this.root.querySelector('.modal')!.classList.remove('visible');
     this.currentProject = null;
   }
 }
 customElements.define('edit-project-modal',EditProjectModal);
 
+// Abre o arquivo no visualizador e o destaca no explorador
+function selectFile(file: FileNode) {
+  window.dispatchEvent(new CustomEvent('file-selected', { detail: { file } }));
+}
+
 class RepositorySidebar extends HTMLElement {
   private activeFileId: string | null = null;
 
+  private root = this.attachShadow({ mode: 'open' });
+
   constructor() {
     super();
-    this.attachShadow({ mode: 'open' });
-    this.shadowRoot.adoptedStyleSheets = [controlsSheet, repositorySidebarSheet];
+    this.root.adoptedStyleSheets = [controlsSheet, repositorySidebarSheet];
   }
 
   connectedCallback() {
     this.render();
+    filesStore.addEventListener('change', () => this.render());
+    window.addEventListener('file-selected', event => {
+      this.activeFileId = event.detail.file.id;
+      this.render();
+    });
   }
 
   render() {
-    this.shadowRoot.innerHTML = `
+    this.root.innerHTML = `
       <div class="sidebar-header">
         <span>Arquivos</span>
         <button class="btn new-file-btn" id="newFileBtn" aria-label="Novo arquivo" title="Novo arquivo"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg></button>
       </div>
       <ul class="file-tree">
-        ${this.renderFileTree(demoFiles)}
+        ${this.renderFileTree(filesStore.getTree())}
       </ul>
     `;
     
     this.attachEventListeners();
   }
 
-  renderFileTree(items, isNested = false) {
+  renderFileTree(items: FileNode[]): string {
     return items.map(item => {
       if (item.type === 'file') {
         const isActive = this.activeFileId === item.id;
         return `
           <li>
-            <button type="button" class="file-item file ${isActive ? 'active' : ''}" data-id="${item.id}">${FILE_ICON}${item.name}</button>
+            <button type="button" class="file-item file ${isActive ? 'active' : ''}" data-id="${item.id}">${FILE_ICON}${escapeHtml(item.name)}</button>
           </li>
         `;
       } else {
         return `
           <li>
-            <div class="file-item">${FOLDER_ICON}${item.name}</div>
-            ${item.children ? `<ul class="nested">${this.renderFileTree(item.children, true)}</ul>` : ''}
+            <div class="file-item">${FOLDER_ICON}${escapeHtml(item.name)}</div>
+            ${item.children ? `<ul class="nested">${this.renderFileTree(item.children)}</ul>` : ''}
           </li>
         `;
       }
@@ -644,15 +716,15 @@ class RepositorySidebar extends HTMLElement {
 
   attachEventListeners() {
     // File selection event listeners
-    const fileItems = this.shadowRoot.querySelectorAll('.file-item.file');
+    const fileItems = this.root.querySelectorAll<HTMLElement>('.file-item.file');
     fileItems.forEach(item => {
       item.addEventListener('click', () => {
-        this.openFile(item.dataset.id);
+        this.openFile(item.dataset.id!);
       });
     });
 
     // New file button event listener
-    const newFileBtn = this.shadowRoot.querySelector('#newFileBtn');
+    const newFileBtn = this.root.querySelector('#newFileBtn');
     if (newFileBtn) {
       newFileBtn.addEventListener('click', () => {
         this.activeFileId = null;
@@ -666,42 +738,22 @@ class RepositorySidebar extends HTMLElement {
   }
 
   openFile(fileId: string) {
-    const file = this.findFileById(fileId, demoFiles);
-    if (file) {
-      this.activeFileId = fileId;
-      this.render(); // Re-render to update active state
-      this.dispatchEvent(new CustomEvent('file-selected', {
-        bubbles: true,
-        composed: true,
-        detail: { file }
-      }));
-    }
-  }
-
-  findFileById(id, items) {
-    for (const item of items) {
-      if (item.id === id) {
-        return item;
-      }
-      if (item.children) {
-        const found = this.findFileById(id, item.children);
-        if (found) return found;
-      }
-    }
-    return null;
+    const file = filesStore.getById(fileId);
+    if (file) selectFile(file);
   }
 }
 customElements.define('repository-sidebar', RepositorySidebar);
 
 class FileViewer extends HTMLElement {
-  private currentFile: any = null;
+  private currentFile: FileNode | null = null;
   private isNewFile: boolean = true;
   private isEditing: boolean = false;
 
-  constructor(){
+  private root = this.attachShadow({ mode: 'open' });
+
+  constructor() {
     super();
-    this.attachShadow({mode:'open'});
-    this.shadowRoot.adoptedStyleSheets = [controlsSheet, fileViewerSheet];
+    this.root.adoptedStyleSheets = [controlsSheet, fileViewerSheet];
   }
 
   connectedCallback() {
@@ -710,7 +762,7 @@ class FileViewer extends HTMLElement {
     this.attachTextareaListeners();
     
     // Listen for file selection events
-    window.addEventListener('file-selected', (event: CustomEvent) => {
+    window.addEventListener('file-selected', event => {
       this.currentFile = event.detail.file;
       this.isNewFile = false;
       this.isEditing = false;
@@ -732,7 +784,7 @@ class FileViewer extends HTMLElement {
   }
 
   attachTextareaListeners() {
-    const textarea = this.shadowRoot.querySelector('#text') as HTMLTextAreaElement;
+    const textarea = this.root.querySelector('#text') as HTMLTextAreaElement;
     if (textarea) {
       textarea.addEventListener('input', () => {
         this.updateCounters();
@@ -741,7 +793,7 @@ class FileViewer extends HTMLElement {
       
       // Sync scroll between textarea and line numbers
       textarea.addEventListener('scroll', () => {
-        const lineNumbers = this.shadowRoot.querySelector('#lineNumbers');
+        const lineNumbers = this.root.querySelector('#lineNumbers');
         if (lineNumbers) {
           lineNumbers.scrollTop = textarea.scrollTop;
         }
@@ -750,8 +802,8 @@ class FileViewer extends HTMLElement {
   }
 
   updateLineNumbers() {
-    const textarea = this.shadowRoot.querySelector('#text') as HTMLTextAreaElement;
-    const lineNumbers = this.shadowRoot.querySelector('#lineNumbers');
+    const textarea = this.root.querySelector('#text') as HTMLTextAreaElement;
+    const lineNumbers = this.root.querySelector('#lineNumbers');
     
     if (textarea && lineNumbers) {
       const lines = textarea.value.split('\n');
@@ -763,17 +815,19 @@ class FileViewer extends HTMLElement {
 
   render(){
     const currentFileName = this.currentFile ? this.currentFile.name : 'Novo arquivo';
-    const currentContent = this.currentFile ? this.currentFile.content : '';
+    const currentContent = this.currentFile?.content ?? '';
     
     // Determine what buttons to show
     const showEditButton = !this.isEditing && this.currentFile;
     const showSaveButton = this.isEditing;
-    const saveButtonText = this.isNewFile ? 'Salvar Como' : 'Salvar';
+    const saveButtonText = this.isNewFile ? 'Salvar arquivo' : 'Salvar';
     
-    this.shadowRoot.innerHTML=`
+    this.root.innerHTML=`
       <div class="container">
         <div class="header">
-          <span class="title">${currentFileName}</span>
+          ${this.isEditing && this.isNewFile
+            ? '<input id="fileName" class="name-input" aria-label="Nome do arquivo" placeholder="Nome do arquivo, como notas.txt">'
+            : `<span class="title">${escapeHtml(currentFileName)}</span>`}
           <div class="header-actions">
             ${showEditButton ? '<button class="btn" id="editBtn">Editar</button>' : ''}
             ${showSaveButton ? `<button class="btn btn-primary" id="saveBtn">${saveButtonText}</button>` : ''}
@@ -790,7 +844,7 @@ class FileViewer extends HTMLElement {
       </div>`;
       
     // Add event listeners
-    this.attachButtonEventListeners(saveButtonText);
+    this.attachButtonEventListeners();
   }
 
   renderContent(content: string): string {
@@ -813,7 +867,8 @@ class FileViewer extends HTMLElement {
           id="text" 
           placeholder="${placeholder}"
           spellcheck="false"
-        >${content}</textarea>
+        >
+${escapeHtml(content)}</textarea>
       </div>`;
     } else {
       // Read-only mode - show content display with line numbers
@@ -822,14 +877,14 @@ class FileViewer extends HTMLElement {
       
       return `<div class="editor-container">
         <div class="line-numbers">${lineNumbers}</div>
-        <div class="content-display" id="content">${content || 'Arquivo vazio'}</div>
+        <div class="content-display" id="content">${escapeHtml(content) || 'Arquivo vazio'}</div>
       </div>`;
     }
   }
 
-  attachButtonEventListeners(saveButtonText: string) {
+  attachButtonEventListeners() {
     // Edit button event listener
-    const editBtn = this.shadowRoot.querySelector('#editBtn');
+    const editBtn = this.root.querySelector('#editBtn');
     if (editBtn) {
       editBtn.addEventListener('click', () => {
         this.isEditing = true;
@@ -840,31 +895,47 @@ class FileViewer extends HTMLElement {
     }
 
     // Save button event listener
-    const saveBtn = this.shadowRoot.querySelector('#saveBtn');
+    const saveBtn = this.root.querySelector('#saveBtn');
     if (saveBtn) {
-      saveBtn.addEventListener('click', () => {
-        const textarea = this.shadowRoot.querySelector('#text') as HTMLTextAreaElement;
-        const content = textarea ? textarea.value : '';
-        console.log('Action:', saveButtonText, 'File:', this.currentFile, 'Content:', content);
-        // Switch back to read-only mode after save
-        this.isEditing = false;
-        if (this.currentFile) {
-          this.currentFile.content = content;
-        }
-        this.render();
-        this.updateCounters();
-        this.attachTextareaListeners();
-      });
+      saveBtn.addEventListener('click', () => this.save());
     }
+    this.root.querySelector('#fileName')?.addEventListener('keydown', event => {
+      if ((event as KeyboardEvent).key === 'Enter') this.save();
+    });
   }
 
+  private save() {
+    const content = this.root.querySelector<HTMLTextAreaElement>('#text')!.value;
+    const nameInput = this.root.querySelector<HTMLInputElement>('#fileName');
+    const name = nameInput?.value.trim() ?? '';
+
+    if (nameInput && (!name || filesStore.hasRootName(name))) {
+      window.notifications?.show(name ? 'Já existe um arquivo com esse nome' : 'Dê um nome ao arquivo', 'error');
+      nameInput.focus();
+      return;
+    }
+
+    let file: FileNode;
+    try {
+      file = this.currentFile
+        ? filesStore.updateContent(this.currentFile.id, content)
+        : filesStore.add(name, content);
+    } catch (error) {
+      // Continua em edição, para a pessoa não perder o texto
+      console.error(error);
+      window.notifications?.show('Não foi possível salvar o arquivo', 'error');
+      return;
+    }
+    selectFile(file);
+    window.notifications?.show('Arquivo salvo', 'success');
+  }
 
   updateCounters() {
     let text = '';
     
     // Get text from either textarea (edit mode) or content display (read mode)
-    const textarea = this.shadowRoot.querySelector('#text') as HTMLTextAreaElement;
-    const contentDisplay = this.shadowRoot.querySelector('#content') as HTMLDivElement;
+    const textarea = this.root.querySelector('#text') as HTMLTextAreaElement;
+    const contentDisplay = this.root.querySelector('#content') as HTMLDivElement;
     
     if (textarea) {
       text = textarea.value;
@@ -876,9 +947,9 @@ class FileViewer extends HTMLElement {
     const words = this.getWordCount(text);
     const lines = text ? text.split('\n').length : 0;
     
-    const charsEl = this.shadowRoot.querySelector('#chars');
-    const wordsEl = this.shadowRoot.querySelector('#words');
-    const linesEl = this.shadowRoot.querySelector('#lines');
+    const charsEl = this.root.querySelector('#chars');
+    const wordsEl = this.root.querySelector('#words');
+    const linesEl = this.root.querySelector('#lines');
     
     if (charsEl) charsEl.textContent = `${chars.toLocaleString('pt-BR')} caracteres`;
     if (wordsEl) wordsEl.textContent = `${words.toLocaleString('pt-BR')} palavras`;
@@ -895,9 +966,9 @@ customElements.define('file-viewer',FileViewer);
 
 /* Orchestrate components on each page */
 document.addEventListener('DOMContentLoaded',()=>{
-  const projectsList=document.querySelector('projects-list');
-  const stats=document.querySelector('project-stats');
-  const modal=document.querySelector('edit-project-modal');
+  const projectsList=document.querySelector<ProjectsList>('projects-list');
+  const stats=document.querySelector<ProjectStats>('project-stats');
+  const modal=document.querySelector<EditProjectModal>('edit-project-modal');
   const explorer=document.querySelector<RepositorySidebar>('repository-sidebar');
   if(explorer){
     // Editor.html#arquivo-3 abre o arquivo escolhido no menu lateral
@@ -908,12 +979,12 @@ document.addEventListener('DOMContentLoaded',()=>{
     openFromHash();
     window.addEventListener('hashchange',openFromHash);
   }
-  if(projectsList){
+  if(projectsList&&stats&&modal){
     stats.projects=projectsStore.getAll();
-    projectsStore.addEventListener('change',e=>{stats.projects=e.detail;});
+    projectsStore.addEventListener('change',()=>{stats.projects=projectsStore.getAll();});
     projectsList.addEventListener('edit-project',e=>{
       const project=projectsStore.getById(e.detail.projectId);
-      modal.open(project);
+      if(project) modal.open(project);
     });
   }
 });

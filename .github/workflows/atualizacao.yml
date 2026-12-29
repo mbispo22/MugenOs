@@ -1,0 +1,63 @@
+name: Atualização automática
+
+# Instala uma versão antiga, publica uma nova só nesta máquina e clica em Atualizar.
+on:
+  pull_request:
+    paths:
+      - 'src-tauri/**'
+      - 'src/ts/updates.ts'
+      - 'e2e/update.mjs'
+      - '.github/workflows/atualizacao.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atualizacao-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  atualizar:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - run: npm install
+      - name: Gerar as duas versões com uma chave descartável
+        shell: pwsh
+        run: |
+          npx tauri signer generate --ci -p teste -w e2e/chave
+          $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content e2e/chave -Raw
+          $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = 'teste'
+          New-Item -ItemType Directory e2e/versoes | Out-Null
+          foreach ($version in '0.1.1', '0.1.2') {
+            @{
+              version = $version
+              bundle = @{ createUpdaterArtifacts = $true }
+              plugins = @{ updater = @{
+                pubkey = (Get-Content e2e/chave.pub -Raw).Trim()
+                endpoints = @('http://127.0.0.1:8123/latest.json')
+                dangerousInsecureTransportProtocol = $true
+              } }
+            } | ConvertTo-Json -Depth 5 | Set-Content src-tauri/teste.conf.json
+            npm run tauri build -- --config src-tauri/teste.conf.json
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            Copy-Item "src-tauri/target/release/bundle/nsis/MugenOs_${version}_x64-setup.exe*" e2e/versoes
+          }
+      - name: Atualizar o app instalado
+        shell: pwsh
+        run: |
+          $policy = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $policy -Force | Out-Null
+          New-ItemProperty $policy -Name mugenos.exe -Value '--remote-debugging-port=9222' | Out-Null
+          Start-Process e2e/versoes/MugenOs_0.1.1_x64-setup.exe -ArgumentList '/S' -Wait
+          npm install --no-save playwright-core@1
+          node e2e/update.mjs "$env:LOCALAPPDATA\MugenOs\mugenos.exe"

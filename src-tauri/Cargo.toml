@@ -1,0 +1,20 @@
+[package]
+name = "mugenos"
+version = "0.1.0"
+description = "Sistema infinito de organização pessoal"
+authors = ["mbispo22"]
+edition = "2021"
+
+[lib]
+name = "mugenos_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+portable-pty = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-updater = "2"
