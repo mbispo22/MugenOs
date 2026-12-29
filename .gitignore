@@ -96,3 +96,10 @@ temp/
 
 # Local storage backups (from your current app)
 backup_*.json
+
+# Telas geradas pelo teste do app
+e2e/telas/
+e2e/chave*
+e2e/versoes/
+src-tauri/*.conf.json
+!src-tauri/tauri.conf.json

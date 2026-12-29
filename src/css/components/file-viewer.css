@@ -1,5 +1,10 @@
+:host {
+    display: block;
+    min-width: 0;
+    min-height: 0;
+}
+
 .container {
-    background: transparent;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -7,235 +12,101 @@
 }
 
 .header {
-    padding: 8px 16px;
-    border-bottom: 1px solid var(--border-default);
     display: flex;
-    justify-content: space-between;
+    flex: none;
     align-items: center;
-    background: transparent;
-    min-height: 35px;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 48px;
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--border-muted);
 }
 
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 16px;
+.title {
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
 }
 
 .footer {
-    padding: 4px 16px;
-    border-top: 1px solid var(--border-default);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: transparent;
+    flex: none;
+    padding: 8px 16px;
+    border-top: 1px solid var(--border-muted);
+    color: var(--fg-muted);
     font-size: 12px;
-    color: var(--fg-default);
-    min-height: 22px;
 }
 
 .stats {
     display: flex;
-    gap: 16px;
-    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 16px;
 }
 
-.title {
-    font-weight: 400;
-    font-size: 13px;
-    color: var(--fg-default);
+/* Nome do arquivo novo */
+.header .name-input {
+    max-width: 360px;
+    min-height: 36px;
+    padding-block: 4px;
 }
 
 /* Editor com numeração de linhas */
 .editor-container {
-    flex: 1;
     display: flex;
-    background: transparent;
-    overflow: hidden;
+    flex: 1;
+    min-height: 0;
+}
+
+.line-numbers,
+.content-display,
+.editor-container textarea {
+    padding-block: 16px;
+    font: 400 14px/1.6 var(--font-mono);
 }
 
 .line-numbers {
-    background: transparent;
-    border-right: 1px solid var(--border-default);
-    padding: 10px 8px 10px 8px;
-    font-family: 'Fira Code', monospace;
-    font-size: 14px;
-    color: var(--fg-muted);
-    text-align: right;
-    user-select: none;
-    min-width: 50px;
-    line-height: 1.5;
+    flex: none;
+    min-width: 52px;
+    padding-inline: 8px 12px;
     overflow: hidden;
+    color: var(--fg-subtle);
+    text-align: right;
     white-space: pre;
+    user-select: none;
 }
 
-textarea {
+.content-display,
+.editor-container textarea {
     flex: 1;
-    border: none;
-    padding: 10px 16px 10px 16px;
-    resize: none;
-    font-family: 'Fira Code', monospace;
-    font-size: 14px;
-    background: transparent;
-    color: var(--fg-default);
-    outline: none;
-    line-height: 1.5;
+    min-width: 0;
+    padding-inline: 12px 16px;
     overflow-y: auto;
-    caret-color: var(--primary-purple);
-}
-
-textarea::placeholder {
-    color: var(--fg-muted);
-    opacity: 0.6;
-}
-
-/* Focus and active line highlighting */
-textarea:focus {
-    outline: none;
-    background-color: transparent;
-    /* Active line would need JS implementation for proper line highlighting */
-}
-
-/* Text selection styling with MugenOs colors */
-textarea::selection,
-.content-display::selection {
-    background-color: rgba(100, 65, 165, 0.5);
     color: var(--fg-default);
 }
 
-/* Scrollbar styling with theme colors */
-textarea::-webkit-scrollbar,
-.content-display::-webkit-scrollbar {
-    width: 12px;
-}
-
-textarea::-webkit-scrollbar-track,
-.content-display::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-textarea::-webkit-scrollbar-thumb,
-.content-display::-webkit-scrollbar-thumb {
-    background: var(--primary-purple);
-    border-radius: 6px;
-}
-
-textarea::-webkit-scrollbar-thumb:hover,
-.content-display::-webkit-scrollbar-thumb:hover {
-    background: var(--primary-purple-light);
-}
-
-.status {
-    font-size: 12px;
-    color: var(--fg-muted);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.3s ease;
-    font-weight: 500;
-}
-
-.status.saving {
-    color: var(--warning-fg);
-}
-
-.status.saved {
-    color: var(--success-fg);
-}
-
-.status.error {
-    color: var(--danger-fg);
-}
-
-.status.saving .status-indicator::before {
-    content: '';
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--primary-purple);
-    display: inline-block;
-    animation: pulse 1s infinite;
-}
-
-.last-saved {
-    color: var(--fg-default);
-    font-style: normal;
-    font-size: 12px;
-    opacity: 0.9;
-}
-
-.chars, .words, .lines {
-    color: var(--fg-default);
-    font-weight: 400;
-}
-
-.chars::before {
-    content: '';
-}
-
-.words::before {
-    content: '';
-}
-
-.lines::before {
-    content: '';
-}
-
-@keyframes pulse {
-    0%, 100% {
-        opacity: 0.3;
-        transform: scale(0.8);
-    }
-    50% {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
-
-
-/* Read-only content display */
 .content-display {
-    flex: 1;
-    padding: 10px 16px 10px 16px;
-    font-family: 'Fira Code', monospace;
-    font-size: 14px;
-    background: transparent;
-    color: var(--fg-default);
-    line-height: 1.5;
     white-space: pre-wrap;
-    overflow-y: auto;
-    word-wrap: break-word;
+    overflow-wrap: break-word;
 }
 
+.editor-container textarea {
+    border: 0;
+    outline: none;
+    background: transparent;
+    caret-color: var(--accent);
+    resize: none;
+}
 
-/* Empty state styling */
+::selection {
+    background: var(--accent-subtle);
+}
+
 .empty-state {
-    flex: 1;
     display: flex;
+    flex: 1;
     align-items: center;
     justify-content: center;
-    text-align: center;
+    padding: 48px 24px;
     color: var(--fg-muted);
-    font-style: italic;
-    padding: 48px;
-    background: transparent;
-}
-
-/* Basic Markdown syntax highlighting for future-proofing */
-.content-display {
-    /* Headers */
-    background-image: linear-gradient(
-        transparent,
-        transparent
-    );
-}
-
-/* This is basic - real syntax highlighting would require a proper parser */
-.markdown-hash {
-    color: var(--accent-fg);
-    font-weight: bold;
-}
-
-.markdown-list {
-    color: var(--accent-fg);
+    text-align: center;
 }

@@ -1,6 +1,8 @@
 // Sistema de notificações melhorado para MugenOs
+type NotificationType = 'success' | 'error' | 'warning' | 'info';
+
 class NotificationSystem {
-    private container: HTMLElement;
+    private container = document.createElement('div');
     private notifications: Map<string, HTMLElement> = new Map();
 
     constructor() {
@@ -8,7 +10,6 @@ class NotificationSystem {
     }
 
     private createContainer() {
-        this.container = document.createElement('div');
         this.container.className = 'notifications-container';
         this.container.style.cssText = `
             position: fixed;
@@ -22,7 +23,7 @@ class NotificationSystem {
         document.body.appendChild(this.container);
     }
 
-    show(message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info', duration = 4000) {
+    show(message: string, type: NotificationType = 'info', duration = 4000) {
         const id = Date.now().toString();
         const notification = this.createNotification(message, type, id);
         
@@ -42,22 +43,22 @@ class NotificationSystem {
         return id;
     }
 
-    private createNotification(message: string, type: string, id: string): HTMLElement {
+    private createNotification(message: string, type: NotificationType, id: string): HTMLElement {
         const notification = document.createElement('div');
         notification.className = `notification ${type}`;
         notification.style.cssText = `
-            background: var(--gradient-primary);
-            color: white;
-            padding: 16px 20px;
-            border-radius: 12px;
-            box-shadow: var(--shadow-large);
+            background: var(--bg-default);
+            color: var(--fg-default);
+            padding: 12px 16px;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
             opacity: 0;
             transform: translateX(100%);
             transition: all 0.3s ease;
             max-width: 350px;
             position: relative;
             cursor: pointer;
-            border-left: 4px solid ${this.getTypeColor(type)};
         `;
 
         const icons = {
@@ -69,9 +70,9 @@ class NotificationSystem {
 
         notification.innerHTML = `
             <div style="display: flex; align-items: center; gap: 12px;">
-                <span style="font-size: 18px; opacity: 0.9;">${icons[type]}</span>
+                <span style="color: ${this.getTypeColor(type)};">${icons[type]}</span>
                 <span style="flex: 1;">${message}</span>
-                <button style="background: none; border: none; color: white; opacity: 0.7; cursor: pointer; font-size: 16px;" onclick="window.notifications.remove('${id}')">&times;</button>
+                <button style="background: none; border: none; color: var(--fg-muted); cursor: pointer; font-size: 16px;" aria-label="Fechar aviso">&times;</button>
             </div>
         `;
 
@@ -81,12 +82,12 @@ class NotificationSystem {
         return notification;
     }
 
-    private getTypeColor(type: string): string {
+    private getTypeColor(type: NotificationType): string {
         const colors = {
-            success: '#10B981',
-            error: '#EF4444',
-            warning: '#F59E0B',
-            info: '#3B82F6'
+            success: 'var(--success-fg)',
+            error: 'var(--danger-fg)',
+            warning: 'var(--warning-fg)',
+            info: 'var(--info-fg)'
         };
         return colors[type] || colors.info;
     }
@@ -125,27 +126,6 @@ const notificationStyles = `
 .notification.show {
     opacity: 1 !important;
     transform: translateX(0) !important;
-}
-
-.notification.success {
-    background: linear-gradient(135deg, #10B981 0%, #059669 100%) !important;
-}
-
-.notification.error {
-    background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%) !important;
-}
-
-.notification.warning {
-    background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%) !important;
-}
-
-.notification.info {
-    background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%) !important;
-}
-
-.notification:hover {
-    transform: translateX(-5px) !important;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3) !important;
 }
 `;
 

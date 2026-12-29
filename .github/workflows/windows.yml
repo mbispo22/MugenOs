@@ -1,0 +1,114 @@
+name: App Windows
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  # Na main, uma publicação em andamento precisa terminar.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  testes:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      # O Tauri exige a pasta do site mesmo para compilar os testes.
+      - run: mkdir dist
+      - run: cargo test --locked
+        working-directory: src-tauri
+
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      versao: ${{ steps.gerar.outputs.versao }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - run: npm install
+      # Cada mudança na main vira uma versão nova: 0.1.<número desta execução>.
+      # Sem as chaves de assinatura, gera o instalador comum e não publica.
+      - name: Gerar instalador
+        id: gerar
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ github.event_name == 'push' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.event_name == 'push' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        run: |
+          $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          if ($env:TAURI_SIGNING_PRIVATE_KEY -and $config.plugins.updater.pubkey) {
+            $base = $config.version -replace '\.\d+$', ''
+            $version = "$base.${{ github.run_number }}"
+            @{ version = $version; bundle = @{ createUpdaterArtifacts = $true } } | ConvertTo-Json | Set-Content src-tauri/release.conf.json
+            npm run tauri build -- --config src-tauri/release.conf.json
+            "versao=$version" >> $env:GITHUB_OUTPUT
+          } else {
+            npm run tauri build
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MugenOs-instalador
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/nsis/*.sig
+          if-no-files-found: error
+      - name: Instalar e usar o app
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe
+          Start-Process $setup -ArgumentList '/S' -Wait
+          # O teste controla a tela pela porta de depuração. Ela é ligada só nesta
+          # máquina: como administrador, o WebView2 só a aceita por esta política.
+          $policy = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $policy -Force | Out-Null
+          New-ItemProperty $policy -Name mugenos.exe -Value '--remote-debugging-port=9222' | Out-Null
+          npm install --no-save playwright-core@1
+          node e2e/windows.mjs "$env:LOCALAPPDATA\MugenOs\mugenos.exe"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: telas
+          path: e2e/telas/
+          if-no-files-found: ignore
+
+  # Publica a versão que o app instalado encontra ao procurar atualizações.
+  publicar:
+    needs: [testes, instalador]
+    if: needs.instalador.outputs.versao != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MugenOs-instalador
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSAO: ${{ needs.instalador.outputs.versao }}
+        run: |
+          setup=$(ls *-setup.exe)
+          jq -n --arg version "$VERSAO" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --rawfile signature "$setup.sig" \
+            --arg url "https://github.com/$GH_REPO/releases/download/v$VERSAO/$setup" \
+            '{version: $version, pub_date: $date, platforms: {"windows-x86_64": {signature: $signature, url: $url}}}' > latest.json
+          gh release create "v$VERSAO" "$setup" latest.json --target "$GITHUB_SHA" --title "MugenOs $VERSAO" --generate-notes
