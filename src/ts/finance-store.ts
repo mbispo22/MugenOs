@@ -1,4 +1,5 @@
 import { addDays, dueDate, nextMonth, today } from './dates.ts';
+import { execute, select } from './db.ts';
 
 export const CATEGORIES = ['Moradia', 'Transporte', 'Alimentação', 'Filho', 'Dívidas', 'Outros'] as const;
 export type Category = typeof CATEGORIES[number];
@@ -67,24 +68,22 @@ const PERIOD_DAYS = 30;
 const signed = (item: { type: EntryType; amount: number }) => item.type === 'entrada' ? item.amount : -item.amount;
 
 class FinanceStore extends EventTarget {
-  private storageKey = 'mugenFinanceData';
-  private data: FinanceData = this.load();
+  private data: FinanceData = { initial: null, entries: [], bills: [] };
 
-  private load(): FinanceData {
-    try {
-      const saved = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
-      if (Array.isArray(saved?.entries) && Array.isArray(saved?.bills)) return saved;
-    } catch {
-      // Dados ilegíveis: começa vazio
-    }
-    return { initial: null, entries: [], bills: [] };
+  async load() {
+    const [balance, entries, bills] = await Promise.all([
+      select<{ initial: number }>('SELECT initial FROM finance_balance'),
+      select<Entry>(`
+        SELECT id, description, amount, type, date, settled, bill_id AS billId, bill_month AS billMonth
+        FROM finance_entries ORDER BY rowid`),
+      select<Bill>('SELECT id, name, amount, due_day AS dueDay, category, since FROM finance_bills ORDER BY rowid')
+    ]);
+    this.data = { initial: balance[0]?.initial ?? null, entries, bills };
   }
 
-  // Grava antes de trocar os dados: se o armazenamento falhar, nada muda na tela
-  private commit(change: Partial<FinanceData>) {
-    const data = { ...this.data, ...change };
-    localStorage.setItem(this.storageKey, JSON.stringify(data));
-    this.data = data;
+  // Chamado só depois de gravar: se o banco falhar, nada muda na tela
+  private show(change: Partial<FinanceData>) {
+    this.data = { ...this.data, ...change };
     this.dispatchEvent(new CustomEvent('change'));
   }
 
@@ -97,36 +96,53 @@ class FinanceStore extends EventTarget {
   }
 
   /** A pessoa informa quanto tem agora, e o saldo de partida é calculado de volta. */
-  setBalance(current: number) {
-    this.commit({ initial: current - this.settledTotal() });
+  async setBalance(current: number) {
+    const initial = current - this.settledTotal();
+    await execute(
+      'INSERT INTO finance_balance (id, initial) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET initial = excluded.initial',
+      [initial]);
+    this.show({ initial });
+  }
+
+  private async insertEntry(entry: Entry) {
+    await execute(
+      `INSERT INTO finance_entries (id, description, amount, type, date, settled, bill_id, bill_month)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [entry.id, entry.description, entry.amount, entry.type, entry.date, entry.settled, entry.billId, entry.billMonth]);
+    this.show({ entries: [...this.data.entries, entry] });
+  }
+
+  private async setSettled(id: string, settled?: string) {
+    await execute('UPDATE finance_entries SET settled = $2 WHERE id = $1', [id, settled]);
+    this.show({ entries: this.data.entries.map(e => e.id === id ? { ...e, settled } : e) });
   }
 
   /** Até hoje, o dinheiro já entrou ou saiu. Com data futura, fica previsto. */
-  addEntry(data: Pick<Entry, 'description' | 'amount' | 'type' | 'date'>) {
+  async addEntry(data: Pick<Entry, 'description' | 'amount' | 'type' | 'date'>) {
     const entry: Entry = { id: crypto.randomUUID(), ...data };
     if (data.date <= today()) entry.settled = data.date;
-    this.commit({ entries: [...this.data.entries, entry] });
+    await this.insertEntry(entry);
   }
 
-  deleteEntry(id: string) {
-    this.commit({ entries: this.data.entries.filter(e => e.id !== id) });
+  async deleteEntry(id: string) {
+    await execute('DELETE FROM finance_entries WHERE id = $1', [id]);
+    this.show({ entries: this.data.entries.filter(e => e.id !== id) });
   }
 
-  settle(item: FlowItem) {
+  async settle(item: FlowItem) {
     if (item.entry) {
-      const id = item.entry.id;
-      this.commit({ entries: this.data.entries.map(e => e.id === id ? { ...e, settled: today() } : e) });
+      await this.setSettled(item.entry.id, today());
     } else if (item.bill) {
-      this.payBill(item.bill, item.billMonth!);
+      await this.payBill(item.bill, item.billMonth!);
     }
   }
 
   /** O lançamento volta a ser previsto. O de uma conta fixa sai, e a conta volta a ficar em aberto. */
-  unsettle(entry: Entry) {
+  async unsettle(entry: Entry) {
     if (entry.billId && this.data.bills.some(b => b.id === entry.billId)) {
-      this.deleteEntry(entry.id);
+      await this.deleteEntry(entry.id);
     } else {
-      this.commit({ entries: this.data.entries.map(e => e.id === entry.id ? { ...e, settled: undefined } : e) });
+      await this.setSettled(entry.id);
     }
   }
 
@@ -134,22 +150,29 @@ class FinanceStore extends EventTarget {
     return [...this.data.bills].sort((a, b) => a.dueDay - b.dueDay || a.name.localeCompare(b.name));
   }
 
-  addBill(data: BillData, alreadyPaid: boolean) {
+  async addBill(data: BillData, alreadyPaid: boolean) {
     const month = today().slice(0, 7);
     const bill: Bill = { id: crypto.randomUUID(), ...data, since: alreadyPaid ? nextMonth(month) : month };
-    this.commit({ bills: [...this.data.bills, bill] });
+    await execute(
+      'INSERT INTO finance_bills (id, name, amount, due_day, category, since) VALUES ($1, $2, $3, $4, $5, $6)',
+      [bill.id, bill.name, bill.amount, bill.dueDay, bill.category, bill.since]);
+    this.show({ bills: [...this.data.bills, bill] });
   }
 
-  updateBill(id: string, data: BillData) {
-    this.commit({ bills: this.data.bills.map(b => b.id === id ? { ...b, ...data } : b) });
+  async updateBill(id: string, data: BillData) {
+    await execute(
+      'UPDATE finance_bills SET name = $2, amount = $3, due_day = $4, category = $5 WHERE id = $1',
+      [id, data.name, data.amount, data.dueDay, data.category]);
+    this.show({ bills: this.data.bills.map(b => b.id === id ? { ...b, ...data } : b) });
   }
 
   /** Os pagamentos já feitos ficam, porque o dinheiro saiu de verdade. */
-  deleteBill(id: string) {
-    this.commit({ bills: this.data.bills.filter(b => b.id !== id) });
+  async deleteBill(id: string) {
+    await execute('DELETE FROM finance_bills WHERE id = $1', [id]);
+    this.show({ bills: this.data.bills.filter(b => b.id !== id) });
   }
 
-  payBill(bill: Bill, month: string) {
+  async payBill(bill: Bill, month: string) {
     const entry: Entry = {
       id: crypto.randomUUID(),
       description: bill.name,
@@ -160,7 +183,7 @@ class FinanceStore extends EventTarget {
       billId: bill.id,
       billMonth: month
     };
-    this.commit({ entries: [...this.data.entries, entry] });
+    await this.insertEntry(entry);
   }
 
   private paidMonths(bill: Bill): Set<string | undefined> {
@@ -220,6 +243,7 @@ class FinanceStore extends EventTarget {
 }
 
 export const financeStore = new FinanceStore();
+await financeStore.load();
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 

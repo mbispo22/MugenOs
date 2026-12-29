@@ -1,3 +1,5 @@
+import { execute, select } from './db.ts';
+
 export type RadarColumn = 'vence' | 'espera' | 'decidi';
 
 export interface RadarItem {
@@ -15,22 +17,16 @@ export interface RadarItem {
 }
 
 class RadarStore extends EventTarget {
-  private storageKey = 'mugenRadarData';
-  private items: RadarItem[] = this.load();
+  private items: RadarItem[] = [];
 
-  private load(): RadarItem[] {
-    try {
-      const saved = JSON.parse(localStorage.getItem(this.storageKey) || '[]');
-      if (Array.isArray(saved)) return saved;
-    } catch {
-      // Dados ilegíveis: começa vazio
-    }
-    return [];
+  async load() {
+    this.items = await select<RadarItem>(`
+      SELECT id, column_name AS "column", title, date, who, since, last_contact AS lastContact, next_step AS nextStep
+      FROM radar_items ORDER BY rowid`);
   }
 
-  // Grava antes de trocar os itens: se o armazenamento falhar, nada muda na tela
-  private commit(items: RadarItem[]) {
-    localStorage.setItem(this.storageKey, JSON.stringify(items));
+  // Chamado só depois de gravar: se o banco falhar, nada muda na tela
+  private show(items: RadarItem[]) {
     this.items = items;
     this.dispatchEvent(new CustomEvent('change'));
   }
@@ -41,17 +37,28 @@ class RadarStore extends EventTarget {
     return this.items.filter(i => i.column === column).sort((a, b) => key(a).localeCompare(key(b)));
   }
 
-  add(data: Omit<RadarItem, 'id'>) {
-    this.commit([...this.items, { ...data, id: crypto.randomUUID() }]);
+  async add(data: Omit<RadarItem, 'id'>) {
+    const item: RadarItem = { ...data, id: crypto.randomUUID() };
+    await execute(
+      `INSERT INTO radar_items (id, column_name, title, date, who, since, last_contact, next_step)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [item.id, item.column, item.title, item.date, item.who, item.since, item.lastContact, item.nextStep]);
+    this.show([...this.items, item]);
   }
 
-  update(id: string, data: Omit<RadarItem, 'id'>) {
-    this.commit(this.items.map(i => i.id === id ? { ...data, id } : i));
+  async update(id: string, data: Omit<RadarItem, 'id'>) {
+    await execute(
+      `UPDATE radar_items SET title = $2, date = $3, who = $4, since = $5, last_contact = $6, next_step = $7
+       WHERE id = $1`,
+      [id, data.title, data.date, data.who, data.since, data.lastContact, data.nextStep]);
+    this.show(this.items.map(i => i.id === id ? { ...data, id } : i));
   }
 
-  remove(id: string) {
-    this.commit(this.items.filter(i => i.id !== id));
+  async remove(id: string) {
+    await execute('DELETE FROM radar_items WHERE id = $1', [id]);
+    this.show(this.items.filter(i => i.id !== id));
   }
 }
 
 export const radarStore = new RadarStore();
+await radarStore.load();

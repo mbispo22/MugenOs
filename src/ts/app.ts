@@ -14,6 +14,7 @@ import {
     repositorySidebarSheet,
     fileViewerSheet
 } from './css.ts';
+import { trySave } from './dom.ts';
 import { filesStore, type FileNode } from './files.ts';
 import { projectsStore, type Project, type Step } from './store.ts';
 
@@ -368,8 +369,11 @@ class ProjectsList extends HTMLElement {
   connectedCallback(){
     this.projects = projectsStore.getAll();
     this.render();
-    this.addEventListener('delete-project',e=>projectsStore.delete(e.detail.projectId));
-    this.addEventListener('toggle-step',e=>projectsStore.toggleStep(e.detail.projectId,e.detail.stepId));
+    this.addEventListener('delete-project',e=>trySave(()=>projectsStore.delete(e.detail.projectId)));
+    this.addEventListener('toggle-step',async e=>{
+      const saved=await trySave(()=>projectsStore.toggleStep(e.detail.projectId,e.detail.stepId));
+      if(!saved) this.render(); // Desfaz a marca na caixa
+    });
     projectsStore.addEventListener('change',()=>{this.projects=projectsStore.getAll();this.render();});
   }
 
@@ -429,7 +433,7 @@ class AddProjectForm extends HTMLElement {
       </section>`;
 
     // Event listener com validações melhoradas
-    this.root.querySelector('#form')!.addEventListener('submit',e=>{
+    this.root.querySelector('#form')!.addEventListener('submit',async e=>{
       e.preventDefault();
       const name=this.root.querySelector<HTMLInputElement>('#name')!.value.trim();
       const type=this.root.querySelector<HTMLInputElement>('#type')!.value;
@@ -463,7 +467,7 @@ class AddProjectForm extends HTMLElement {
         createdAt:new Date().toISOString()
       };
 
-      projectsStore.add(project);
+      if(!await trySave(()=>projectsStore.add(project))) return;
       this.root.querySelector<HTMLFormElement>('#form')!.reset();
       
       // Notificação de sucesso
@@ -571,7 +575,7 @@ class EditProjectModal extends HTMLElement {
     modal.querySelector('.close-btn')!.addEventListener('click', () => this.hide());
     modal.querySelector('#cancel')!.addEventListener('click', () => this.hide());
     
-    modal.querySelector('#form')!.addEventListener('submit', e => {
+    modal.querySelector('#form')!.addEventListener('submit', async e => {
       e.preventDefault();
       
       const name = this.root.querySelector<HTMLInputElement>('#name')!.value.trim();
@@ -610,7 +614,7 @@ class EditProjectModal extends HTMLElement {
 
       const id = this.root.querySelector<HTMLInputElement>('#pid')!.value;
 
-      projectsStore.update(id, data);
+      if (!await trySave(() => projectsStore.update(id, data))) return;
       
       window.notifications?.show('Projeto atualizado com sucesso!', 'success');
       this.hide();
@@ -907,7 +911,7 @@ ${escapeHtml(content)}</textarea>
     });
   }
 
-  private save() {
+  private async save() {
     const content = this.root.querySelector<HTMLTextAreaElement>('#text')!.value;
     const nameInput = this.root.querySelector<HTMLInputElement>('#fileName');
     const name = nameInput?.value.trim() ?? '';
@@ -918,19 +922,13 @@ ${escapeHtml(content)}</textarea>
       return;
     }
 
-    let file: FileNode;
-    try {
-      file = this.currentFile
-        ? filesStore.updateContent(this.currentFile.id, content)
-        : filesStore.add(name, content);
-    } catch (error) {
-      // Continua em edição, para a pessoa não perder o texto
-      console.error(error);
-      window.notifications?.show('Não foi possível salvar o arquivo', 'error');
-      return;
-    }
-    selectFile(file);
-    window.notifications?.show('Arquivo salvo', 'success');
+    // Se falhar, continua em edição, para a pessoa não perder o texto
+    await trySave(async () => {
+      selectFile(this.currentFile
+        ? await filesStore.updateContent(this.currentFile.id, content)
+        : await filesStore.add(name, content));
+      window.notifications?.show('Arquivo salvo', 'success');
+    });
   }
 
   updateCounters() {
@@ -968,26 +966,25 @@ ${escapeHtml(content)}</textarea>
 customElements.define('file-viewer',FileViewer);
 
 /* Orchestrate components on each page */
-document.addEventListener('DOMContentLoaded',()=>{
-  const projectsList=document.querySelector<ProjectsList>('projects-list');
-  const stats=document.querySelector<ProjectStats>('project-stats');
-  const modal=document.querySelector<EditProjectModal>('edit-project-modal');
-  const explorer=document.querySelector<RepositorySidebar>('repository-sidebar');
-  if(explorer){
-    // Editor.html#arquivo-3 abre o arquivo escolhido no menu lateral
-    const openFromHash=()=>{
-      const id=location.hash.match(/^#arquivo-(.+)$/)?.[1];
-      if(id) explorer.openFile(id);
-    };
-    openFromHash();
-    window.addEventListener('hashchange',openFromHash);
-  }
-  if(projectsList&&stats&&modal){
-    stats.projects=projectsStore.getAll();
-    projectsStore.addEventListener('change',()=>{stats.projects=projectsStore.getAll();});
-    projectsList.addEventListener('edit-project',e=>{
-      const project=projectsStore.getById(e.detail.projectId);
-      if(project) modal.open(project);
-    });
-  }
-});
+// Sem esperar DOMContentLoaded: ele pode disparar antes de os dados chegarem do banco
+const projectsList=document.querySelector<ProjectsList>('projects-list');
+const stats=document.querySelector<ProjectStats>('project-stats');
+const modal=document.querySelector<EditProjectModal>('edit-project-modal');
+const explorer=document.querySelector<RepositorySidebar>('repository-sidebar');
+if(explorer){
+  // Editor.html#arquivo-3 abre o arquivo escolhido no menu lateral
+  const openFromHash=()=>{
+    const id=location.hash.match(/^#arquivo-(.+)$/)?.[1];
+    if(id) explorer.openFile(id);
+  };
+  openFromHash();
+  window.addEventListener('hashchange',openFromHash);
+}
+if(projectsList&&stats&&modal){
+  stats.projects=projectsStore.getAll();
+  projectsStore.addEventListener('change',()=>{stats.projects=projectsStore.getAll();});
+  projectsList.addEventListener('edit-project',e=>{
+    const project=projectsStore.getById(e.detail.projectId);
+    if(project) modal.open(project);
+  });
+}

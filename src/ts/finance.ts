@@ -61,7 +61,7 @@ class FinanceSummary extends HTMLElement {
     form.querySelector('.actions')!.append(button('Cancelar', close));
     const input = form.querySelector('input')!;
     input.value = (current / 100).toFixed(2).replace('.', ',');
-    form.addEventListener('submit', e => {
+    form.addEventListener('submit', async e => {
       e.preventDefault();
       const amount = readAmount(input, true);
       if (amount !== null) trySave(() => financeStore.setBalance(amount));
@@ -101,13 +101,13 @@ class QuickEntry extends HTMLElement {
       amount.focus({ preventScroll: true });
     };
 
-    form.addEventListener('submit', e => {
+    form.addEventListener('submit', async e => {
       e.preventDefault();
       const cents = readAmount(amount);
       if (cents === null) return;
       const type = new FormData(form).get('type') as EntryType;
       const day = date.value || today();
-      const saved = trySave(() => financeStore.addEntry({
+      const saved = await trySave(() => financeStore.addEntry({
         amount: cents,
         type,
         date: day,
@@ -230,8 +230,8 @@ class FinanceBills extends HTMLElement {
 
     const actions = el('div', 'actions');
     if (status !== 'pago') {
-      actions.append(button('Marcar pago', () => {
-        if (trySave(() => financeStore.payBill(bill, month))) notify('Pago e lançado no fluxo');
+      actions.append(button('Marcar pago', async () => {
+        if (await trySave(() => financeStore.payBill(bill, month))) notify('Pago e lançado no fluxo');
       }));
     }
     actions.append(
@@ -274,7 +274,7 @@ class FinanceBills extends HTMLElement {
       form.querySelector<HTMLElement>('.check')!.hidden = false;
     }
 
-    form.addEventListener('submit', e => {
+    form.addEventListener('submit', async e => {
       e.preventDefault();
       const name = field('name').value.trim();
       if (!name) {
@@ -285,7 +285,7 @@ class FinanceBills extends HTMLElement {
       const amount = readAmount(field('amount'));
       if (amount === null) return;
       const data = { name, amount, dueDay: Number(field('day').value), category: category.value as Category };
-      if (trySave(() => bill ? financeStore.updateBill(bill.id, data) : financeStore.addBill(data, field('paid').checked))) close();
+      if (await trySave(() => bill ? financeStore.updateBill(bill.id, data) : financeStore.addBill(data, field('paid').checked))) close();
     });
     form.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 

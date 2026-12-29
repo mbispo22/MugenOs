@@ -28,14 +28,23 @@ export function deleteButton(onConfirm: () => void): HTMLElement {
   return group;
 }
 
-/** Grava e avisa se falhar. Devolve false para o formulário manter o que foi digitado. */
-export function trySave(save: () => void): boolean {
+let saving = false;
+
+/**
+ * Grava e avisa se falhar. Devolve false para o formulário manter o que foi digitado.
+ * Um segundo clique antes de a gravação terminar é ignorado, para não gravar em dobro.
+ */
+export async function trySave(save: () => Promise<unknown>): Promise<boolean> {
+  if (saving) return false;
+  saving = true;
   try {
-    save();
+    await save();
     return true;
   } catch (error) {
     console.error(error);
     window.notifications?.show('Não foi possível salvar', 'error');
     return false;
+  } finally {
+    saving = false;
   }
 }

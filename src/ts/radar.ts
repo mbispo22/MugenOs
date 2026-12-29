@@ -140,7 +140,7 @@ class RadarColumnElement extends HTMLElement {
     save.type = 'submit';
     form.append(el('div', 'form-actions', button('Cancelar', close, 'btn'), save));
 
-    form.addEventListener('submit', e => {
+    form.addEventListener('submit', async e => {
       e.preventDefault();
       const blank = inputs.find(input => input.required && !input.value.trim());
       if (blank) {
@@ -150,7 +150,7 @@ class RadarColumnElement extends HTMLElement {
       }
       const values = Object.fromEntries(inputs.map(input => [input.id, input.value.trim()]));
       const data = { ...values, column: this.name } as Omit<RadarItem, 'id'>;
-      if (trySave(() => item ? radarStore.update(item.id, data) : radarStore.add(data))) close();
+      if (await trySave(() => item ? radarStore.update(item.id, data) : radarStore.add(data))) close();
     });
     form.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
