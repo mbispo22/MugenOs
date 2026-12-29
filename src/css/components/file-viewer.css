@@ -65,7 +65,7 @@
 .splits {
     display: flex;
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    border-radius: var(--radius-pill);
 }
 
 .header-actions[hidden] + .splits {
@@ -80,7 +80,7 @@
     height: 28px;
     padding: 0;
     border: 0;
-    border-radius: 5px;
+    border-radius: var(--radius-pill);
     background: none;
     color: var(--fg-subtle);
     cursor: pointer;

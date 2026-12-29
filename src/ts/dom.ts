@@ -1,3 +1,5 @@
+import { icon, type IconName } from './icons.ts';
+
 /** Cria um elemento. Textos entram como texto, nunca como HTML. */
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
@@ -6,8 +8,8 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = ''
   return element;
 }
 
-export function button(text: string, onClick: () => unknown, className = 'btn btn-small'): HTMLButtonElement {
-  const element = el('button', className, text);
+export function button(text: string, onClick: () => unknown, className = 'btn btn-small', iconName?: IconName): HTMLButtonElement {
+  const element = el('button', className, ...(iconName ? [icon(iconName, 15)] : []), text);
   element.type = 'button';
   element.addEventListener('click', once(onClick));
   return element;
@@ -21,9 +23,9 @@ export function deleteButton(onConfirm: () => unknown): HTMLElement {
       group.replaceChildren(ask);
       ask.focus();
     });
-    group.replaceChildren(button('Sim, apagar', onConfirm, 'btn btn-small btn-danger'), cancel);
+    group.replaceChildren(button('Sim, apagar', onConfirm, 'btn btn-small btn-danger', 'trash-2'), cancel);
     cancel.focus();
-  }, 'btn btn-small btn-danger');
+  }, 'btn btn-small btn-danger', 'trash-2');
   group.append(ask);
   return group;
 }

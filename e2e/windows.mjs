@@ -100,7 +100,10 @@ try {
   await page.locator('home-page .stat').first().waitFor();
   if (!await moves()) throw new Error('A animação ligada não valeu ao abrir de novo.');
   await page.locator('home-page .mugen').waitFor();
-  await page.locator('home-page .mugen mask').waitFor({ state: 'detached' });
+  const clock = await page.locator('home-page time').getAttribute('datetime');
+  const now = await page.evaluate(() => [0, 1].map(minutes => new Date(Date.now() - minutes * 60_000).toTimeString().slice(0, 5)));
+  if (!now.includes(clock)) throw new Error(`O relógio marca ${clock}, e o Windows, ${now[0]}.`);
+  if (!await page.locator('home-page .passage cite').textContent()) throw new Error('A página inicial abriu sem a passagem.');
 
   // Minimizado, o app não pode gastar processador com a animação.
   const powershell = command => execFileSync('powershell', ['-NoProfile', '-Command', command], { encoding: 'utf8' }).trim();
@@ -323,7 +326,7 @@ try {
   await page.locator('backup-settings').getByText('Nenhum backup ainda.').waitFor();
   const options = page.locator('appearance-settings');
   if (await options.getByLabel('Efeitos de imagem').isChecked()) throw new Error('Os efeitos voltaram a ligar sozinhos.');
-  if (!await options.getByLabel('Escrita de 無限').isChecked()) throw new Error('A escrita de 無限 desligou junto.');
+  if (!await options.getByLabel('Entrada do relógio').isChecked()) throw new Error('A entrada do relógio desligou junto.');
   await page.locator('backup-settings').getByText('Fazer backup agora').click();
   await page.locator('backup-settings li').getByText('.zip').waitFor();
   await page.screenshot({ path: 'e2e/telas/configuracoes.png' });

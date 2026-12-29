@@ -6,8 +6,11 @@ import { addDays, daysBetween, formatDate, onDayChange, plural, today } from './
 import { select } from './db.ts';
 import { button, el, trySave } from './dom.ts';
 import { financeStore, formatMoney, type Flow } from './finance-store.ts';
+import { createClock } from './home-clock.ts';
 import { startScene, type Scene } from './home-scene.ts';
-import { createMugenTitle } from './mugen-title.ts';
+import { icon, type IconName } from './icons.ts';
+import { createMugenMark } from './mugen-mark.ts';
+import { openingPassage } from './passages.ts';
 import { radarStore } from './radar-store.ts';
 import { settingsStore } from './settings-store.ts';
 import { projectsStore, type Project } from './store.ts';
@@ -15,12 +18,12 @@ import { projectsStore, type Project } from './store.ts';
 const MAX_ROWS = 3;
 const SOON_DAYS = 7;
 
-const SHORTCUTS = [
-  { key: 'L', label: 'Lançar valor', href: 'Finance.html' },
-  { key: 'P', label: 'Abrir Projetos', href: 'Project.html' },
-  { key: 'R', label: 'Ver o Radar', href: 'Radar.html' },
-  { key: 'E', label: 'Abrir Editor', href: 'Editor.html' },
-  { key: 'T', label: 'Abrir Terminal', href: 'Terminal.html' }
+const SHORTCUTS: { key: string; icon: IconName; label: string; href: string }[] = [
+  { key: 'L', icon: 'banknote-arrow-down', label: 'Lançar valor', href: 'Finance.html' },
+  { key: 'P', icon: 'folder-kanban', label: 'Abrir Projetos', href: 'Project.html' },
+  { key: 'R', icon: 'radar', label: 'Ver o Radar', href: 'Radar.html' },
+  { key: 'E', icon: 'code-xml', label: 'Abrir Editor', href: 'Editor.html' },
+  { key: 'T', icon: 'square-terminal', label: 'Abrir Terminal', href: 'Terminal.html' }
 ];
 
 const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
@@ -67,11 +70,12 @@ class HomePage extends HTMLElement {
     const nebula = el('div', 'nebula');
     nebula.style.backgroundImage = `url(${nebulaUrl})`;
     const layers = { nebula, stars: layer('stars'), veil: layer('veil') };
-    const stage = el('div', 'stage', createMugenTitle(settingsStore.motion.symbol));
+    const { passage, first } = openingPassage();
+    const stage = el('div', 'stage', createClock(passage, first && settingsStore.motion.symbol));
     this.strip.setAttribute('aria-label', 'Resumo');
 
-    const shortcuts = el('nav', 'shortcuts', ...SHORTCUTS.map(({ key, label, href }) => {
-      const item = link(href, '', el('span', '', label), el('kbd', '', key));
+    const shortcuts = el('nav', 'shortcuts', ...SHORTCUTS.map(({ key, icon: iconName, label, href }) => {
+      const item = link(href, '', icon(iconName), el('span', '', label), el('kbd', '', key));
       item.setAttribute('aria-keyshortcuts', key);
       return item;
     }));
@@ -80,7 +84,7 @@ class HomePage extends HTMLElement {
     this.root.append(...Object.values(layers), el('main', '',
       el('h1', '', 'MugenOs'), stage, el('div', 'side left', this.money, shortcuts), this.work, this.strip));
     this.render();
-    const scene = startScene(layers, stage, settingsStore.motion.effects);
+    const scene = startScene(layers, stage, shortcuts, settingsStore.motion.effects);
     if (isTauri()) pauseWhenAway(scene);
     // Sem este aviso, a página parada pareceria um defeito
     if (settingsStore.systemReducesMotion && !settingsStore.hasMotionChoice) {
@@ -88,7 +92,7 @@ class HomePage extends HTMLElement {
         if (!await trySave(() => settingsStore.setMotion({ symbol: true, effects: true }))) return;
         hint.remove();
         scene.setEffects(settingsStore.motion.effects);
-        stage.querySelector('.mugen')!.replaceWith(createMugenTitle(true));
+        stage.querySelector('.clock')!.classList.add('entering');
       }, 'more'));
       stage.append(hint);
     }
@@ -113,9 +117,9 @@ class HomePage extends HTMLElement {
       ? [el('div', 'number', formatMoney(current)), el('p', '', `${formatMoney(projected)} em 30 dias`)]
       : [el('div', 'number', '—'), link('Finance.html', 'more', 'Informar quanto você tem hoje')];
     this.money.replaceChildren(
-      el('div', '', el('h2', '', 'Saldo hoje'), ...balance),
+      el('div', '', heading('wallet', 'Saldo hoje'), ...balance),
       el('div', '',
-        el('h2', '', 'A pagar em 30 dias'),
+        heading('calendar-clock', 'A pagar em 30 dias'),
         el('div', 'number', formatMoney(toPay.reduce((sum, item) => sum + item.amount, 0))),
         el('p', '', toPay.length > 0 ? count(toPay.length, 'pagamento previsto', 'pagamentos previstos') : 'Nenhum pagamento previsto')));
   }
@@ -144,12 +148,12 @@ class HomePage extends HTMLElement {
       el('div', 'detail', deadline(item.date!), el('span', '', formatDate(item.date!)))));
 
     this.work.replaceChildren(
-      this.list('Projetos em andamento', active.length, projects, 'Nenhum projeto em andamento.', 'Project.html'),
-      this.list('Prazos no Radar', deadlines.length, radar, 'Nenhum prazo no Radar.', 'Radar.html'));
+      this.list('folder-kanban', 'Projetos em andamento', active.length, projects, 'Nenhum projeto em andamento.', 'Project.html'),
+      this.list('radar', 'Prazos no Radar', deadlines.length, radar, 'Nenhum prazo no Radar.', 'Radar.html'));
   }
 
-  private list(title: string, total: number, rows: HTMLElement[], empty: string, href: string): HTMLElement {
-    const section = el('section', '', el('h2', '', total > 0 ? `${title}, ${total}` : title));
+  private list(iconName: IconName, title: string, total: number, rows: HTMLElement[], empty: string, href: string): HTMLElement {
+    const section = el('section', '', heading(iconName, total > 0 ? `${title}, ${total}` : title));
     section.append(...(rows.length > 0 ? rows : [el('p', 'empty', empty)]));
     if (total > rows.length) section.append(link(href, 'more', `Ver mais ${total - rows.length}`));
     return section;
@@ -165,19 +169,20 @@ class HomePage extends HTMLElement {
     const stuck = decisions.filter(item => !item.nextStep).length;
 
     this.strip.replaceChildren(
-      stat('Project.html', steps.length > 0 ? `${Math.round((done / steps.length) * 100)}%` : '—', 'etapas feitas', steps.length > 0 ? `${done} de ${steps.length}` : 'Nenhuma etapa'),
-      stat('Radar.html', soon.length, `${soon.length === 1 ? 'prazo' : 'prazos'} em ${SOON_DAYS} dias`, late > 0 ? count(late, 'atrasado', 'atrasados') : 'Nenhum atrasado', late > 0),
-      stat('Radar.html', waiting.length, 'aguardando resposta', waiting.length > 0 ? `Mais antiga: ${plural(daysBetween(waiting[0].since!, today()))}` : 'Nada em aberto'),
-      stat('Radar.html', decisions.length, decisions.length === 1 ? 'decisão parada' : 'decisões paradas', decisions.length === 0 ? 'Nada pendente' : stuck > 0 ? `${stuck} sem próximo passo` : 'Todas com próximo passo'),
-      stat('Editor.html', this.files, this.files === 1 ? 'arquivo' : 'arquivos', 'No Editor'),
-      this.chart(flow));
+      stat('Project.html', 'circle-check', steps.length > 0 ? `${Math.round((done / steps.length) * 100)}%` : '—', 'etapas feitas', steps.length > 0 ? `${done} de ${steps.length}` : 'Nenhuma etapa'),
+      stat('Radar.html', 'calendar-clock', soon.length, `${soon.length === 1 ? 'prazo' : 'prazos'} em ${SOON_DAYS} dias`, late > 0 ? count(late, 'atrasado', 'atrasados') : 'Nenhum atrasado', late > 0),
+      stat('Radar.html', 'hourglass', waiting.length, 'aguardando resposta', waiting.length > 0 ? `Mais antiga: ${plural(daysBetween(waiting[0].since!, today()))}` : 'Nada em aberto'),
+      stat('Radar.html', 'git-fork', decisions.length, decisions.length === 1 ? 'decisão parada' : 'decisões paradas', decisions.length === 0 ? 'Nada pendente' : stuck > 0 ? `${stuck} sem próximo passo` : 'Todas com próximo passo'),
+      stat('Editor.html', 'files', this.files, this.files === 1 ? 'arquivo' : 'arquivos', 'No Editor'),
+      this.chart(flow),
+      createMugenMark());
   }
 
   private chart(flow: Flow): HTMLElement {
     const days = dailyBalances(flow);
     const figure = el('figure', 'chart');
     const { lowest } = flow;
-    const caption = el('figcaption', '', el('span', '', 'Saldo nos próximos 30 dias'));
+    const caption = el('figcaption', '', el('span', 'label', icon('chart-line', 15), 'Saldo nos próximos 30 dias'));
     figure.append(caption);
     if (!financeStore.hasBalance) {
       figure.append(el('p', 'empty', 'Aparece quando você informar o saldo em Finanças.'));
@@ -216,11 +221,14 @@ class HomePage extends HTMLElement {
   }
 }
 
-function stat(href: string, value: number | string, label: string, detail: string, late = false): HTMLElement {
-  return link(href, 'stat', el('div', 'number', String(value)), el('span', '', label), el('small', late ? 'late' : '', detail));
+function heading(iconName: IconName, text: string): HTMLElement {
+  return el('h2', 'label', icon(iconName, 15), text);
 }
 
-/** O WebView pode continuar desenhando com a janela minimizada. */
+function stat(href: string, iconName: IconName, value: number | string, label: string, detail: string, late = false): HTMLElement {
+  return link(href, 'stat', el('div', 'number', String(value)), el('span', 'label', icon(iconName, 15), label), el('small', late ? 'late' : '', detail));
+}
+
 /**
  * Para a cena quando a janela é minimizada ou perde o foco. Só a perda do foco conta: o app pode
  * abrir sem ele, como depois de atualizar, e a cena precisa se mover mesmo assim.

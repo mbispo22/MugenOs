@@ -1,6 +1,5 @@
-// 無限 (mugen, "infinito") no centro da página inicial, escrito a pincel ao abrir.
-// O contorno vem da fonte Yuji Boku, de licença livre (src/img/mugen-LICENSE.txt). Cada traço é
-// uma pincelada larga em uma máscara, na ordem da escrita japonesa, que revela o contorno.
+// 無限 (mugen, "infinito"), a assinatura do app.
+// O contorno vem da fonte Yuji Boku, de licença livre (src/img/mugen-LICENSE.txt).
 
 const NAMESPACE = 'http://www.w3.org/2000/svg';
 const GAP = 1050;
@@ -10,40 +9,6 @@ const OUTLINES = [
   'M1000 884Q990 900 968 912Q946 925 923 935Q905 926 888 925Q870 924 846 919Q809 885 784 846Q759 807 730 779Q684 810 636 840Q587 871 535 898Q534 917 523 928Q512 939 504 952Q465 945 440 924Q415 902 400 865Q398 859 391 859Q384 859 383 852Q390 840 397 838Q404 836 418 837Q420 837 421 837Q423 819 426 800Q428 781 430 763Q439 699 444 635Q449 571 433 509Q434 501 436 495Q439 489 443 484Q436 460 436 434Q435 407 436 380Q436 339 433 299Q430 259 407 224Q374 232 352 252Q331 272 312 295Q294 318 271 336Q297 357 322 390Q346 424 362 464Q378 504 380 547Q381 590 361 630Q306 622 267 600Q228 577 191 552Q188 618 186 678Q185 738 187 800Q189 862 194 936Q187 949 180 962Q173 975 159 982Q148 972 141 958Q134 943 123 927Q117 918 108 912Q100 905 98 895Q97 887 99 882Q101 876 104 871Q107 865 110 858Q113 852 111 842Q114 841 117 844Q120 846 122 846Q119 823 118 795Q117 767 127 747Q129 742 126 741Q124 740 121 740Q114 739 116 733Q123 727 124 719Q124 711 126 704Q127 696 137 690Q139 684 138 680Q137 675 136 670Q134 667 134 664Q133 660 133 655Q129 655 128 662Q128 671 122 669Q121 639 122 608Q123 576 124 545Q127 472 126 401Q124 330 105 268Q102 257 88 238Q74 220 57 198Q40 176 29 157Q45 152 60 154Q76 157 92 161Q105 165 119 168Q133 170 149 169Q167 168 186 162Q206 155 226 153Q232 152 238 152Q243 153 249 153Q256 154 262 154Q269 154 275 153Q282 151 288 148Q293 145 298 142Q306 137 314 134Q321 130 331 130Q363 132 386 154Q410 177 424 203Q430 198 429 194Q428 191 424 187Q422 185 420 182Q418 179 417 175Q423 169 429 170Q435 170 441 172Q448 174 452 174Q478 176 504 174Q530 172 556 169Q570 168 584 166Q597 165 610 164Q617 164 624 164Q632 164 640 164Q668 163 695 160Q722 158 743 141Q777 138 798 146Q818 155 836 167Q847 173 858 180Q870 187 885 191Q888 204 896 213Q903 222 911 230Q905 237 900 236Q896 235 892 233Q889 232 886 231Q883 230 879 230Q848 233 838 254Q827 275 824 312Q821 326 818 360Q815 394 812 432Q808 471 803 499Q775 513 735 517Q695 521 650 522Q606 524 564 531Q584 550 609 564Q634 579 653 600Q687 592 723 573Q759 554 793 538Q795 532 789 531Q783 529 785 524Q793 516 806 516Q818 516 830 517Q840 519 848 520Q857 520 863 516Q875 526 888 534Q901 541 912 552Q922 562 924 581Q914 590 901 592Q888 594 874 594Q866 595 858 595Q851 595 843 597Q822 601 802 610Q781 618 761 625Q744 631 728 633Q712 635 696 628Q697 624 707 623Q712 623 716 622Q719 620 717 613Q712 610 710 611Q708 612 707 614Q705 616 703 618Q701 619 695 614Q696 619 689 621Q688 621 688 621Q692 636 704 642Q717 649 721 663Q729 668 746 682Q762 696 778 710Q794 723 800 728Q826 747 856 759Q887 771 914 785Q941 799 953 825Q961 827 971 838Q981 849 990 862Q998 876 1000 884ZM680 720Q663 697 647 678Q631 660 618 629Q599 621 587 603Q575 585 563 569Q553 556 540 548Q527 540 507 543Q507 566 506 591Q504 616 502 641Q499 688 497 738Q495 787 499 835Q545 815 595 786Q645 758 680 720ZM737 349Q734 337 735 322Q736 307 737 291Q738 272 738 252Q739 232 734 215Q727 215 718 216Q710 216 700 216Q668 216 628 218Q588 221 554 230Q519 240 503 261Q509 272 509 282Q509 293 508 304Q507 313 506 322Q506 332 508 342Q565 337 606 334Q648 330 687 318Q701 325 709 337Q717 349 737 349ZM726 363Q722 370 706 374Q691 379 670 382Q650 384 632 386Q598 389 565 390Q532 392 512 398Q510 409 508 427Q506 445 506 462Q505 480 507 490Q543 483 581 482Q619 482 656 480Q693 477 724 465Q723 458 724 450Q725 443 726 434Q727 419 728 401Q729 383 726 363ZM296 540Q307 504 299 470Q291 437 276 410Q260 382 247 364Q242 376 232 384Q223 392 213 400Q210 399 207 396Q204 393 201 390Q197 385 193 382Q189 378 184 383Q186 397 186 410Q186 424 185 437Q185 454 185 471Q185 488 190 506Q215 516 244 522Q273 529 296 540ZM280 212Q266 216 252 218Q239 219 227 220Q206 221 188 224Q170 228 157 243Q173 246 178 263Q184 280 184 302Q183 323 180 341Q205 327 222 306Q238 284 252 259Q265 234 280 212Z'
 ];
 
-/** Largura do pincel e caminho de cada traço, um grupo por caractere. */
-const STROKES: [width: number, path: string][][] = [
-  [
-    [140, 'M240 110 330 150 310 230 250 320 170 385'],
-    [100, 'M310 262 560 240 775 262'],
-    [116, 'M170 480 500 474 850 474'],
-    [96, 'M230 370 280 440 298 650'],
-    [100, 'M380 290 425 400 422 650'],
-    [100, 'M545 290 580 400 560 650'],
-    [110, 'M685 290 725 400 690 650'],
-    [140, 'M30 650 140 705 400 670 720 660 965 690'],
-    [130, 'M265 740 235 850 190 960'],
-    [110, 'M400 725 415 820 405 935'],
-    [110, 'M540 730 590 840 595 935'],
-    [140, 'M680 730 790 850 850 960']
-  ],
-  [
-    [120, 'M30 155 140 195 330 170 350 190 280 310 180 390'],
-    [120, 'M240 330 320 440 345 570 320 580 180 520'],
-    [140, 'M90 200 150 320 155 600 145 990'],
-    [140, 'M420 190 650 188 790 180 860 225 785 260 765 500'],
-    [100, 'M500 375 735 342'],
-    [100, 'M500 520 810 485'],
-    [140, 'M440 210 470 500 470 700 440 880 500 910 740 745'],
-    [130, 'M930 555 800 580 640 640'],
-    [180, 'M560 530 700 680 850 830 1010 900']
-  ]
-];
-
-/** Segundos da escrita inteira. Cada traço leva um tempo proporcional ao seu tamanho. */
-const WRITING_TIME = 2.1;
-/** Parte de um traço que ainda falta quando o próximo começa. */
-const OVERLAP = 0.25;
-
 function svg(name: string, attributes: Record<string, string | number>, ...children: Node[]): SVGElement {
   const element = document.createElementNS(NAMESPACE, name);
   for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, String(value));
@@ -51,37 +16,8 @@ function svg(name: string, attributes: Record<string, string | number>, ...child
   return element;
 }
 
-const length = (path: string) => {
-  const points = path.slice(1).split(' ').map(Number);
-  let total = 0;
-  for (let i = 2; i < points.length; i += 2) total += Math.hypot(points[i] - points[i - 2], points[i + 1] - points[i - 1]);
-  return total;
-};
-
-export function createMugenTitle(animated: boolean): SVGElement {
-  const place = (i: number) => ({ transform: `translate(${i * GAP})` });
-  const glyphs = svg('g', {}, ...OUTLINES.map((d, i) => svg('path', { d, ...place(i) })));
-  const title = svg('svg', { class: 'mugen', viewBox: '0 60 2080 960', role: 'img', 'aria-label': '無限, infinito em japonês' }, glyphs);
-  if (!animated) return title;
-
-  const lengths = STROKES.flat().map(([, path]) => length(path));
-  const total = lengths.reduce((sum, value) => sum + value, 0);
-  let written = 0;
-  const brush = STROKES.map((strokes, i) => svg('g', place(i), ...strokes.map(([width, d], j) => {
-    const own = lengths[(i > 0 ? STROKES[0].length : 0) + j];
-    const stroke = svg('path', { d, 'stroke-width': width, pathLength: 1 });
-    stroke.style.animationDelay = `${((written / total) * WRITING_TIME).toFixed(3)}s`;
-    stroke.style.animationDuration = `${((own / total) * WRITING_TIME * (1 + OVERLAP)).toFixed(3)}s`;
-    written += own;
-    return stroke;
-  })));
-  title.prepend(svg('mask', { id: 'brush', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 2100, height: 1080 }, ...brush));
-  glyphs.setAttribute('mask', 'url(#brush)');
-  // Escrito, fica só o contorno: nada mais se move
-  const last = brush[brush.length - 1].lastElementChild!;
-  last.addEventListener('animationend', () => {
-    title.querySelector('mask')!.remove();
-    glyphs.removeAttribute('mask');
-  });
-  return title;
+/** 無限 pequeno, no canto da página inicial. */
+export function createMugenMark(): SVGElement {
+  const glyphs = OUTLINES.map((d, i) => svg('path', { d, transform: `translate(${i * GAP})` }));
+  return svg('svg', { class: 'mugen', viewBox: '0 60 2080 960', role: 'img', 'aria-label': '無限, infinito em japonês' }, ...glyphs);
 }

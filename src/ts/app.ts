@@ -12,6 +12,7 @@ import {
     editProjectModalSheet
 } from './css.ts';
 import { onSubmit, trySave } from './dom.ts';
+import { iconHtml, icon, type IconName } from './icons.ts';
 import { projectsStore, type Project, type Step } from './store.ts';
 
 import './notifications.ts';
@@ -28,7 +29,14 @@ declare global {
   }
 }
 
-const CHEVRON = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+/** Módulos do app, na ordem em que aparecem nos menus. */
+const MODULES: { page: string; label: string; icon: IconName }[] = [
+  { page: 'Editor.html', label: 'Editor', icon: 'code-xml' },
+  { page: 'Project.html', label: 'Projetos', icon: 'folder-kanban' },
+  { page: 'Terminal.html', label: 'Terminal', icon: 'square-terminal' },
+  { page: 'Finance.html', label: 'Finanças', icon: 'wallet' },
+  { page: 'Radar.html', label: 'Radar', icon: 'radar' }
+];
 
 // Página aberta agora, para destacar o item certo na navegação
 function currentPage(): string {
@@ -52,19 +60,13 @@ class AppHeader extends HTMLElement {
             MugenOs
           </a>
           <nav class="nav-links" aria-label="Principal">
-            <a href="Editor.html"${current('Editor.html')}>Editor</a>
-            <a href="Project.html"${current('Project.html')}>Projetos</a>
-            <a href="Terminal.html"${current('Terminal.html')}>Terminal</a>
-            <a href="Finance.html"${current('Finance.html')}>Finanças</a>
-            <a href="Radar.html"${current('Radar.html')}>Radar</a>
+            ${MODULES.map(({ page, label, icon }) => `<a href="${page}"${current(page)}>${iconHtml(icon)}${label}</a>`).join('')}
           </nav>
           <div class="nav-actions">
-            <a href="Project.html#novo" class="btn btn-primary">Novo projeto</a>
-            <a href="Settings.html" class="btn icon-btn" aria-label="Configurações" title="Configurações"${current('Settings.html')}>
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10.3 3h3.4l.5 2.6 1.6.9 2.5-.9 1.7 3-2 1.7v1.9l2 1.7-1.7 3-2.5-.9-1.6.9-.5 2.6h-3.4l-.5-2.6-1.6-.9-2.5.9-1.7-3 2-1.7v-1.9l-2-1.7 1.7-3 2.5.9 1.6-.9.5-2.6Z"/></svg>
+            <a href="Project.html#novo" class="btn btn-primary">${iconHtml('plus')}Novo projeto</a>
+            <a href="Settings.html" class="btn icon-btn" aria-label="Configurações" title="Configurações"${current('Settings.html')}>${iconHtml('settings')}
             </a>
-            <button type="button" class="btn menu-btn" aria-label="Menu" aria-expanded="false">
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.5"><path d="M2 6h14M2 12h14"/></svg>
+            <button type="button" class="btn menu-btn" aria-label="Menu" aria-expanded="false">${iconHtml('menu', 18)}
             </button>
           </div>
         </div>
@@ -86,23 +88,21 @@ class AppSidebar extends HTMLElement {
 
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, appSidebarSheet];
+    const item = (page: string, label: string, icon: IconName) =>
+      `<a class="item" href="${page}"${current(page)}>${iconHtml(icon)}${label}</a>`;
     this.root.innerHTML = `
       <nav aria-label="Módulos">
         <div>
           <div class="group-title">Início</div>
-          <a class="item" href="index.html"${current('index.html')}>Página inicial</a>
+          ${item('index.html', 'Página inicial', 'house')}
         </div>
         <div>
           <div class="group-title">Módulos</div>
-          <a class="item" href="Editor.html"${current('Editor.html')}>Editor${CHEVRON}</a>
-          <a class="item" href="Project.html"${current('Project.html')}>Projetos${CHEVRON}</a>
-          <a class="item" href="Terminal.html"${current('Terminal.html')}>Terminal${CHEVRON}</a>
-          <a class="item" href="Finance.html"${current('Finance.html')}>Finanças${CHEVRON}</a>
-          <a class="item" href="Radar.html"${current('Radar.html')}>Radar${CHEVRON}</a>
+          ${MODULES.map(({ page, label, icon }) => item(page, label, icon)).join('')}
         </div>
         <div>
           <div class="group-title">Sistema</div>
-          <a class="item" href="Settings.html"${current('Settings.html')}>Configurações${CHEVRON}</a>
+          ${item('Settings.html', 'Configurações', 'settings')}
         </div>
       </nav>`;
   }
@@ -211,10 +211,10 @@ class ProjectCard extends HTMLElement {
     actions.className = 'project-actions';
     const editBtn = document.createElement('button');
     editBtn.className = 'btn btn-edit';
-    editBtn.textContent = 'Editar';
+    editBtn.append(icon('pencil', 15), 'Editar');
     const deleteBtn = document.createElement('button');
     deleteBtn.className = 'btn btn-danger btn-delete';
-    deleteBtn.textContent = 'Apagar';
+    deleteBtn.append(icon('trash-2', 15), 'Apagar');
     actions.append(editBtn, deleteBtn);
     card.appendChild(actions);
 
@@ -230,7 +230,7 @@ class ProjectCard extends HTMLElement {
     cancelBtn.textContent = 'Cancelar';
     const confirmBtn = document.createElement('button');
     confirmBtn.className = 'btn btn-danger';
-    confirmBtn.textContent = 'Sim, apagar';
+    confirmBtn.append(icon('trash-2', 15), 'Sim, apagar');
     confirmation.append(question, cancelBtn, confirmBtn);
     card.appendChild(confirmation);
 
@@ -338,7 +338,7 @@ class AddProjectForm extends HTMLElement {
   render(){
     this.root.innerHTML=`
       <section class="panel">
-      <h2>Adicionar Novo Projeto</h2>
+      <h2>${iconHtml('file-plus', 18)}Adicionar Novo Projeto</h2>
       <form id="form">
         <div class="form-row">
           <div class="form-group"><label for="name">Nome do Projeto</label><input id="name" required></div>
@@ -350,7 +350,7 @@ class AddProjectForm extends HTMLElement {
           <div class="form-group"><label for="end">Data de Conclusão</label><input type="date" id="end" required></div>
         </div>
         <div class="form-group"><label for="steps">Etapas do Projeto (uma por linha)</label><textarea id="steps" placeholder="Etapa 1\nEtapa 2\nEtapa 3"></textarea></div>
-        <div class="form-actions"><button type="submit" class="btn btn-primary">Adicionar Projeto</button></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">${iconHtml('plus')}Adicionar Projeto</button></div>
       </form>
       </section>`;
 
@@ -419,9 +419,9 @@ class ProjectStats extends HTMLElement {
     const pending=total-completed;
     this.root.innerHTML=`
       <div class="stats">
-        <div class="stat-card"><div class="stat-number">${total}</div><div class="stat-label">Total de Projetos</div></div>
-        <div class="stat-card"><div class="stat-number">${completed}</div><div class="stat-label">Concluídos</div></div>
-        <div class="stat-card"><div class="stat-number">${pending}</div><div class="stat-label">Em Andamento</div></div>
+        <div class="stat-card"><div class="stat-number">${total}</div><div class="stat-label">${iconHtml('folder-kanban', 15)}Total de Projetos</div></div>
+        <div class="stat-card"><div class="stat-number">${completed}</div><div class="stat-label">${iconHtml('circle-check', 15)}Concluídos</div></div>
+        <div class="stat-card"><div class="stat-number">${pending}</div><div class="stat-label">${iconHtml('hourglass', 15)}Em Andamento</div></div>
       </div>`;
   }
 }
@@ -445,7 +445,7 @@ class EditProjectModal extends HTMLElement {
     this.root.innerHTML=`
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
         <div class="modal-content">
-          <span class="close-btn">&times;</span>
+          <button type="button" class="close-btn" aria-label="Fechar">${iconHtml('x', 18)}</button>
           <h2 id="editTitle">Editar Projeto</h2>
           <form id="form">
             <input type="hidden" id="pid">

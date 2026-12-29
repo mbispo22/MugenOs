@@ -59,8 +59,8 @@ interface Spark {
   color: Color;
 }
 
-type Color = 'white' | 'purple';
-const RGB: Record<Color, string> = { white: '255, 255, 255', purple: '163, 112, 255' };
+type Color = 'white' | 'gray';
+const RGB: Record<Color, string> = { white: '255, 255, 255', gray: '133, 133, 133' };
 
 /** Raio da galáxia, em partes do maior lado da janela: passa dos cantos em tela cheia. */
 const GALAXY_RADIUS = 0.62;
@@ -111,14 +111,14 @@ function inArm(spread: number): { x: number; y: number; radius: number } {
   return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, radius };
 }
 
-function createStar(spread: number, purple: number): Star {
+function createStar(spread: number, gray: number): Star {
   const { x, y, radius } = inArm(spread);
   return {
     x,
     y,
     height: (Math.random() - 0.5) * 0.16 * (1.2 - radius),
     size: 0.9 + Math.random() ** 2 * 1.5,
-    color: Math.random() < purple ? 'purple' : 'white',
+    color: Math.random() < gray ? 'gray' : 'white',
     light: (0.5 + Math.random() * 0.5) * (1 - radius * 0.25),
     phase: Math.random() * Math.PI * 2,
     screenX: 0,
@@ -191,12 +191,12 @@ function createFlare(color: Color): HTMLCanvasElement {
   return flare;
 }
 
-/** Desenha a galáxia na tela toda, em volta do centro de `stage`. */
-export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, effects: boolean): Scene {
+/** Desenha a galáxia na tela toda, em volta do centro de `stage`. Ela também aparece em volta de `shortcuts`. */
+export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, shortcuts: HTMLElement, effects: boolean): Scene {
   const context = canvases.stars.getContext('2d')!;
   const veil = canvases.veil.getContext('2d')!;
-  const glows = { white: createGlow('white'), purple: createGlow('purple') };
-  const flares = { white: createFlare('white'), purple: createFlare('purple') };
+  const glows = { white: createGlow('white'), gray: createGlow('gray') };
+  const flares = { white: createFlare('white'), gray: createFlare('gray') };
   const stars = Array.from({ length: STARS }, () => createStar(2.2, 0.35));
   const brightStars = Array.from({ length: BRIGHT_STARS }, () => createStar(4, 0.5));
   const neurons = createNeurons();
@@ -261,7 +261,7 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
       }
       return lit;
     };
-    if (mouse.power > 0.01) stamp('purple', mouse.x, mouse.y, REACH, 0.3 * mouse.power);
+    if (mouse.power > 0.01) stamp('gray', mouse.x, mouse.y, REACH, 0.3 * mouse.power);
     for (const star of stars) {
       const lit = place(star);
       if (!onScreen(star)) continue;
@@ -324,7 +324,7 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
         age: 0,
         life: 0.9 + Math.random() * 1.5,
         size: 1.2 + Math.random() * 1.7,
-        color: Math.random() < 0.5 ? 'purple' : 'white'
+        color: Math.random() < 0.5 ? 'gray' : 'white'
       });
     }
   }
@@ -348,7 +348,7 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
     if (near.length > 0) fire(near[Math.floor(Math.random() * near.length)], 2, 1);
   }
 
-  /** Quase preto atrás dos textos, que ficam em volta de 無限, e só um pouco escuro atrás dele. Só muda com a janela. */
+  /** Quase preto atrás dos textos, que ficam em volta do relógio, e só um pouco escuro atrás dele. Só muda com a janela. */
   function drawVeil() {
     const { left, right, top, bottom, width: across, height: tall } = stage.getBoundingClientRect();
     const black = (alpha: number) => `rgba(0, 0, 0, ${alpha})`;
@@ -365,6 +365,19 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
       const soft = across * 0.13;
       fade(left + soft, 0, left, 0, [0, 0, left + soft, height]);
       fade(right - soft, 0, right, 0, [right - soft, 0, width - right + soft, height]);
+      // Os atalhos têm fundo próprio, então a galáxia pode aparecer entre eles
+      const area = shortcuts.getBoundingClientRect();
+      veil.save();
+      veil.globalCompositeOperation = 'destination-out';
+      veil.translate(area.left + area.width / 2, area.top + area.height / 2);
+      veil.scale(area.width, area.height);
+      const opening = veil.createRadialGradient(0, 0, 0, 0, 0, 1);
+      opening.addColorStop(0, black(0.85));
+      opening.addColorStop(0.6, black(0.64));
+      opening.addColorStop(1, black(0));
+      veil.fillStyle = opening;
+      veil.fillRect(-1, -1, 2, 2);
+      veil.restore();
     }
     const soft = tall * 0.08;
     fade(0, top + soft, 0, top, [0, 0, width, top + soft]);
@@ -385,7 +398,7 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
 
   function drawLinks() {
     context.lineWidth = 1;
-    context.strokeStyle = `rgb(${RGB.purple})`;
+    context.strokeStyle = `rgb(${RGB.gray})`;
     for (const neuron of neurons) {
       for (const other of neuron.links) {
         // Cada ligação está nas duas pontas, e basta desenhar uma vez
@@ -399,7 +412,7 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
     }
   }
 
-  /** Traço em zigue-zague da origem até a ponta, com um halo roxo e o miolo branco. */
+  /** Traço em zigue-zague da origem até a ponta, com um halo cinza e o miolo branco. */
   function drawPulse({ from, to, progress, zigzag, strength }: Pulse) {
     if (!onScreen(from) && !onScreen(to)) return;
     const [dx, dy] = [to.screenX - from.screenX, to.screenY - from.screenY];
@@ -414,11 +427,11 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
     const [x, y] = [from.screenX + dx * reach, from.screenY + dy * reach];
     path.lineTo(x, y);
     context.lineJoin = 'round';
-    context.strokeStyle = `rgb(${RGB.purple})`;
+    context.strokeStyle = `rgb(${RGB.gray})`;
     context.globalAlpha = alpha * 0.35;
     context.lineWidth = 5 * strength;
     context.stroke(path);
-    context.strokeStyle = '#efe6ff';
+    context.strokeStyle = '#e9e9e9';
     context.globalAlpha = alpha * 0.9;
     context.lineWidth = 1.1 * strength;
     context.stroke(path);
@@ -542,6 +555,7 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
   const observer = new ResizeObserver(resize);
   observer.observe(canvases.stars);
   observer.observe(stage);
+  observer.observe(shortcuts);
   // Na janela estreita a página rola, e o centro da galáxia vai junto
   window.addEventListener('scroll', () => {
     drawStars();

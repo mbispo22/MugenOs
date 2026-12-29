@@ -1,6 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { makeBackup } from './backup.ts';
 import { controlsSheet, settingsSheet } from './css.ts';
+import { icon } from './icons.ts';
 import { button, el, onSubmit } from './dom.ts';
 
 /** Espelha `Backup` em src-tauri/src/backup.rs */
@@ -41,12 +42,12 @@ class BackupSettings extends HTMLElement {
     this.status.hidden = true;
 
     const actions = el('div', 'actions',
-      button('Fazer backup agora', () => this.create(), 'btn btn-primary'),
-      button('Abrir a pasta', () => this.run(() => invoke('backup_reveal')), 'btn'),
-      button('Restaurar outro zip', () => this.pick(), 'btn'));
+      button('Fazer backup agora', () => this.create(), 'btn btn-primary', 'archive'),
+      button('Abrir a pasta', () => this.run(() => invoke('backup_reveal')), 'btn', 'folder-open'),
+      button('Restaurar outro zip', () => this.pick(), 'btn', 'history'));
     const panel = el('section', 'panel',
       el('div', '',
-        el('h2', '', 'Backup'),
+        el('h2', '', icon('archive', 18), 'Backup'),
         el('p', 'description', 'Um zip com Projetos, Editor, Finanças e Radar, salvo em Documentos, na pasta MugenOs Backups, e no GitHub, se estiver conectado. Com o app aberto às 23h, ele é feito sozinho. O zip não tem senha: quem abrir vê os seus dados.')),
       actions,
       this.status);
@@ -114,8 +115,8 @@ class BackupSettings extends HTMLElement {
     return el('li', '',
       el('div', '', el('div', 'name', backup.name), el('div', 'details', details(backup))),
       el('div', 'actions',
-        button('Mostrar na pasta', () => this.run(() => invoke('backup_reveal', { path: backup.path }))),
-        button('Restaurar', () => this.ask(backup))));
+        button('Mostrar na pasta', () => this.run(() => invoke('backup_reveal', { path: backup.path })), 'btn btn-small', 'folder-open'),
+        button('Restaurar', () => this.ask(backup), 'btn btn-small', 'history')));
   }
 
   private async renderCloud() {
@@ -150,9 +151,9 @@ class BackupSettings extends HTMLElement {
       el('p', '', 'Com um repositório privado conectado, todo backup vai também para lá. O app recusa um repositório público.'),
       el('ol', '',
         el('li', '', el('span', '', 'Crie o repositório privado e marque a opção de adicionar um README.'),
-          button('Criar repositório', () => this.openPage('repo'))),
+          button('Criar repositório', () => this.openPage('repo'), 'btn btn-small', 'external-link')),
         el('li', '', el('span', '', 'Crie o token: em Repository access, escolha Only select repositories e marque só esse repositório.'),
-          button('Criar token', () => this.openPage('token'))),
+          button('Criar token', () => this.openPage('token'), 'btn btn-small', 'external-link')),
         el('li', '', 'Preencha os dois campos e conecte.')),
       el('div', 'form-row', field('Repositório', repo), field('Token', token)),
       el('p', 'details', 'O token fica no Gerenciador de Credenciais do Windows e não entra no backup.'),
@@ -186,18 +187,18 @@ class BackupSettings extends HTMLElement {
             this.say('Backup baixado. Confirme a restauração.');
             await this.refresh();
             this.ask(local);
-          })))))
+          }), 'btn btn-small', 'history'))))
         : el('p', 'empty', 'Nenhum backup enviado ainda.'));
     });
     void refresh();
     return el('section', 'panel',
       el('p', '', 'Conectado a ', el('strong', '', repo), '. Todo backup também vai para lá, e o app confere antes se o repositório é privado.'),
       el('div', 'actions',
-        button('Ver no GitHub', () => this.openPage('backups'), 'btn'),
+        button('Ver no GitHub', () => this.openPage('backups'), 'btn', 'external-link'),
         button('Desconectar', () => this.run(async () => {
           await invoke('cloud_disconnect');
           await this.renderCloud();
-        }), 'btn')),
+        }), 'btn', 'unlink')),
       list);
   }
 

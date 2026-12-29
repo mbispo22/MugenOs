@@ -4,6 +4,7 @@ import { CodeEditor } from './code-editor.ts';
 import { controlsSheet, fileViewerSheet, markdownSheet, repositorySidebarSheet } from './css.ts';
 import { button, deleteButton, el, once, trySave } from './dom.ts';
 import { filesStore, type FileNode } from './files.ts';
+import { iconHtml } from './icons.ts';
 import { renderFile } from './markdown.ts';
 
 declare global {
@@ -15,22 +16,17 @@ declare global {
   }
 }
 
-const icon = (path: string) => `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">${path}</svg>`;
-const FILE_ICON = icon('<path d="M9 1.8H4v12.4h8V4.8L9 1.8Zm0 0v3h3"/>');
-const FOLDER_ICON = icon('<path d="M1.8 3.3h4.4l1.4 1.6h6.6v8H1.8v-9.6Z"/>');
-const TRASH_ICON = icon('<path d="M2.5 4.2h11M6 4V2.3h4V4M4 4.4l.6 9.3h6.8l.6-9.3M6.8 6.8v4.4M9.2 6.8v4.4"/>');
-const PLUS_ICON = icon('<path d="M8 3v10M3 8h10"/>');
-const NEW_FOLDER_ICON = icon('<path d="M1.8 3.3h4.4l1.4 1.6h6.6v8H1.8v-9.6ZM8 7v4M6 9h4"/>');
-const PENCIL_ICON = icon('<path d="m2.5 13.5.7-3L10.5 3.2l2.3 2.3-7.3 7.3-3 .7Z"/>');
-const IMPORT_ICON = icon('<path d="M8 10.2v-8M4.8 5 8 1.8 11.2 5M2.5 9.5v4h11v-4"/>');
-const CHEVRON = icon('<path d="M6 4l4 4-4 4"/>');
-const COPY_ICON = icon('<path d="M5.5 5.5h8v8h-8zM10.5 5V2.5h-8v8H5"/>');
-const SAVE_ICON = icon('<path d="M8 2v8M4.8 7 8 10.2 11.2 7M2.5 13.5h11"/>');
-const SPLIT_ICONS = [
-  icon('<path d="M2 2.500h12v11H2z"/>'),
-  icon('<path d="M2 2.500h12v11H2zM8 2.500v11"/>'),
-  icon('<path d="M2 2.500h12v11H2zM8 2.500v6.500M2 9h12"/>')
-];
+const FILE_ICON = iconHtml('file');
+const FOLDER_ICON = iconHtml('folder');
+const TRASH_ICON = iconHtml('trash-2');
+const PLUS_ICON = iconHtml('plus');
+const NEW_FOLDER_ICON = iconHtml('folder-plus');
+const PENCIL_ICON = iconHtml('pencil');
+const IMPORT_ICON = iconHtml('upload');
+const CHEVRON = iconHtml('chevron-right');
+const COPY_ICON = iconHtml('copy');
+const SAVE_ICON = iconHtml('download');
+const SPLIT_ICONS = [iconHtml('square'), iconHtml('columns-2'), iconHtml('panels-top-left')];
 const SPLIT_LABELS = ['Tela única', 'Dividir em 2: texto e resultado', 'Dividir em 3: texto, resultado e terminal'];
 
 const SAVE_DELAY = 400;
@@ -431,7 +427,7 @@ class RepositorySidebar extends HTMLElement {
   private renderConfirmation(item: FileNode): HTMLElement {
     const count = item.type === 'folder' ? filesStore.countFiles(item.id) : 0;
     const inside = count === 1 ? ' e o arquivo dentro dela' : count > 1 ? ` e os ${count} arquivos dentro dela` : '';
-    const confirm = button('Sim, apagar', () => trySave(() => filesStore.delete(item.id)), 'btn btn-small btn-danger');
+    const confirm = button('Sim, apagar', () => trySave(() => filesStore.delete(item.id)), 'btn btn-small btn-danger', 'trash-2');
     confirm.dataset.key = `confirm-${item.id}`;
     const cancel = button('Cancelar', () => {
       this.deletingId = null;
@@ -472,8 +468,8 @@ class FileViewer extends HTMLElement {
           <input id="fileName" class="name-input" aria-label="Nome do arquivo" spellcheck="false">
           <span class="status" id="status" role="status"></span>
           <div class="header-actions">
-            <button type="button" class="btn btn-small" id="editBtn">Editar</button>
-            <button type="button" class="btn btn-small btn-primary" id="saveBtn" title="O texto é salvo sozinho">Concluir</button>
+            <button type="button" class="btn btn-small" id="editBtn">${PENCIL_ICON}Editar</button>
+            <button type="button" class="btn btn-small btn-primary" id="saveBtn" title="O texto é salvo sozinho">${iconHtml('check')}Concluir</button>
             <button type="button" class="btn btn-small" id="copyBtn" title="Copiar o texto do arquivo">${COPY_ICON}<span>Copiar</span></button>
             <button type="button" class="btn btn-small" id="exportMd" title="Salvar em .md na pasta Downloads">${SAVE_ICON}.md</button>
             <button type="button" class="btn btn-small" id="exportPdf" title="Salvar em .pdf na pasta Downloads">${SAVE_ICON}.pdf</button>
@@ -489,7 +485,7 @@ class FileViewer extends HTMLElement {
             <div class="divider vertical" id="divideColumns" role="separator" aria-orientation="vertical" aria-label="Largura do texto" tabindex="0"></div>
             <div class="preview" id="preview" tabindex="0" role="region" aria-label="Resultado"><article class="markdown" id="content"></article></div>
           </div>
-          <div class="empty-state" id="empty"><p>Selecione um arquivo ou crie um novo.</p><button type="button" class="btn" id="emptyNew">Novo arquivo</button></div>
+          <div class="empty-state" id="empty"><p>Selecione um arquivo ou crie um novo.</p><button type="button" class="btn" id="emptyNew">${PLUS_ICON}Novo arquivo</button></div>
           <div class="divider horizontal" id="divideRows" role="separator" aria-orientation="horizontal" aria-label="Altura do terminal" tabindex="0"></div>
           <div class="terminal" id="terminal"></div>
         </div>

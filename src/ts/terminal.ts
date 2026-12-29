@@ -2,6 +2,7 @@ import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import { controlsSheet, terminalPanelSheet, xtermSheet } from './css.ts';
+import { iconHtml } from './icons.ts';
 
 interface TerminalInfo {
   id: number;
@@ -25,21 +26,19 @@ interface Tab {
 /** Milissegundos sem mudar para um tamanho valer. */
 const SETTLE_TIME = 100;
 const ACTIVE_KEY = 'mugenActiveTerminal';
-const CLOSE_ICON = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
-const PLUS_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg>';
 
 const THEME = {
   background: '#000000',
   foreground: '#ededed',
-  cursor: '#a370ff',
+  cursor: '#ededed',
   cursorAccent: '#000000',
-  selectionBackground: 'rgba(163, 112, 255, 0.3)',
+  selectionBackground: 'rgba(255, 255, 255, 0.25)',
   black: '#1a1a1a',
   red: '#ff7b7b',
   green: '#4ade80',
   yellow: '#fbbf24',
   blue: '#60a5fa',
-  magenta: '#a370ff',
+  magenta: '#f472b6',
   cyan: '#22d3ee',
   white: '#c4c4c4',
   brightBlack: '#8f8f8f',
@@ -47,7 +46,7 @@ const THEME = {
   brightGreen: '#86efac',
   brightYellow: '#fcd34d',
   brightBlue: '#93c5fd',
-  brightMagenta: '#c4a1ff',
+  brightMagenta: '#f9a8d4',
   brightCyan: '#67e8f9',
   brightWhite: '#ffffff'
 };
@@ -68,7 +67,7 @@ class TerminalPanel extends HTMLElement {
     this.root.innerHTML = `
       <div class="bar">
         <div class="tabs"></div>
-        <button type="button" class="new" aria-label="Novo terminal" title="Novo terminal">${PLUS_ICON}</button>
+        <button type="button" class="new" aria-label="Novo terminal" title="Novo terminal">${iconHtml('plus')}</button>
       </div>
       <div class="screens"></div>
       <div class="message" hidden>
@@ -184,7 +183,7 @@ class TerminalPanel extends HTMLElement {
 
     const button = document.createElement('div');
     button.className = 'tab';
-    button.innerHTML = `<button type="button" class="select"></button><button type="button" class="close">${CLOSE_ICON}</button>`;
+    button.innerHTML = `<button type="button" class="select"></button><button type="button" class="close">${iconHtml('x', 14)}</button>`;
     this.element('.tabs').append(button);
 
     const tab: Tab = { terminal, fit, screen, button };
