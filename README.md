@@ -24,6 +24,7 @@ O MugenOs é um aplicativo para Windows que reúne seus projetos, seus arquivos 
 
 Os arquivos abrem travados e já formatados. **Editar** libera o texto, que é salvo sozinho enquanto você digita, e **Concluir** trava de novo.
 
+- **Pastas:** clique para expandir ou recolher. O **+** ao lado da pasta cria um `.md` dentro dela, e os botões que aparecem com o mouse criam uma subpasta ou mudam o nome. Arraste arquivos e pastas para mudar de lugar.
 - **Divisão da tela:** os três botões à direita mostram uma tela só, o texto com o resultado ao lado, ou os dois com o PowerShell embaixo. As divisórias podem ser arrastadas.
 - **Copiar:** um clique leva o texto do arquivo aberto para a área de transferência.
 - **Exportar:** `.md` e `.pdf` salvam direto na pasta Downloads, sem escrever por cima do que já existe.

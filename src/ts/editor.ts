@@ -20,6 +20,9 @@ const FILE_ICON = icon('<path d="M9 1.8H4v12.4h8V4.8L9 1.8Zm0 0v3h3"/>');
 const FOLDER_ICON = icon('<path d="M1.8 3.3h4.4l1.4 1.6h6.6v8H1.8v-9.6Z"/>');
 const TRASH_ICON = icon('<path d="M2.5 4.2h11M6 4V2.3h4V4M4 4.4l.6 9.3h6.8l.6-9.3M6.8 6.8v4.4M9.2 6.8v4.4"/>');
 const PLUS_ICON = icon('<path d="M8 3v10M3 8h10"/>');
+const NEW_FOLDER_ICON = icon('<path d="M1.8 3.3h4.4l1.4 1.6h6.6v8H1.8v-9.6ZM8 7v4M6 9h4"/>');
+const PENCIL_ICON = icon('<path d="m2.5 13.5.7-3L10.5 3.2l2.3 2.3-7.3 7.3-3 .7Z"/>');
+const CHEVRON = icon('<path d="M6 4l4 4-4 4"/>');
 const COPY_ICON = icon('<path d="M5.5 5.5h8v8h-8zM10.5 5V2.5h-8v8H5"/>');
 const SAVE_ICON = icon('<path d="M8 2v8M4.8 7 8 10.2 11.2 7M2.5 13.5h11"/>');
 const SPLIT_ICONS = [
@@ -35,31 +38,57 @@ const SPLIT_KEY = 'mugenEditorSplit';
 const requestOpen = (id: string, editing = false) =>
   window.dispatchEvent(new CustomEvent('open-file', { detail: { id, editing } }));
 
-const createFile = once(() => trySave(async () => {
-  const file = await filesStore.add(filesStore.freeName(), '');
-  requestOpen(file.id, true);
-}));
+const CLOSED_KEY = 'mugenEditorClosedFolders';
+
+const createFileIn = (parentId?: string) => trySave(async () => {
+  requestOpen(await filesStore.add('file', filesStore.freeName(parentId), parentId), true);
+});
+const createFile = once(() => createFileIn());
+
+function iconButton(svg: string, label: string, key: string, onClick: () => unknown, className = ''): HTMLButtonElement {
+  const element = el('button', `icon-btn ${className}`);
+  element.type = 'button';
+  element.innerHTML = svg;
+  element.title = label;
+  element.dataset.key = key;
+  element.setAttribute('aria-label', label);
+  element.addEventListener('click', once(onClick));
+  return element;
+}
+
+/** Nome de pasta sendo digitado: de uma pasta nova (sem id) ou de uma que já existe. */
+interface Naming {
+  id?: string;
+  parentId?: string;
+  input: HTMLInputElement;
+}
 
 class RepositorySidebar extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
   private list = el('ul', 'file-tree');
   private openId: string | null = null;
   private deletingId: string | null = null;
+  private naming: Naming | null = null;
+  private draggingId: string | null = null;
+  private rendering = false;
+  private closed = new Set<string>(JSON.parse(sessionStorage.getItem(CLOSED_KEY) ?? '[]') as string[]);
 
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, repositorySidebarSheet];
-    const add = el('button', 'btn new-file-btn');
-    add.id = 'newFileBtn';
-    add.type = 'button';
-    add.title = 'Novo arquivo';
-    add.setAttribute('aria-label', 'Novo arquivo');
-    add.innerHTML = PLUS_ICON;
-    add.addEventListener('click', createFile);
-    this.root.replaceChildren(el('div', 'sidebar-header', el('span', '', 'Arquivos'), add), this.list);
+    const addFile = iconButton(PLUS_ICON, 'Novo arquivo', 'new-file', createFile);
+    addFile.id = 'newFileBtn';
+    const addFolder = iconButton(NEW_FOLDER_ICON, 'Nova pasta', 'new-folder', () => this.startNaming());
+    addFolder.id = 'newFolderBtn';
+    this.root.replaceChildren(
+      el('div', 'sidebar-header', el('span', '', 'Arquivos'), el('span', 'header-buttons', addFile, addFolder)), this.list);
+    this.acceptDrop(this.list);
     this.render();
     filesStore.addEventListener('change', () => this.render());
     window.addEventListener('file-opened', event => {
       this.openId = event.detail.id;
+      // O arquivo aberto precisa aparecer na lista
+      if (this.openId) for (const folder of filesStore.foldersAround(this.openId)) this.closed.delete(folder);
+      this.saveClosed();
       this.render();
     });
   }
@@ -67,44 +96,160 @@ class RepositorySidebar extends HTMLElement {
   private render() {
     // O salvamento automático redesenha a lista; o foco volta para onde estava
     const focused = (this.root.activeElement as HTMLElement | null)?.dataset.key;
-    const items = this.renderItems(filesStore.getTree());
+    this.rendering = true;
+    const items = this.renderFolder(undefined, filesStore.getTree());
     this.list.replaceChildren(...(items.length ? items : [el('li', 'empty', 'Nenhum arquivo ainda.')]));
     if (focused) this.focusKey(focused);
+    this.rendering = false;
   }
 
   private focusKey(key: string) {
     this.root.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus();
   }
 
-  private renderItems(items: FileNode[]): HTMLElement[] {
-    return items.map(item => {
+  private renderFolder(id: string | undefined, items: FileNode[]): HTMLElement[] {
+    const rows = items.map(item => {
       const row = el('li', '', this.deletingId === item.id ? this.renderConfirmation(item) : this.renderItem(item));
-      if (item.type === 'folder') row.append(el('ul', 'nested', ...this.renderItems(item.children ?? [])));
+      if (item.type === 'folder' && !this.closed.has(item.id)) row.append(el('ul', 'nested', ...this.renderFolder(item.id, item.children ?? [])));
+      if (item.type === 'folder') this.acceptDrop(row, item.id);
       return row;
     });
+    const naming = this.naming;
+    return naming && !naming.id && naming.parentId === id ? [el('li', '', this.renderNaming(naming)), ...rows] : rows;
+  }
+
+  private renderNaming(naming: Naming): HTMLElement {
+    const row = el('div', 'file-item naming', naming.input);
+    row.insertAdjacentHTML('afterbegin', FOLDER_ICON);
+    return row;
   }
 
   private renderItem(item: FileNode): HTMLElement {
     const isFile = item.type === 'file';
-    const label = isFile ? el('button', 'file-item file') : el('div', 'file-item');
-    label.innerHTML = isFile ? FILE_ICON : FOLDER_ICON;
-    label.append(el('span', 'name', item.name));
+    if (this.naming?.id === item.id) return this.renderNaming(this.naming);
+
+    const label = el('button', `file-item ${item.type}`);
+    label.type = 'button';
     label.title = item.name;
-    if (label instanceof HTMLButtonElement) {
-      label.type = 'button';
-      label.dataset.id = item.id;
-      label.dataset.key = `open-${item.id}`;
-      label.addEventListener('click', () => requestOpen(item.id));
-      label.addEventListener('keydown', event => { if (event.key === 'Delete') this.askToDelete(item.id); });
+    label.dataset.id = item.id;
+    label.dataset.key = `open-${item.id}`;
+    label.innerHTML = isFile ? FILE_ICON : CHEVRON + FOLDER_ICON;
+    label.append(el('span', 'name', item.name));
+    if (!isFile) label.setAttribute('aria-expanded', String(!this.closed.has(item.id)));
+    label.addEventListener('click', () => isFile ? requestOpen(item.id) : this.toggle(item.id));
+    label.addEventListener('keydown', event => {
+      if (event.key === 'Delete') this.askToDelete(item.id);
+      if (event.key === 'F2' && !isFile) this.startNaming(filesStore.parentOf(item.id), item);
+    });
+
+    const row = el('div', `row ${this.openId === item.id ? 'active' : ''}`, label);
+    if (!isFile) {
+      row.append(
+        iconButton(PENCIL_ICON, `Renomear ${item.name}`, `rename-${item.id}`, () => this.startNaming(filesStore.parentOf(item.id), item), 'extra'),
+        iconButton(NEW_FOLDER_ICON, `Nova pasta em ${item.name}`, `folder-${item.id}`, () => this.startNaming(item.id), 'extra'),
+        iconButton(PLUS_ICON, `Novo arquivo em ${item.name}`, `file-${item.id}`, () => createFileIn(item.id)));
     }
-    const remove = el('button', 'delete');
-    remove.type = 'button';
-    remove.innerHTML = TRASH_ICON;
-    remove.title = 'Apagar';
-    remove.dataset.key = `delete-${item.id}`;
-    remove.setAttribute('aria-label', `Apagar ${item.name}`);
-    remove.addEventListener('click', () => this.askToDelete(item.id));
-    return el('div', `row ${this.openId === item.id ? 'active' : ''}`, label, remove);
+    row.append(iconButton(TRASH_ICON, `Apagar ${item.name}`, `delete-${item.id}`, () => this.askToDelete(item.id), 'delete'));
+
+    row.draggable = true;
+    row.addEventListener('dragstart', event => {
+      this.draggingId = item.id;
+      event.dataTransfer!.effectAllowed = 'move';
+      event.dataTransfer!.setData('text/plain', item.name);
+    });
+    row.addEventListener('dragend', () => { this.draggingId = null; });
+    return row;
+  }
+
+  private toggle(id: string) {
+    if (!this.closed.delete(id)) this.closed.add(id);
+    this.saveClosed();
+    this.render();
+  }
+
+  private saveClosed() {
+    sessionStorage.setItem(CLOSED_KEY, JSON.stringify([...this.closed]));
+  }
+
+  /** Abre o campo de nome: de uma pasta nova dentro de parentId ou da pasta indicada. */
+  private startNaming(parentId?: string, folder?: FileNode) {
+    const input = el('input');
+    input.value = folder?.name ?? '';
+    input.placeholder = 'Nome da pasta';
+    input.spellcheck = false;
+    input.dataset.key = 'naming';
+    input.setAttribute('aria-label', 'Nome da pasta');
+    const naming: Naming = { id: folder?.id, parentId, input };
+    const commit = once(() => this.commitNaming(naming));
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') void commit();
+      if (event.key === 'Escape') this.stopNaming();
+    });
+    // Redesenhar a lista também tira o foco do campo, mas não é a pessoa saindo dele
+    input.addEventListener('blur', () => { if (!this.rendering) void commit(); });
+    this.naming = naming;
+    if (parentId && !folder) this.closed.delete(parentId);
+    this.saveClosed();
+    this.render();
+    input.focus();
+    input.select();
+  }
+
+  private stopNaming() {
+    this.naming = null;
+    this.render();
+  }
+
+  private async commitNaming({ id, parentId, input }: Naming) {
+    if (this.naming?.input !== input) return;
+    const name = input.value.trim();
+    if (!name) {
+      this.stopNaming();
+      return;
+    }
+    if (filesStore.isNameTaken(name, parentId, id)) {
+      window.notifications.show('Já existe um item com esse nome', 'error');
+      return;
+    }
+    if (await trySave(() => id ? filesStore.rename(id, name) : filesStore.add('folder', name, parentId))
+      && this.naming?.input === input) this.stopNaming();
+  }
+
+  /** Recebe um item arrastado. Sem folderId, ele vai para a raiz. */
+  private acceptDrop(target: HTMLElement, folderId?: string) {
+    const canDrop = () => {
+      const id = this.draggingId;
+      // Uma pasta não pode ir para dentro dela mesma
+      return id && id !== folderId && !(folderId && filesStore.foldersAround(folderId).includes(id));
+    };
+    target.addEventListener('dragover', event => {
+      if (!this.draggingId) return;
+      event.stopPropagation(); // Vale a pasta mais interna sob o mouse
+      this.root.querySelectorAll('.drop').forEach(other => { if (other !== target) other.classList.remove('drop'); });
+      if (!canDrop()) return;
+      event.preventDefault();
+      target.classList.add('drop');
+    });
+    target.addEventListener('dragleave', event => {
+      if (!target.contains(event.relatedTarget as Node | null)) target.classList.remove('drop');
+    });
+    target.addEventListener('drop', event => {
+      if (!this.draggingId) return;
+      event.preventDefault();
+      event.stopPropagation();
+      target.classList.remove('drop');
+      if (canDrop()) void this.move(this.draggingId, folderId);
+    });
+  }
+
+  private async move(id: string, folderId?: string) {
+    if (filesStore.parentOf(id) === folderId) return;
+    const name = this.root.querySelector<HTMLElement>(`[data-key="${CSS.escape(`open-${id}`)}"]`)?.title ?? '';
+    if (filesStore.isNameTaken(name, folderId, id)) {
+      window.notifications.show('Já existe um item com esse nome na pasta', 'error');
+      return;
+    }
+    await trySave(() => filesStore.move(id, folderId));
   }
 
   private renderConfirmation(item: FileNode): HTMLElement {
@@ -369,7 +514,7 @@ class FileViewer extends HTMLElement {
       input.value = name;
       return true;
     }
-    if (!name || filesStore.isNameTaken(name, id)) {
+    if (!name || filesStore.isNameTaken(name, filesStore.parentOf(id), id)) {
       window.notifications.show(name ? 'Já existe um arquivo com esse nome' : 'Dê um nome ao arquivo', 'error');
       return false;
     }

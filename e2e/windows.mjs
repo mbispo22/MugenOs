@@ -154,10 +154,29 @@ try {
   if (!readFileSync(join(DOWNLOADS, 'Caderno.pdf')).subarray(0, 5).equals(Buffer.from('%PDF-'))) throw new Error('O PDF exportado não é válido');
   copyFileSync(join(DOWNLOADS, 'Caderno.pdf'), 'e2e/telas/Caderno.pdf');
 
+  // Pastas: cria, põe um arquivo dentro pelo +, arrasta outro e recolhe.
+  await explorer.locator('#newFolderBtn').click();
+  await explorer.getByLabel('Nome da pasta').fill('Estudos');
+  await explorer.getByLabel('Nome da pasta').press('Enter');
+  const folder = explorer.locator('li', { has: page.getByRole('button', { name: 'Estudos', exact: true }) });
+  await explorer.getByRole('button', { name: 'Novo arquivo em Estudos' }).click();
+  await folder.getByText('Sem título.md').waitFor();
+  await viewer.locator('#saveBtn').click();
+  await explorer.getByRole('button', { name: 'Caderno.md', exact: true })
+    .dragTo(explorer.getByRole('button', { name: 'Estudos', exact: true }));
+  await folder.getByText('Caderno.md').waitFor();
+  await page.screenshot({ path: 'e2e/telas/pastas.png' });
+  await explorer.getByRole('button', { name: 'Estudos', exact: true }).click();
+  await explorer.getByText('Caderno.md').waitFor({ state: 'detached' });
+  await explorer.getByRole('button', { name: 'Estudos', exact: true }).click();
+
   // Apagar pela lixeira da lista.
   await explorer.getByRole('button', { name: 'Apagar Caderno.md' }).click();
   await explorer.getByText('Sim, apagar').click();
   await explorer.getByText('Caderno.md').waitFor({ state: 'detached' });
+  await explorer.getByRole('button', { name: 'Apagar Estudos' }).click();
+  await explorer.getByText('Sim, apagar').click();
+  await explorer.getByText('Estudos').waitFor({ state: 'detached' });
   await viewer.locator('[data-split="1"]').click();
 
   // Finanças: informa o saldo, lança uma saída e paga uma conta fixa.

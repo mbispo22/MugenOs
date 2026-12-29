@@ -16,13 +16,8 @@
     font-weight: 500;
 }
 
-.new-file-btn {
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border-color: transparent;
-    background: transparent;
-    color: var(--fg-muted);
+.header-buttons {
+    display: flex;
 }
 
 .file-tree {
@@ -31,6 +26,11 @@
     padding: 0 14px 14px;
     overflow-y: auto;
     list-style: none;
+}
+
+.drop {
+    border-radius: var(--radius);
+    background: var(--accent-subtle);
 }
 
 .nested {
@@ -58,7 +58,7 @@
     flex: none;
 }
 
-.file-item.file {
+button.file-item {
     cursor: pointer;
 }
 
@@ -90,12 +90,27 @@
     color: var(--fg-default);
 }
 
-.delete {
+.folder > svg:first-child {
+    width: 12px;
+    margin-right: -4px;
+    transition: transform 0.15s ease;
+}
+
+.folder[aria-expanded='true'] > svg:first-child {
+    transform: rotate(90deg);
+}
+
+.naming input:not([type='checkbox']) {
+    min-height: 28px;
+    padding: 2px 8px;
+}
+
+.icon-btn {
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 32px;
+    width: 28px;
     height: 32px;
     padding: 0;
     border: 0;
@@ -103,6 +118,16 @@
     background: none;
     color: var(--fg-subtle);
     cursor: pointer;
+}
+
+.icon-btn:hover {
+    color: var(--fg-default);
+}
+
+/* Aparecem com o mouse sobre a pasta ou pelo teclado, para sobrar espaço para o nome */
+.row:not(:hover, :focus-within) .extra {
+    width: 0;
+    overflow: hidden;
 }
 
 .delete:hover {
@@ -139,14 +164,12 @@
         border-bottom: 1px solid var(--border-muted);
     }
 
-    .file-item.file,
-    .delete,
-    .new-file-btn {
+    .file-item,
+    .icon-btn {
         min-height: 44px;
     }
 
-    .new-file-btn,
-    .delete {
+    .icon-btn {
         width: 44px;
     }
 }

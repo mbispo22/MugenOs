@@ -24,7 +24,10 @@ class FilesStore extends EventTarget {
   }
 
   getTree(parentId?: string): FileNode[] {
-    return this.rows.filter(row => row.parentId === parentId).map(({ id, name, type, content }) =>
+    // Pastas primeiro e depois arquivos, em ordem alfabética
+    const rows = this.rows.filter(row => row.parentId === parentId).sort((a, b) =>
+      a.type === b.type ? a.name.localeCompare(b.name, 'pt-BR', { numeric: true }) : a.type === 'folder' ? -1 : 1);
+    return rows.map(({ id, name, type, content }) =>
       type === 'folder' ? { id, name, type, children: this.getTree(id) } : { id, name, type, content });
   }
 
@@ -38,24 +41,39 @@ class FilesStore extends EventTarget {
       .reduce((total, row) => total + (row.type === 'folder' ? this.countFiles(row.id) : 1), 0);
   }
 
-  /** Outro item com o mesmo nome no mesmo lugar. */
-  isNameTaken(name: string, id?: string): boolean {
-    const parentId = this.rows.find(row => row.id === id)?.parentId;
-    return this.rows.some(row => row.id !== id && row.parentId === parentId && row.name.toLowerCase() === name.toLowerCase());
+  parentOf(id: string): string | undefined {
+    return this.rows.find(row => row.id === id)?.parentId;
   }
 
-  /** "Sem título.md" ou, se já existir, "Sem título 2.md". */
-  freeName(): string {
+  /** Pastas em volta de um item, da mais próxima até a raiz. */
+  foldersAround(id: string): string[] {
+    const parentId = this.parentOf(id);
+    return parentId ? [parentId, ...this.foldersAround(parentId)] : [];
+  }
+
+  /** Já existe outro item com esse nome na pasta (ou na raiz, sem pasta). */
+  isNameTaken(name: string, parentId?: string, exceptId?: string): boolean {
+    return this.rows.some(row => row.id !== exceptId && row.parentId === parentId && row.name.toLowerCase() === name.toLowerCase());
+  }
+
+  /** "Sem título.md" ou, se já existir na pasta, "Sem título 2.md". */
+  freeName(parentId?: string): string {
     let name = 'Sem título.md';
-    for (let number = 2; this.isNameTaken(name); number++) name = `Sem título ${number}.md`;
+    for (let number = 2; this.isNameTaken(name, parentId); number++) name = `Sem título ${number}.md`;
     return name;
   }
 
-  async add(name: string, content: string): Promise<FileNode> {
-    const file: FileRow = { id: crypto.randomUUID(), name, type: 'file', content };
-    await execute("INSERT INTO files (id, name, type, content) VALUES ($1, $2, 'file', $3)", [file.id, name, content]);
-    this.show([...this.rows, file]);
-    return file;
+  async add(type: FileNode['type'], name: string, parentId?: string): Promise<string> {
+    const row: FileRow = { id: crypto.randomUUID(), parentId, name, type, content: type === 'file' ? '' : undefined };
+    await execute('INSERT INTO files (id, parent_id, name, type, content) VALUES ($1, $2, $3, $4, $5)',
+      [row.id, parentId, name, type, row.content]);
+    this.show([...this.rows, row]);
+    return row.id;
+  }
+
+  async move(id: string, parentId?: string) {
+    await execute('UPDATE files SET parent_id = $2 WHERE id = $1', [id, parentId]);
+    this.show(this.rows.map(row => row.id === id ? { ...row, parentId } : row));
   }
 
   async updateContent(id: string, content: string) {
