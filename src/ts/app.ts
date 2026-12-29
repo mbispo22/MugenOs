@@ -19,6 +19,7 @@ import { projectsStore, type Project, type Step } from './store.ts';
 
 import './notifications.ts';
 import './updates.ts';
+import './daily-backup.ts';
 
 /* MugenOs Web Components */
 

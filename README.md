@@ -60,7 +60,9 @@ Projetos, Editor, Finanças e Radar guardam tudo em um banco SQLite só, neste a
 Para chegar nele, aperte Win+R, cole `%APPDATA%\io.github.mbispo22.mugenos` e aperte Enter.
 
 - **Fazer backup:** clique na engrenagem do cabeçalho e em **Fazer backup agora**. O app salva um zip em `Documentos\MugenOs Backups`, sem precisar fechar nada. O zip não tem senha.
-- **Cópia no GitHub:** a mesma tela envia o backup para um repositório privado seu, separado deste. O app recusa um repositório público. O token fica no Gerenciador de Credenciais do Windows, fora do banco e do zip.
+- **Duas vias:** com um repositório privado seu conectado na mesma tela, separado deste, todo backup vai também para o GitHub. O app recusa um repositório público. O token fica no Gerenciador de Credenciais do Windows, fora do banco e do zip.
+- **Sozinho às 23h:** com o app aberto, o backup é feito sem pedir nada. Se o envio para o GitHub falhar, o app avisa, e o zip continua no computador.
+- **Aviso ao abrir:** sem backup completo de ontem nem de hoje, o app oferece fazer na hora. Você pode ignorar, e ele só volta a avisar no dia seguinte.
 - **Restaurar:** na mesma tela, escolha um backup do computador, do GitHub ou outro zip. O app guarda os dados atuais em mais um zip, troca tudo e abre de novo.
 - **Sem o app:** o zip contém só o `mugenos.db`. Com o MugenOs fechado, dá para colocar esse arquivo no lugar do atual.
 - **Atualizar o app** não mexe no banco. Ao **desinstalar**, a opção de apagar os dados do aplicativo apaga o banco também.
@@ -145,6 +147,7 @@ Para mexer só na interface, basta o Node.js. As tabelas do banco ficam em `src-
 - [x] Banco SQLite único para todos os módulos
 - [x] Backup em zip e restauração
 - [x] Cópia do backup em um repositório privado do GitHub
+- [x] Backup automático às 23h e aviso ao abrir
 
 ## ⛩️ Filosofia
 
