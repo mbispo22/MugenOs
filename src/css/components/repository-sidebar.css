@@ -62,10 +62,75 @@
     cursor: pointer;
 }
 
-.file-item.file:hover,
-.file-item.file.active {
+.name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    border-radius: var(--radius);
+}
+
+.row .file-item {
+    flex: 1;
+    min-width: 0;
+}
+
+.row:hover,
+.row.active {
     background: var(--bg-muted);
+}
+
+.row:hover .file-item,
+.row.active .file-item {
     color: var(--fg-default);
+}
+
+.delete {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--fg-subtle);
+    cursor: pointer;
+}
+
+.delete:hover {
+    color: var(--danger-fg);
+}
+
+.confirm {
+    margin: 4px 0;
+    padding: 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    font-size: 13px;
+}
+
+.confirm p {
+    margin: 0 0 8px;
+    overflow-wrap: anywhere;
+}
+
+.confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.empty {
+    padding: 8px 10px;
+    color: var(--fg-muted);
 }
 
 @media (max-width: 859px) {
@@ -75,11 +140,13 @@
     }
 
     .file-item.file,
+    .delete,
     .new-file-btn {
         min-height: 44px;
     }
 
-    .new-file-btn {
+    .new-file-btn,
+    .delete {
         width: 44px;
     }
 }

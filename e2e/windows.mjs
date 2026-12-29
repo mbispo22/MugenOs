@@ -3,7 +3,7 @@
 // O WebView2 precisa estar com a porta de depuração 9222 ligada; veja windows.yml.
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { copyFileSync, mkdirSync, readdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { chromium } from 'playwright-core';
@@ -11,6 +11,7 @@ import { chromium } from 'playwright-core';
 const PORT = 9222;
 const DATA = join(process.env.APPDATA, 'io.github.mbispo22.mugenos');
 const DATABASE = join(DATA, 'mugenos.db');
+const DOWNLOADS = join(process.env.USERPROFILE, 'Downloads');
 const BACKUP = join(process.env.TEMP, 'copia-mugenos.db');
 let app = open();
 mkdirSync('e2e/telas', { recursive: true });
@@ -114,14 +115,50 @@ try {
   await page.locator('edit-project-modal button[type=submit]').click();
   await page.locator('project-card').getByText('Projeto editado').waitFor();
 
-  // Editor: cria um arquivo.
+  // Editor: cria um arquivo de texto. Concluir trava o arquivo de novo.
   await page.locator('app-header .nav-links').getByText('Editor').click();
-  await page.locator('repository-sidebar #newFileBtn').click();
-  await page.locator('file-viewer #fileName').fill('teste.txt');
-  await page.locator('file-viewer #text').fill('texto guardado');
-  await page.locator('file-viewer #saveBtn').click();
-  await page.locator('file-viewer #content').getByText('texto guardado').waitFor();
+  const viewer = page.locator('file-viewer');
+  const explorer = page.locator('repository-sidebar');
+  await explorer.locator('#newFileBtn').click();
+  await viewer.locator('#fileName').fill('teste.txt');
+  await viewer.locator('.cm-content').fill('texto guardado');
+  await viewer.locator('#saveBtn').click();
+  await viewer.locator('#editBtn').waitFor();
+  await viewer.locator('#content').getByText('texto guardado').waitFor();
+
+  // Um .md com a tela dividida em 3: texto, resultado e o PowerShell.
+  await explorer.locator('#newFileBtn').click();
+  await viewer.locator('#fileName').fill('Caderno');
+  await viewer.locator('.cm-content').fill('# Caderno\n\n- [x] Mercado\n- [ ] Ação\n\n<script>window.invadido = 1</script>');
+  await viewer.locator('[data-split="3"]').click();
+  await viewer.locator('#content h1').getByText('Caderno').waitFor();
+  await viewer.locator('#content input:checked').waitFor();
+  if (await page.evaluate(() => 'invadido' in window)) throw new Error('O Markdown executou um script');
+  await rows.getByText('PS ').first().waitFor();
+  await page.locator('terminal-panel .xterm').click();
+  await run('"editor$(40+2)"', 'editor42');
   await page.screenshot({ path: 'e2e/telas/editor.png' });
+  await viewer.locator('#saveBtn').click();
+  await viewer.locator('#editBtn').waitFor();
+
+  // Copiar e exportar com um clique.
+  await viewer.locator('#copyBtn').click();
+  await viewer.locator('#copyBtn').getByText('Copiado').waitFor();
+  const copied = execFileSync('powershell', ['-NoProfile', '-Command', 'Get-Clipboard -Raw'], { encoding: 'utf8' });
+  if (!copied.startsWith('# Caderno')) throw new Error(`A área de transferência tem outro texto: ${copied}`);
+  await viewer.locator('#exportMd').click();
+  await page.getByText('Salvo em Downloads: Caderno.md').waitFor();
+  if (!readFileSync(join(DOWNLOADS, 'Caderno.md'), 'utf8').includes('- [ ] Ação')) throw new Error('O .md exportado está diferente');
+  await viewer.locator('#exportPdf').click();
+  await page.getByText('Salvo em Downloads: Caderno.pdf').waitFor();
+  if (!readFileSync(join(DOWNLOADS, 'Caderno.pdf')).subarray(0, 5).equals(Buffer.from('%PDF-'))) throw new Error('O PDF exportado não é válido');
+  copyFileSync(join(DOWNLOADS, 'Caderno.pdf'), 'e2e/telas/Caderno.pdf');
+
+  // Apagar pela lixeira da lista.
+  await explorer.getByRole('button', { name: 'Apagar Caderno.md' }).click();
+  await explorer.getByText('Sim, apagar').click();
+  await explorer.getByText('Caderno.md').waitFor({ state: 'detached' });
+  await viewer.locator('[data-split="1"]').click();
 
   // Finanças: informa o saldo, lança uma saída e paga uma conta fixa.
   await page.locator('app-header .nav-links').getByText('Finanças').click();

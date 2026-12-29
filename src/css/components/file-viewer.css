@@ -2,6 +2,11 @@
     display: block;
     min-width: 0;
     min-height: 0;
+    container-type: inline-size;
+}
+
+[hidden] {
+    display: none !important;
 }
 
 .container {
@@ -14,24 +19,175 @@
 .header {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    gap: 6px 12px;
     min-height: 48px;
-    padding: 6px 16px;
+    padding: 8px 16px;
     border-bottom: 1px solid var(--border-muted);
 }
 
-.title {
+.title,
+.header .name-input {
+    flex: 0 1 auto;
     min-width: 0;
     font-size: 14px;
     font-weight: 500;
+}
+
+.title {
     overflow-wrap: anywhere;
+}
+
+.header .name-input {
+    width: 240px;
+    min-height: 30px;
+    padding: 3px 10px;
+}
+
+.status {
+    color: var(--fg-muted);
+    font-size: 12px;
+}
+
+.header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.actions {
+    display: inline-flex;
+    gap: 6px;
+}
+
+.splits {
+    display: flex;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+}
+
+.header-actions[hidden] + .splits {
+    margin-left: auto;
+}
+
+.splits button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    color: var(--fg-subtle);
+    cursor: pointer;
+}
+
+.splits button:hover {
+    color: var(--fg-default);
+}
+
+.splits button[aria-pressed='true'] {
+    background: var(--bg-badge);
+    color: var(--fg-default);
+}
+
+/* Texto e resultado em cima, terminal embaixo */
+.workspace {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.panes {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.source,
+.preview {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+.source:has(+ .divider:not([hidden])) {
+    flex: 0 0 var(--source-size);
+}
+
+.workspace:has(> .terminal:not([hidden])) > :is(.panes, .empty-state) {
+    flex: 0 0 var(--panes-size);
+}
+
+.preview {
+    padding: 24px 32px;
+    overflow-y: auto;
+    outline-offset: -2px;
+}
+
+.preview .markdown {
+    max-width: 820px;
+    margin: 0 auto;
+}
+
+.terminal {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+.terminal > * {
+    min-width: 0;
+}
+
+.divider {
+    position: relative;
+    flex: none;
+    background: var(--border-muted);
+    touch-action: none;
+}
+
+.divider:hover,
+.divider:focus-visible {
+    outline: none;
+    background: var(--accent);
+}
+
+/* A linha tem 1px, mas a área para pegar com o mouse é maior */
+.divider::after {
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+    content: '';
+}
+
+.divider.vertical {
+    width: 1px;
+    cursor: col-resize;
+}
+
+.divider.vertical::after {
+    inset-inline: -4px;
+}
+
+.divider.horizontal {
+    height: 1px;
+    cursor: row-resize;
+}
+
+.divider.horizontal::after {
+    inset-block: -4px;
 }
 
 .footer {
     flex: none;
-    padding: 8px 16px;
+    padding: 6px 16px;
     border-top: 1px solid var(--border-muted);
     color: var(--fg-muted);
     font-size: 12px;
@@ -43,60 +199,6 @@
     gap: 4px 16px;
 }
 
-/* Nome do arquivo novo */
-.header .name-input {
-    max-width: 360px;
-    min-height: 36px;
-    padding-block: 4px;
-}
-
-/* Editor com numeração de linhas */
-.editor-container {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-}
-
-.line-numbers,
-.content-display,
-.editor-container textarea {
-    padding-block: 16px;
-    font: 400 14px/1.6 var(--font-mono);
-}
-
-.line-numbers {
-    flex: none;
-    min-width: 52px;
-    padding-inline: 8px 12px;
-    overflow: hidden;
-    color: var(--fg-subtle);
-    text-align: right;
-    white-space: pre;
-    user-select: none;
-}
-
-.content-display,
-.editor-container textarea {
-    flex: 1;
-    min-width: 0;
-    padding-inline: 12px 16px;
-    overflow-y: auto;
-    color: var(--fg-default);
-}
-
-.content-display {
-    white-space: pre-wrap;
-    overflow-wrap: break-word;
-}
-
-.editor-container textarea {
-    border: 0;
-    outline: none;
-    background: transparent;
-    caret-color: var(--accent);
-    resize: none;
-}
-
 ::selection {
     background: var(--accent-subtle);
 }
@@ -104,9 +206,29 @@
 .empty-state {
     display: flex;
     flex: 1;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 48px 24px;
+    gap: 16px;
+    min-height: 0;
+    padding: 24px;
     color: var(--fg-muted);
     text-align: center;
+}
+
+/* Janela estreita: o resultado fica embaixo do texto */
+@container (max-width: 620px) {
+    .panes {
+        flex-direction: column;
+    }
+
+    .divider.vertical {
+        width: auto;
+        height: 1px;
+        pointer-events: none;
+    }
+
+    .preview {
+        padding: 20px;
+    }
 }

@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Permissões da janela principal",
   "windows": ["main"],
-  "permissions": ["core:default", "updater:default", "sql:default", "sql:allow-execute"]
+  "permissions": ["core:default", "updater:default", "opener:allow-open-url", "opener:allow-default-urls", "sql:default", "sql:allow-execute"]
 }

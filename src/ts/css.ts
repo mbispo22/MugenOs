@@ -13,6 +13,7 @@ import terminalPanelStyles from '../css/components/terminal-panel.css?raw';
 import xtermStyles from '@xterm/xterm/css/xterm.css?raw';
 import financeStyles from '../css/components/finance.css?raw';
 import radarStyles from '../css/components/radar.css?raw';
+import markdownStyles from '../css/components/markdown.css?raw';
 import fileViewerStyles from '../css/components/file-viewer.css?raw';
 
 function createSheet(css: string): CSSStyleSheet {
@@ -32,6 +33,7 @@ export const projectStatsSheet = createSheet(projectStatsStyles);
 export const editProjectModalSheet = createSheet(editProjectModalStyles);
 export const repositorySidebarSheet = createSheet(repositorySidebarStyles);
 export const fileViewerSheet = createSheet(fileViewerStyles);
+export const markdownSheet = createSheet(markdownStyles);
 export const updateBannerSheet = createSheet(updateBannerStyles);
 export const terminalPanelSheet = createSheet(terminalPanelStyles);
 export const financeSheet = createSheet(financeStyles);
