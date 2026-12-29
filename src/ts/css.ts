@@ -1,7 +1,7 @@
 import controlsStyles from '../css/components/controls.css?raw';
 import appHeaderStyles from '../css/components/app-header.css?raw';
 import appSidebarStyles from '../css/components/app-sidebar.css?raw';
-import recentProjectsStyles from '../css/components/recent-projects.css?raw';
+import homeStyles from '../css/components/home.css?raw';
 import projectCardStyles from '../css/components/project-card.css?raw';
 import projectsListStyles from '../css/components/projects-list.css?raw';
 import addProjectFormStyles from '../css/components/add-project-form.css?raw';
@@ -25,7 +25,7 @@ function createSheet(css: string): CSSStyleSheet {
 export const controlsSheet = createSheet(controlsStyles);
 export const appHeaderSheet = createSheet(appHeaderStyles);
 export const appSidebarSheet = createSheet(appSidebarStyles);
-export const recentProjectsSheet = createSheet(recentProjectsStyles);
+export const homeSheet = createSheet(homeStyles);
 export const projectCardSheet = createSheet(projectCardStyles);
 export const projectsListSheet = createSheet(projectsListStyles);
 export const addProjectFormSheet = createSheet(addProjectFormStyles);
