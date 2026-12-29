@@ -19,14 +19,22 @@ p {
 
 .check {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     color: var(--fg-default);
     font-size: 14px;
     cursor: pointer;
 }
 
+.check small {
+    display: block;
+    margin-top: 2px;
+    font-weight: 400;
+}
+
 .check input {
+    flex: none;
+    margin: 1px 0 0;
     width: 18px;
     height: 18px;
     accent-color: var(--accent);

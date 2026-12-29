@@ -81,7 +81,17 @@ a {
 
 .stage {
     grid-area: stage;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
     min-height: 240px;
+}
+
+button.more {
+    border: 0;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
 }
 
 .side {

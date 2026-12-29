@@ -1,4 +1,5 @@
 import { execute, select } from './db.ts';
+import type { Motion } from './home-scene.ts';
 
 /** Preferências do app, uma por linha. Sem a linha, vale o padrão. */
 class SettingsStore {
@@ -9,17 +10,30 @@ class SettingsStore {
     this.values = new Map(rows.map(row => [row.key, row.value]));
   }
 
-  /** Movimento do símbolo da página inicial com o mouse. Ligado por padrão. */
-  get parallax(): boolean {
-    return this.values.get('parallax') !== 'off';
+  /** O Windows pede menos movimento quando os efeitos de animação estão desligados nele. */
+  get systemReducesMotion(): boolean {
+    return matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  async setParallax(on: boolean) {
-    const value = on ? 'on' : 'off';
+  /** Se a pessoa já escolheu alguma das animações. */
+  get hasMotionChoice(): boolean {
+    return this.values.has('symbol') || this.values.has('effects');
+  }
+
+  /** O que se move na página inicial. A escolha da pessoa vale mais que o pedido do Windows. */
+  get motion(): Motion {
+    const on = (key: keyof Motion) => this.values.has(key) ? this.values.get(key) === 'on' : !this.systemReducesMotion;
+    return { symbol: on('symbol'), effects: on('effects') };
+  }
+
+  async setMotion(change: Partial<Motion>) {
+    const { symbol, effects } = { ...this.motion, ...change };
+    const values = [symbol ? 'on' : 'off', effects ? 'on' : 'off'];
     await execute(
-      "INSERT INTO settings (key, value) VALUES ('parallax', $1) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-      [value]);
-    this.values.set('parallax', value);
+      `INSERT INTO settings (key, value) VALUES ('symbol', $1), ('effects', $2)
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+      values);
+    this.values.set('symbol', values[0]).set('effects', values[1]);
   }
 }
 

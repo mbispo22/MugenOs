@@ -76,6 +76,34 @@ try {
   await page.locator('home-page .stat').first().waitFor();
   await page.screenshot({ path: 'e2e/telas/inicio.png' });
 
+  // A animação ligada pela pessoa vale mesmo com o Windows pedindo menos movimento.
+  const moves = () => page.locator('home-page canvas.stars').evaluate(async canvas => {
+    const before = canvas.toDataURL();
+    await new Promise(resolve => setTimeout(resolve, 500));
+    return canvas.toDataURL() !== before;
+  });
+  console.log('Menos movimento neste Windows:', await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await page.locator('home-page').getByText('Ligar animação').waitFor();
+  if (await moves()) throw new Error('A página inicial ignorou o pedido de menos movimento.');
+  await page.locator('home-page').getByText('Ligar animação').click();
+  await page.locator('home-page').getByText('Ligar animação').waitFor({ state: 'detached' });
+  if (!await moves()) throw new Error('A página inicial continua parada com a animação ligada.');
+  await page.reload();
+  await page.locator('home-page .stat').first().waitFor();
+  if (!await moves()) throw new Error('A animação ligada não valeu ao abrir de novo.');
+
+  // Minimizado, o app não pode gastar processador com a animação.
+  const show = mode => execFileSync('powershell', ['-NoProfile', '-Command',
+    `$w = Add-Type -PassThru -Name W -Namespace N -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int m);'; $w::ShowWindow((Get-Process -Id ${app.pid}).MainWindowHandle, ${mode})`]);
+  show(6);
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  const minimized = await moves();
+  show(9);
+  if (minimized) throw new Error('A animação continua com a janela minimizada.');
+  if (!await moves()) throw new Error('A animação não voltou depois de restaurar a janela.');
+
   await header.getByText('Terminal').click();
   await rows.getByText('PS ').first().waitFor();
   await run('"mugen$(40+2) ação"', 'mugen42 ação');
@@ -218,10 +246,10 @@ try {
   await page.locator('radar-column .card.danger').getByText('Falta o próximo passo').waitFor();
   await page.screenshot({ path: 'e2e/telas/radar.png' });
 
-  // Configurações: desliga o parallax da página inicial.
+  // Configurações: desliga só os efeitos de imagem da página inicial.
   await page.locator('app-header').getByLabel('Configurações').click();
-  await page.locator('appearance-settings').getByRole('checkbox').click();
-  await page.getByText('Parallax desligado').waitFor();
+  await page.locator('appearance-settings').getByLabel('Efeitos de imagem').click();
+  await page.getByText('Efeitos de imagem: desligado').waitFor();
 
   // Tudo está no banco, que é um arquivo só: copiar esse arquivo basta como backup.
   page = await reopen(() => {
@@ -271,7 +299,9 @@ try {
   // Configurações: faz um zip, apaga um item e o traz de volta pelo zip.
   await page.locator('app-header').getByLabel('Configurações').click();
   await page.locator('backup-settings').getByText('Nenhum backup ainda.').waitFor();
-  if (await page.locator('appearance-settings').getByRole('checkbox').isChecked()) throw new Error('O parallax voltou a ligar sozinho.');
+  const options = page.locator('appearance-settings');
+  if (await options.getByLabel('Efeitos de imagem').isChecked()) throw new Error('Os efeitos voltaram a ligar sozinhos.');
+  if (!await options.getByLabel('Animação do símbolo').isChecked()) throw new Error('A animação do símbolo desligou junto.');
   await page.locator('backup-settings').getByText('Fazer backup agora').click();
   await page.locator('backup-settings li').getByText('.zip').waitFor();
   await page.screenshot({ path: 'e2e/telas/configuracoes.png' });

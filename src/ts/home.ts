@@ -1,7 +1,7 @@
 import { homeSheet } from './css.ts';
 import { addDays, daysBetween, formatDate, onDayChange, plural, today } from './dates.ts';
 import { select } from './db.ts';
-import { el } from './dom.ts';
+import { button, el, trySave } from './dom.ts';
 import { financeStore, formatMoney, type Flow } from './finance-store.ts';
 import { startScene } from './home-scene.ts';
 import { radarStore } from './radar-store.ts';
@@ -55,8 +55,9 @@ class HomePage extends HTMLElement {
 
   async connectedCallback() {
     this.root.adoptedStyleSheets = [homeSheet];
-    const canvas = el('canvas');
-    canvas.setAttribute('aria-hidden', 'true');
+    const stars = el('canvas', 'stars');
+    const symbol = el('canvas', 'symbol');
+    stars.ariaHidden = symbol.ariaHidden = 'true';
     const stage = el('div', 'stage');
     this.strip.setAttribute('aria-label', 'Resumo');
 
@@ -67,10 +68,19 @@ class HomePage extends HTMLElement {
     }));
     shortcuts.setAttribute('aria-label', 'Atalhos');
 
-    this.root.append(canvas, el('main', '',
+    this.root.append(stars, symbol, el('main', '',
       el('h1', '', 'MugenOs'), stage, el('div', 'side left', this.money, shortcuts), this.work, this.strip));
     this.render();
-    startScene(canvas, stage, settingsStore.parallax);
+    const setMotion = startScene(stars, symbol, stage, settingsStore.motion);
+    // Sem este aviso, a página parada pareceria um defeito
+    if (settingsStore.systemReducesMotion && !settingsStore.hasMotionChoice) {
+      const hint = el('p', 'hint', 'O Windows pede menos movimento. ', button('Ligar animação', async () => {
+        if (!await trySave(() => settingsStore.setMotion({ symbol: true, effects: true }))) return;
+        hint.remove();
+        setMotion(settingsStore.motion);
+      }, 'more'));
+      stage.append(hint);
+    }
     onDayChange(() => this.render());
     window.addEventListener('keydown', openShortcut);
 
