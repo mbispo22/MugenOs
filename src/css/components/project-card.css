@@ -108,3 +108,12 @@
     gap: 8px;
     margin-top: auto;
 }
+
+.project-actions[hidden] {
+    display: none;
+}
+
+.confirm-text {
+    align-self: center;
+    margin-right: auto;
+}
