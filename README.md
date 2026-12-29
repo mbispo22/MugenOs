@@ -8,7 +8,7 @@
 
 **Um sistema infinito para a sua organização pessoal.**
 
-O MugenOs é um aplicativo para Windows que reúne seus projetos, seus arquivos de texto, suas finanças, seus prazos e pendências e um terminal PowerShell na mesma janela. Ele roda inteiro no seu computador: não tem servidor, não pede login e funciona sem internet. Só a atualização e a cópia do backup no GitHub, que é opcional, usam a rede.
+O MugenOs é um aplicativo para Windows que reúne seus projetos, seus arquivos de texto, suas finanças, seus prazos e pendências, um despertador e um terminal PowerShell na mesma janela. Ele roda inteiro no seu computador: não tem servidor, não pede login e funciona sem internet. Só a atualização e a cópia do backup no GitHub, que é opcional, usam a rede.
 
 ## ✨ Módulos
 
@@ -19,6 +19,7 @@ O MugenOs é um aplicativo para Windows que reúne seus projetos, seus arquivos 
 | 💻 **Terminal** | ✅ Funcional | O PowerShell do seu computador, em abas, dentro do app. |
 | 💸 **Finanças** | ✅ Funcional | Mostra o saldo dos próximos 30 dias e o dia mais apertado, com contas fixas, dívidas e lançamento rápido. |
 | 📡 **Radar** | ✅ Funcional | Reúne em três colunas o que vence, o que depende de outra pessoa e o que você decidiu e não executou. Substitui o antigo Compromissos. |
+| ⏰ **Despertador** | ✅ Funcional | Alarmes com dias da semana, som que sobe aos poucos e um relógio em tela cheia. |
 
 ## 📝 Editor
 
@@ -63,9 +64,16 @@ Três colunas, sem agenda, sem horário e sem notificação.
 
 **Concluir** remove o item.
 
+## ⏰ Despertador
+
+- **Alarmes:** hora, nome, dias da semana, som e volume. Sem nenhum dia marcado, o alarme é único e desliga depois de tocar. **N** cria um alarme.
+- **Quando toca:** o app precisa estar aberto, mesmo minimizado ou em outro módulo, e o computador, acordado. O app vem para a frente em tela cheia, e o som sobe durante 15 segundos. Com até 10 minutos de atraso, o alarme ainda toca. Depois disso, o app só avisa que ele não tocou.
+- **Tela cheia:** **F** abre, e **Esc** sai. Enquanto ela está aberta, o app pede ao Windows para não apagar a tela nem dormir. A passagem muda a cada hora e só aparece com **Relógio e passagem** ligado em Configurações.
+- **Adiar:** **+10 min**, **+30 min** e **+1h** mudam só aquele toque. Antes da hora, os botões valem para o próximo alarme, que aparece escrito acima deles.
+
 ## 💾 Seus dados e backup
 
-Projetos, Editor, Finanças e Radar guardam tudo em um banco SQLite só, neste arquivo:
+Projetos, Editor, Finanças, Radar e Despertador guardam tudo em um banco SQLite só, neste arquivo:
 
 ```
 %APPDATA%\io.github.mbispo22.mugenos\mugenos.db
@@ -104,7 +112,7 @@ O plano agora é outro: um aplicativo de Windows feito com [Tauri](https://v2.ta
          ▼                                ▼
    Banco SQLite                       PowerShell
    (projetos, arquivos,               (terminais abertos)
-   finanças e radar)
+   finanças, radar e alarmes)
 ```
 
 | Parte | Tecnologia |
@@ -159,6 +167,7 @@ Para mexer só na interface, basta o Node.js. As tabelas do banco ficam em `src-
 - [x] Salvar de verdade os arquivos do Editor
 - [x] Módulo Finanças
 - [x] Módulo Radar, no lugar de Compromissos
+- [x] Módulo Despertador
 - [x] Banco SQLite único para todos os módulos
 - [x] Editor de Markdown com divisão da tela, exportação e terminal
 - [x] Backup em zip e restauração

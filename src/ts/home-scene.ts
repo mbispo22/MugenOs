@@ -1,9 +1,13 @@
-// Cena da página inicial, em camadas:
+// Cena da página inicial e, na versão calma, do Despertador, em camadas:
 // - uma nebulosa, que é uma imagem pronta e só desliza devagar;
 // - as estrelas da galáxia, que giram e se ligam como sinapses, com pulsos e raios. Elas se
 //   movem sozinhas, e o mouse só realça as que estão perto dele;
 // - um véu parado, quase preto atrás dos textos.
 // Com a cena em pausa, tudo para.
+// A versão calma tem menos estrelas, ligações mais longas e só pulsos lentos, sem raios nem mouse.
+
+import nebulaUrl from '../img/nebulosa.webp';
+import { el } from './dom.ts';
 
 /** Estrela distante, fora da galáxia. */
 interface Dust {
@@ -94,6 +98,17 @@ const MAX_SPARKS = 420;
 /** No máximo 60 quadros por segundo, mesmo em monitores mais rápidos. */
 const FRAME = 1000 / 60;
 
+/** Na versão calma tudo é lento, e metade dos quadros basta. */
+const CALM = {
+  frame: 1000 / 30,
+  stars: 1500,
+  brightStars: 14,
+  neurons: 120,
+  linkDistance: 0.24,
+  maxPulses: 7,
+  pulseInterval: 1.1
+};
+
 function createDust(count: number): Dust[] {
   return Array.from({ length: count }, () => ({
     x: Math.random(),
@@ -127,13 +142,13 @@ function createStar(spread: number, gray: number): Star {
 }
 
 /** A galáxia gira inteira, então as ligações são escolhidas uma vez só. */
-function createNeurons(): Neuron[] {
-  const neurons = Array.from({ length: NEURONS }, (): Neuron => ({ ...createStar(2.4, 0.5), links: [], flash: 0 }));
+function createNeurons(count: number, reach: number): Neuron[] {
+  const neurons = Array.from({ length: count }, (): Neuron => ({ ...createStar(2.4, 0.5), links: [], flash: 0 }));
   const distance = (a: Star, b: Star) => Math.hypot(a.x - b.x, a.y - b.y, a.height - b.height);
   for (const neuron of neurons) {
     neuron.size += 0.6;
     const near = neurons
-      .filter(other => other !== neuron && distance(neuron, other) < LINK_DISTANCE)
+      .filter(other => other !== neuron && distance(neuron, other) < reach)
       .sort((a, b) => distance(neuron, a) - distance(neuron, b))
       .slice(0, 3);
     for (const other of near) {
@@ -163,12 +178,35 @@ export interface Scene {
   setEffects(on: boolean): void;
   /** Para tudo onde está, ou continua. */
   setPaused(paused: boolean): void;
+  /** Encerra a cena, quando a tela dela fecha. */
+  stop(): void;
+}
+
+export interface SceneOptions {
+  /** A galáxia se move. Sem isso, ela fica parada na versão calma e some na página inicial. */
+  effects: boolean;
+  /** Atalhos com fundo próprio: a galáxia aparece em volta deles. */
+  shortcuts?: HTMLElement;
+  calm?: boolean;
+  /** Os pulsos de luz nas ligações. */
+  pulses?: boolean;
 }
 
 export interface Layers {
   nebula: HTMLElement;
   stars: HTMLCanvasElement;
   veil: HTMLCanvasElement;
+}
+
+export function createLayers(): Layers {
+  const layer = (name: string) => {
+    const canvas = el('canvas', name);
+    canvas.ariaHidden = 'true';
+    return canvas;
+  };
+  const nebula = el('div', 'nebula');
+  nebula.style.backgroundImage = `url(${nebulaUrl})`;
+  return { nebula, stars: layer('stars'), veil: layer('veil') };
 }
 
 /** Estrela grande, com um brilho em cruz. */
@@ -191,15 +229,18 @@ function createFlare(color: Color): HTMLCanvasElement {
   return flare;
 }
 
-/** Desenha a galáxia na tela toda, em volta do centro de `stage`. Ela também aparece em volta de `shortcuts`. */
-export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, shortcuts: HTMLElement, effects: boolean): Scene {
+/** Desenha a galáxia na tela toda, em volta do centro de `stage`. */
+export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, options: SceneOptions): Scene {
+  const { shortcuts, calm = false, pulses: withPulses = true } = options;
+  let { effects } = options;
   const context = canvases.stars.getContext('2d')!;
   const veil = canvases.veil.getContext('2d')!;
   const glows = { white: createGlow('white'), gray: createGlow('gray') };
   const flares = { white: createFlare('white'), gray: createFlare('gray') };
-  const stars = Array.from({ length: STARS }, () => createStar(2.2, 0.35));
-  const brightStars = Array.from({ length: BRIGHT_STARS }, () => createStar(4, 0.5));
-  const neurons = createNeurons();
+  const stars = Array.from({ length: calm ? CALM.stars : STARS }, () => createStar(2.2, 0.35));
+  const brightStars = Array.from({ length: calm ? CALM.brightStars : BRIGHT_STARS }, () => createStar(4, 0.5));
+  const neurons = calm ? createNeurons(CALM.neurons, CALM.linkDistance) : createNeurons(NEURONS, LINK_DISTANCE);
+  const frameTime = calm ? CALM.frame : FRAME;
   const dust = createDust(260);
   /** `power` é a força do realce: sobe quando o mouse se move na página e cai quando ele para ou sai. */
   const mouse = { x: 0, y: 0, power: 0, movedAt: -Infinity };
@@ -289,7 +330,7 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
       context.fill();
       if (neuron.flash > 0.02) stamp(neuron.color, neuron.screenX, neuron.screenY, 10 + neuron.size * 6, neuron.flash);
     }
-    for (const pulse of pulses) drawPulse(pulse);
+    for (const pulse of pulses) calm ? drawCalmPulse(pulse) : drawPulse(pulse);
     drawSparks();
     context.globalAlpha = 1;
   }
@@ -348,10 +389,11 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
     if (near.length > 0) fire(near[Math.floor(Math.random() * near.length)], 2, 1);
   }
 
+  const black = (alpha: number) => `rgba(0, 0, 0, ${alpha})`;
+
   /** Quase preto atrás dos textos, que ficam em volta do relógio, e só um pouco escuro atrás dele. Só muda com a janela. */
   function drawVeil() {
     const { left, right, top, bottom, width: across, height: tall } = stage.getBoundingClientRect();
-    const black = (alpha: number) => `rgba(0, 0, 0, ${alpha})`;
     const fade = (x: number, y: number, toX: number, toY: number, area: [number, number, number, number]) => {
       const gradient = veil.createLinearGradient(x, y, toX, toY);
       gradient.addColorStop(0, black(0));
@@ -361,28 +403,41 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
       veil.fillRect(...area);
     };
     veil.clearRect(0, 0, width, height);
+    if (calm) {
+      drawCenterVeil();
+      return;
+    }
     if (left > 100) {
       const soft = across * 0.13;
       fade(left + soft, 0, left, 0, [0, 0, left + soft, height]);
       fade(right - soft, 0, right, 0, [right - soft, 0, width - right + soft, height]);
-      // Os atalhos têm fundo próprio, então a galáxia pode aparecer entre eles
-      const area = shortcuts.getBoundingClientRect();
-      veil.save();
-      veil.globalCompositeOperation = 'destination-out';
-      veil.translate(area.left + area.width / 2, area.top + area.height / 2);
-      veil.scale(area.width, area.height);
-      const opening = veil.createRadialGradient(0, 0, 0, 0, 0, 1);
-      opening.addColorStop(0, black(0.85));
-      opening.addColorStop(0.6, black(0.64));
-      opening.addColorStop(1, black(0));
-      veil.fillStyle = opening;
-      veil.fillRect(-1, -1, 2, 2);
-      veil.restore();
+      if (shortcuts) openVeil(shortcuts);
     }
     const soft = tall * 0.08;
     fade(0, top + soft, 0, top, [0, 0, width, top + soft]);
     fade(0, bottom - soft, 0, bottom, [0, bottom - soft, width, height - bottom + soft]);
+    drawCenterVeil();
+  }
 
+  /** Os atalhos têm fundo próprio, então a galáxia pode aparecer entre eles. */
+  function openVeil(element: HTMLElement) {
+    const area = element.getBoundingClientRect();
+    veil.save();
+    veil.globalCompositeOperation = 'destination-out';
+    veil.translate(area.left + area.width / 2, area.top + area.height / 2);
+    veil.scale(area.width, area.height);
+    const opening = veil.createRadialGradient(0, 0, 0, 0, 0, 1);
+    opening.addColorStop(0, black(0.85));
+    opening.addColorStop(0.6, black(0.64));
+    opening.addColorStop(1, black(0));
+    veil.fillStyle = opening;
+    veil.fillRect(-1, -1, 2, 2);
+    veil.restore();
+  }
+
+  /** Só um pouco escuro atrás do relógio. */
+  function drawCenterVeil() {
+    const { left, top, width: across, height: tall } = stage.getBoundingClientRect();
     const radius = across * 0.42;
     veil.save();
     veil.translate(left + across / 2, top + tall / 2);
@@ -438,17 +493,37 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
     if (progress < 1) stamp('white', x, y, 9 * strength, 1);
   }
 
+  /** Ponto de luz que segue pela linha, com um rastro curto. */
+  function drawCalmPulse({ from, to, progress }: Pulse) {
+    if (progress >= 1) return;
+    const at = (share: number): [number, number] =>
+      [from.screenX + (to.screenX - from.screenX) * share, from.screenY + (to.screenY - from.screenY) * share];
+    const head = at(progress);
+    const tail = at(Math.max(0, progress - 0.3));
+    const gradient = context.createLinearGradient(...tail, ...head);
+    gradient.addColorStop(0, `rgba(${RGB.white}, 0)`);
+    gradient.addColorStop(1, `rgba(${RGB.white}, 0.8)`);
+    context.globalAlpha = 1;
+    context.strokeStyle = gradient;
+    context.lineWidth = 1.2;
+    context.beginPath();
+    context.moveTo(...tail);
+    context.lineTo(...head);
+    context.stroke();
+    stamp('white', ...head, 8, 0.9);
+  }
+
   const newZigzag = () => Array.from({ length: 5 }, () => (Math.random() - 0.5) * 0.24);
 
   function fire(from: Neuron, hops: number, strength: number, previous?: Neuron) {
     const options = from.links.filter(other => other !== previous);
-    if (options.length === 0 || pulses.length >= MAX_PULSES) return;
+    if (options.length === 0 || pulses.length >= (calm ? CALM.maxPulses : MAX_PULSES)) return;
     from.flash = 1;
     pulses.push({
       from,
       to: options[Math.floor(Math.random() * options.length)],
       progress: 0,
-      duration: strength > 1 ? 0.13 : 0.35 + Math.random() * 0.4,
+      duration: calm ? 2.5 + Math.random() * 2 : strength > 1 ? 0.13 : 0.35 + Math.random() * 0.4,
       hops,
       strength,
       zigzag: newZigzag(),
@@ -458,7 +533,7 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
 
   /** Cada raio acende a estrela onde chega e quase sempre segue para outra. */
   function movePulses(elapsed: number) {
-    for (const neuron of neurons) neuron.flash = Math.max(0, neuron.flash - elapsed / 0.9);
+    for (const neuron of neurons) neuron.flash = Math.max(0, neuron.flash - elapsed / (calm ? 2.5 : 0.9));
     for (const pulse of [...pulses]) {
       const before = pulse.progress;
       // Depois de chegar, todos se apagam no mesmo ritmo
@@ -479,11 +554,11 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
       return visible[Math.floor(Math.random() * visible.length)];
     };
     if (time > nextPulse) {
-      nextPulse = time + PULSE_INTERVAL * (0.5 + Math.random());
+      nextPulse = time + (calm ? CALM.pulseInterval : PULSE_INTERVAL) * (0.5 + Math.random());
       const from = start();
       if (from) fire(from, 4, 1);
     }
-    if (time > nextBolt) {
+    if (!calm && time > nextBolt) {
       nextBolt = time + BOLT_INTERVAL * (0.6 + Math.random());
       const from = start();
       if (from) fire(from, 7, 1.7);
@@ -492,32 +567,32 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
 
   function drawStars() {
     context.clearRect(0, 0, width, height);
-    if (!effects) drawDust();
-    if (effects) drawGalaxy();
+    if (effects || calm) drawGalaxy();
+    else drawDust();
   }
 
   function animate(now: number) {
     frame = requestAnimationFrame(animate);
-    if (now - last < FRAME - 2) return;
+    if (now - last < frameTime - 2) return;
     // Depois de uma pausa, continua de onde parou, sem salto
     const elapsed = Math.min(now - last, 50) / 1000;
     last = now;
 
     time += elapsed;
     moveMouse(elapsed);
-    movePulses(elapsed);
+    if (withPulses) movePulses(elapsed);
     drawStars();
   }
 
   /** A nebulosa se move por CSS, que não ocupa o processador, e para junto com as estrelas. */
   function updateNebula() {
-    nebula.hidden = !effects;
+    nebula.hidden = !effects && !calm;
     nebula.classList.toggle('moving', effects && !paused);
   }
 
   function wake() {
     if (frame || paused || !effects) return;
-    last = performance.now() - FRAME;
+    last = performance.now() - frameTime;
     frame = requestAnimationFrame(animate);
   }
 
@@ -555,20 +630,29 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
   const observer = new ResizeObserver(resize);
   observer.observe(canvases.stars);
   observer.observe(stage);
-  observer.observe(shortcuts);
+  if (shortcuts) observer.observe(shortcuts);
+  const ended = new AbortController();
   // Na janela estreita a página rola, e o centro da galáxia vai junto
   window.addEventListener('scroll', () => {
     drawStars();
     drawVeil();
-  }, { passive: true });
-  window.addEventListener('pointermove', ({ clientX, clientY, pointerType }) => {
+  }, { passive: true, signal: ended.signal });
+  if (!calm) window.addEventListener('pointermove', ({ clientX, clientY, pointerType }) => {
     if (!effects || paused || pointerType === 'touch') return;
     const [fromX, fromY] = mouse.movedAt === -Infinity ? [clientX, clientY] : [mouse.x, mouse.y];
     Object.assign(mouse, { x: clientX, y: clientY, movedAt: time });
     addSparks(fromX, fromY);
-  }, { passive: true });
-  document.documentElement.addEventListener('pointerleave', () => { mouse.movedAt = -Infinity; });
+  }, { passive: true, signal: ended.signal });
+  document.documentElement.addEventListener('pointerleave', () => { mouse.movedAt = -Infinity; }, { signal: ended.signal });
   updateNebula();
   wake();
-  return { setEffects, setPaused };
+  return {
+    setEffects,
+    setPaused,
+    stop() {
+      setPaused(true);
+      observer.disconnect();
+      ended.abort();
+    }
+  };
 }

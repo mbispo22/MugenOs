@@ -1,0 +1,206 @@
+/* Tela cheia do Despertador */
+dialog {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: #000;
+    color: var(--fg-default);
+    cursor: none;
+}
+
+dialog.awake {
+    cursor: default;
+}
+
+dialog:focus-visible {
+    outline: none;
+}
+
+calm-galaxy {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.8;
+}
+
+.center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 0 24px 9vh;
+    text-align: center;
+}
+
+.date {
+    margin: 0;
+    color: var(--fg-soft);
+    font-size: clamp(16px, 2.2vh, 28px);
+    font-weight: 300;
+    letter-spacing: 0.1em;
+}
+
+.time {
+    color: #fff;
+    font-size: min(27vh, 25vw);
+    font-weight: 140;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+}
+
+/* Um tracinho por segundo, como as barras do saldo na página inicial */
+.seconds {
+    display: flex;
+    justify-content: space-between;
+    width: min(40vw, 80vh);
+    min-width: min(420px, 100%);
+    height: clamp(26px, 4.2vh, 56px);
+    margin-top: 1.5vh;
+}
+
+.seconds span {
+    width: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--border-strong);
+    transition: background 0.3s ease;
+}
+
+.seconds .on {
+    background: var(--fg-default);
+}
+
+.passage {
+    max-width: min(92%, 34em);
+    margin: 5vh 0 0;
+    color: var(--fg-soft);
+    font-family: 'Crimson Pro', serif;
+    font-size: clamp(18px, 2.7vh, 34px);
+    font-weight: 300;
+    transition: opacity 1.5s ease;
+}
+
+.passage.leaving {
+    opacity: 0;
+}
+
+.passage[hidden] {
+    display: none;
+}
+
+.passage p {
+    margin: 0;
+    font-style: italic;
+    line-height: 1.4;
+    text-wrap: balance;
+}
+
+.passage cite {
+    display: block;
+    margin-top: 0.7em;
+    color: var(--fg-muted);
+    font-size: 0.82em;
+    font-style: normal;
+}
+
+/* Os botões aparecem com o alarme tocando ou com o mouse em movimento */
+footer {
+    position: absolute;
+    bottom: 6vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.6s ease, visibility 0s 0.6s;
+}
+
+.awake footer,
+.ringing footer {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.25s ease;
+}
+
+.target {
+    margin: 0;
+    color: var(--fg-muted);
+    font-size: 14px;
+}
+
+.ringing .target {
+    color: #fff;
+    font-size: 18px;
+}
+
+.controls {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.controls[hidden] {
+    display: none;
+}
+
+.controls .btn {
+    height: 48px;
+    padding: 0 26px;
+    font-size: 16px;
+    font-weight: 400;
+}
+
+.controls .off {
+    height: 64px;
+    margin-left: 10px;
+    padding: 0 38px;
+    border-color: var(--border-hover);
+    background: var(--bg-badge);
+    font-size: 20px;
+}
+
+/* 無限, a assinatura do app */
+.mugen {
+    position: absolute;
+    right: 32px;
+    bottom: 28px;
+    width: 60px;
+    fill: var(--fg-subtle);
+    opacity: 0.7;
+}
+
+@media (max-width: 859px) {
+    footer {
+        bottom: 90px;
+    }
+
+    .controls {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+}
+
+@media (max-height: 640px) {
+    .center {
+        padding-bottom: 130px;
+    }
+
+    footer {
+        bottom: 16px;
+    }
+
+    .passage {
+        margin-top: 2vh;
+        font-size: 16px;
+    }
+}

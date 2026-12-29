@@ -3,8 +3,11 @@
 const DAY = 24 * 60 * 60 * 1000;
 
 export function today(): string {
-  const now = new Date();
-  return toKey(now.getFullYear(), now.getMonth(), now.getDate());
+  return dateKey(new Date());
+}
+
+export function dateKey(date: Date): string {
+  return toKey(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
 function toKey(year: number, month: number, day: number): string {
