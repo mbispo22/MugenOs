@@ -52,12 +52,15 @@ let page;
 try {
   page = await connect();
   const problems = [];
-  const watch = () => {
+  const watch = async () => {
     page.setDefaultTimeout(30_000);
+    // O app de um pull request é a 0.1.0, então ele oferece a versão já publicada.
+    const later = page.locator('update-banner .later');
+    await page.addLocatorHandler(later, () => later.click());
     page.on('console', message => { if (message.type() === 'error') problems.push(message.text()); });
     page.on('pageerror', error => problems.push(error.message));
   };
-  watch();
+  await watch();
 
   const header = page.locator('app-header .nav-links');
   const rows = page.locator('terminal-panel .screen:not([hidden]) .xterm-rows');
@@ -164,7 +167,7 @@ try {
   console.log('Banco conferido:', DATABASE);
 
   // Tudo continua lá depois de fechar e abrir o app.
-  watch();
+  await watch();
   await page.locator('app-header .nav-links').getByText('Editor').click();
   await page.locator('repository-sidebar').getByText('teste.txt').click();
   await page.locator('file-viewer #content').getByText('texto guardado').waitFor();
@@ -184,7 +187,7 @@ try {
 
   // Voltar a cópia para o lugar traz de volta o que foi apagado.
   page = await reopen(() => copyFileSync(BACKUP, DATABASE));
-  watch();
+  await watch();
   await page.locator('app-header .nav-links').getByText('Radar').click();
   await page.locator('radar-column .card').getByText('Decisão de teste').waitFor();
   await page.locator('app-header .nav-links').getByText('Projetos').click();
