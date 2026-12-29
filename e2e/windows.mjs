@@ -3,7 +3,7 @@
 // O WebView2 precisa estar com a porta de depuração 9222 ligada; veja windows.yml.
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, renameSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { chromium } from 'playwright-core';
@@ -354,6 +354,14 @@ try {
   await page.removeLocatorHandler(ignore);
   await setDay('backup-done', '2020-01-01');
   await setDay('backup-ignored', '2020-01-01');
+  await page.reload();
+  await zips.first().waitFor();
+  await new Promise(resolve => setTimeout(resolve, 2000));
+  if (await reminder.count()) throw new Error('O aviso de backup apareceu mesmo com um zip de hoje.');
+  const backups = join(process.env.USERPROFILE, 'Documents', 'MugenOs Backups');
+  for (const name of readdirSync(backups)) {
+    renameSync(join(backups, name), join(backups, name.replace(/\d{4}-\d{2}-\d{2}/, '2020-01-01')));
+  }
   await page.reload();
   await reminder.getByText('01/01/2020').waitFor();
   await zips.first().waitFor();
