@@ -105,8 +105,15 @@ try {
     `$w = Add-Type -PassThru -Name W -Namespace N -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int m);'; $w::ShowWindow((Get-Process -Id ${app.pid}).MainWindowHandle, ${mode})`]);
   show(6);
   await new Promise(resolve => setTimeout(resolve, 1000));
+  const state = await page.evaluate(async () => ({
+    minimized: await window.__TAURI_INTERNALS__.invoke('plugin:window|is_minimized', { label: 'main' }),
+    visibility: document.visibilityState
+  }));
+  console.log('Janela minimizada:', JSON.stringify(state));
+  if (!state.minimized) throw new Error('O teste não conseguiu minimizar a janela.');
   const minimized = await moves();
   show(9);
+  await new Promise(resolve => setTimeout(resolve, 1000));
   if (minimized) throw new Error('A animação continua com a janela minimizada.');
   if (!await moves()) throw new Error('A animação não voltou depois de restaurar a janela.');
 

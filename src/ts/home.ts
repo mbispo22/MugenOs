@@ -1,3 +1,5 @@
+import { isTauri } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { homeSheet } from './css.ts';
 import { addDays, daysBetween, formatDate, onDayChange, plural, today } from './dates.ts';
 import { select } from './db.ts';
@@ -71,13 +73,18 @@ class HomePage extends HTMLElement {
     this.root.append(stars, symbol, el('main', '',
       el('h1', '', 'MugenOs'), stage, el('div', 'side left', this.money, shortcuts), this.work, this.strip));
     this.render();
-    const setMotion = startScene(stars, symbol, stage, settingsStore.motion);
+    const scene = startScene(stars, symbol, stage, settingsStore.motion);
+    if (isTauri()) {
+      // O WebView pode continuar desenhando com a janela minimizada
+      const appWindow = getCurrentWindow();
+      void appWindow.onResized(async () => scene.setPaused(await appWindow.isMinimized()));
+    }
     // Sem este aviso, a página parada pareceria um defeito
     if (settingsStore.systemReducesMotion && !settingsStore.hasMotionChoice) {
       const hint = el('p', 'hint', 'O Windows pede menos movimento. ', button('Ligar animação', async () => {
         if (!await trySave(() => settingsStore.setMotion({ symbol: true, effects: true }))) return;
         hint.remove();
-        setMotion(settingsStore.motion);
+        scene.setMotion(settingsStore.motion);
       }, 'more'));
       stage.append(hint);
     }

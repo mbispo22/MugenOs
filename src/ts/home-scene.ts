@@ -209,11 +209,14 @@ export interface Motion {
   effects: boolean;
 }
 
-/**
- * Desenha as estrelas na tela toda e o símbolo no centro de `stage`.
- * Devolve a função que troca o que se move.
- */
-export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCanvasElement, stage: HTMLElement, motion: Motion): (motion: Motion) => void {
+export interface Scene {
+  setMotion(motion: Motion): void;
+  /** Para tudo onde está, ou continua. */
+  setPaused(paused: boolean): void;
+}
+
+/** Desenha as estrelas na tela toda e o símbolo no centro de `stage`. */
+export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCanvasElement, stage: HTMLElement, motion: Motion): Scene {
   const context = starsCanvas.getContext('2d')!;
   const symbol = symbolCanvas.getContext('2d')!;
   const glows = { white: createGlow('white'), purple: createGlow('purple') };
@@ -232,6 +235,7 @@ export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCan
   let nextBolt = 1;
   let last = 0;
   let frame = 0;
+  let paused = false;
 
   function drawDust() {
     context.fillStyle = '#fff';
@@ -497,7 +501,7 @@ export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCan
   }
 
   function wake() {
-    if (frame) return;
+    if (frame || paused) return;
     last = performance.now() - FRAME;
     frame = requestAnimationFrame(animate);
   }
@@ -507,6 +511,13 @@ export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCan
     if (!motion.symbol && !motion.effects) target.x = target.y = eased.x = eased.y = 0;
     drawStars();
     drawSymbol();
+    wake();
+  }
+
+  function setPaused(on: boolean) {
+    paused = on;
+    cancelAnimationFrame(frame);
+    frame = 0;
     wake();
   }
 
@@ -542,5 +553,5 @@ export function startScene(starsCanvas: HTMLCanvasElement, symbolCanvas: HTMLCan
     wake();
   });
   wake();
-  return setMotion;
+  return { setMotion, setPaused };
 }
