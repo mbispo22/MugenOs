@@ -13,6 +13,8 @@ const DATA = join(process.env.APPDATA, 'io.github.mbispo22.mugenos');
 const DATABASE = join(DATA, 'mugenos.db');
 const DOWNLOADS = join(process.env.USERPROFILE, 'Downloads');
 const BACKUP = join(process.env.TEMP, 'copia-mugenos.db');
+// Às 23h o app faz um backup sozinho, o que mudaria o teste. O fuso evita essa hora.
+execFileSync('tzutil', ['/s', new Date().getUTCHours() < 18 ? 'UTC' : 'Tokyo Standard Time']);
 let app = open();
 mkdirSync('e2e/telas', { recursive: true });
 
@@ -53,12 +55,16 @@ let page;
 try {
   page = await connect();
   const problems = [];
+  let ignore;
   const watch = async () => {
     page.setDefaultTimeout(30_000);
     // O app de um pull request é a 0.1.0, então ele oferece a versão já publicada.
     // O clique pelo código não tira o foco do terminal.
     const later = page.locator('update-banner .later');
     await page.addLocatorHandler(later, () => later.evaluate(button => button.click()));
+    // Sem nenhum backup, o app avisa já na primeira vez.
+    ignore = page.locator('backup-reminder .later');
+    await page.addLocatorHandler(ignore, () => ignore.evaluate(button => button.click()));
     page.on('console', message => { if (message.type() === 'error') problems.push(message.text()); });
     page.on('pageerror', error => problems.push(error.message));
   };
@@ -321,6 +327,42 @@ try {
   await page.locator('radar-column .card').getByText('Decisão de teste').waitFor();
   await page.locator('app-header').getByLabel('Configurações').click();
   await page.locator('backup-settings li').getByText('antes-de-restaurar').waitFor();
+
+  // Sem backup de ontem nem de hoje, o aviso aparece ao abrir e faz o backup ali mesmo.
+  const zips = page.locator('backup-settings li', { hasText: '.zip' });
+  const reminder = page.locator('backup-reminder');
+  const setDay = (name, day) => page.evaluate(values => window.__TAURI_INTERNALS__.invoke('plugin:sql|execute', {
+    db: 'sqlite:mugenos.db',
+    query: 'INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+    values
+  }), [name, day]);
+  await page.removeLocatorHandler(ignore);
+  await setDay('backup-done', '2020-01-01');
+  await setDay('backup-ignored', '2020-01-01');
+  await page.reload();
+  await reminder.getByText('01/01/2020').waitFor();
+  await zips.first().waitFor();
+  await page.screenshot({ path: 'e2e/telas/aviso-backup.png' });
+  let count = await zips.count();
+  await reminder.getByText('Fazer agora').click();
+  await reminder.waitFor({ state: 'detached' });
+  await zips.nth(count).waitFor();
+  await page.reload();
+  await zips.nth(count).waitFor();
+  if (await reminder.count()) throw new Error('O aviso de backup voltou no mesmo dia.');
+
+  // Às 23h o backup é feito sozinho, uma vez.
+  count = await zips.count();
+  await page.addInitScript(() => { Date.prototype.getHours = () => 23; });
+  await page.reload();
+  await page.locator('dialog.backup-dialog').getByText('Backup das 23h').waitFor();
+  await page.screenshot({ path: 'e2e/telas/backup-23h.png' });
+  await page.locator('dialog.backup-dialog').waitFor({ state: 'detached' });
+  await zips.nth(count).waitFor();
+  await page.reload();
+  await zips.nth(count).waitFor();
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  if (await zips.count() !== count + 1) throw new Error('O backup das 23h rodou mais de uma vez.');
 
   // Nada fica no armazenamento interno do WebView.
   const leftover = await page.evaluate(() => Object.keys(localStorage));

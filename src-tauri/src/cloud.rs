@@ -226,17 +226,35 @@ pub fn cloud_disconnect() -> Result<(), String> {
     }
 }
 
-/// Faz um backup novo, que também fica no computador, e envia.
+#[derive(Serialize)]
+pub struct BackupResult {
+    name: String,
+    /// Se há uma cópia no GitHub.
+    sent: bool,
+    /// Por que a cópia não foi para o GitHub, quando deveria ter ido.
+    warning: Option<String>,
+}
+
+/// Faz um backup em duas vias: no computador e, se conectado, no GitHub.
+/// O zip local continua valendo quando o envio falha.
 #[tauri::command]
-pub async fn cloud_send(app: AppHandle, busy: State<'_, Busy>) -> Result<Backup, String> {
-    let github = connected()?;
-    let backup = backup::backup_create(app, busy).await?;
+pub async fn backup_create(app: AppHandle, busy: State<'_, Busy>) -> Result<BackupResult, String> {
+    let backup = backup::create(app, busy).await?;
+    let sent = send_copy(&backup).await;
+    Ok(BackupResult {
+        name: backup.name,
+        sent: sent == Ok(true),
+        warning: sent.err().map(|error| format!("O backup ficou só neste computador. {error}")),
+    })
+}
+
+async fn send_copy(backup: &Backup) -> Result<bool, String> {
+    if saved()?.is_none() {
+        return Ok(false);
+    }
     let content = fs::read(&backup.path).map_err(text)?;
-    github
-        .upload(&backup.name, content)
-        .await
-        .map_err(|error| format!("O backup ficou só neste computador. {error}"))?;
-    Ok(backup)
+    connected()?.upload(&backup.name, content).await?;
+    Ok(true)
 }
 
 #[tauri::command]

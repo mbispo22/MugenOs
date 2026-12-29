@@ -182,8 +182,8 @@ pub fn backup_list(app: AppHandle) -> Result<Vec<Backup>, String> {
     list(&folder(&app)?).map_err(text)
 }
 
-#[tauri::command]
-pub async fn backup_create(app: AppHandle, busy: State<'_, Busy>) -> Result<Backup, String> {
+/// Salva um zip novo na pasta dos backups.
+pub async fn create(app: AppHandle, busy: State<'_, Busy>) -> Result<Backup, String> {
     let _guard = busy.0.lock().await;
     let copy = data(&app, "copia-para-backup.db")?;
     let name = format!("MugenOs-{}", timestamp().await.map_err(text)?);

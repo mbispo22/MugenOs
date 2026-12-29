@@ -1,5 +1,6 @@
 import { isTauri } from '@tauri-apps/api/core';
 import { check } from '@tauri-apps/plugin-updater';
+import { showBanner } from './banners.ts';
 import { controlsSheet, updateBannerSheet } from './css.ts';
 
 /** Guardado só até o app fechar, para não procurar de novo a cada troca de página. */
@@ -88,7 +89,7 @@ async function showUpdate() {
     if (!version) return;
     const banner = document.createElement('update-banner') as UpdateBanner;
     banner.version = version;
-    document.body.append(banner);
+    showBanner(banner);
   } catch (error) {
     // Sem internet, por exemplo. Tenta de novo depois, sem incomodar.
     console.info('Não foi possível procurar atualizações:', error);

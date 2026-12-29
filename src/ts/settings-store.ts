@@ -1,6 +1,9 @@
 import { execute, select } from './db.ts';
 import type { Motion } from './home-scene.ts';
 
+/** Último backup completo, último backup automático e último aviso ignorado. */
+type BackupDay = 'backup-done' | 'backup-auto' | 'backup-ignored';
+
 /** Preferências do app, uma por linha. Sem a linha, vale o padrão. */
 class SettingsStore {
   private values = new Map<string, string>();
@@ -34,6 +37,22 @@ class SettingsStore {
        ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
       values);
     this.values.set('symbol', values[0]).set('effects', values[1]);
+  }
+
+  /** Dias guardados como AAAA-MM-DD, para o backup diário. */
+  getDay(name: BackupDay): string | undefined {
+    return this.values.get(name);
+  }
+
+  async setDay(name: BackupDay, day: string) {
+    await this.set(name, day);
+  }
+
+  private async set(key: string, value: string) {
+    await execute(
+      'INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+      [key, value]);
+    this.values.set(key, value);
   }
 }
 
