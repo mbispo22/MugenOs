@@ -10,7 +10,7 @@ nav {
 }
 
 .group-title {
-    padding: 0 10px 6px;
+    padding: 0 12px 6px;
     font-size: 13px;
     font-weight: 500;
 }
@@ -18,11 +18,10 @@ nav {
 .item {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 32px;
-    padding: 0 10px;
-    border-radius: var(--radius);
+    gap: 10px;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: var(--radius-pill);
     color: var(--fg-muted);
     font-size: 14px;
 }

@@ -2,7 +2,7 @@ import { execute, select } from './db.ts';
 
 /** O que se move na página inicial. */
 export interface Motion {
-  /** 無限 é escrito a pincel ao abrir. Sem isso, já aparece pronto. */
+  /** O relógio surge aos poucos ao abrir o app. Sem isso, já aparece pronto. */
   symbol: boolean;
   /** A galáxia. Sem ela, ficam só algumas estrelas paradas. */
   effects: boolean;
@@ -44,6 +44,15 @@ class SettingsStore {
        ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
       values);
     this.values.set('symbol', values[0]).set('effects', values[1]);
+  }
+
+  /** Posição da última passagem mostrada na página inicial, ou -1. */
+  get passage(): number {
+    return Number(this.values.get('passage') ?? -1);
+  }
+
+  async setPassage(index: number) {
+    await this.set('passage', String(index));
   }
 
   /** Dias guardados como AAAA-MM-DD, para o backup diário. */

@@ -1,6 +1,7 @@
 import { controlsSheet, radarSheet } from './css.ts';
 import { daysBetween, formatDate, onDayChange, plural, today } from './dates.ts';
 import { button, el, onSubmit, trySave } from './dom.ts';
+import { icon, type IconName } from './icons.ts';
 import { radarStore, type RadarColumn, type RadarItem } from './radar-store.ts';
 
 interface Field {
@@ -15,6 +16,7 @@ interface Field {
 
 interface Column {
   title: string;
+  icon: IconName;
   description: string;
   empty: string;
   fields: Field[];
@@ -34,6 +36,7 @@ function deadline(date: string): string {
 const COLUMNS: Record<RadarColumn, Column> = {
   vence: {
     title: 'Vence',
+    icon: 'calendar-clock',
     description: 'Prazos externos com data.',
     empty: 'Nenhum prazo.',
     fields: [TITLE, { name: 'date', label: 'Data', type: 'date', required: true }],
@@ -47,6 +50,7 @@ const COLUMNS: Record<RadarColumn, Column> = {
   },
   espera: {
     title: 'Espera',
+    icon: 'hourglass',
     description: 'O que depende de outra pessoa.',
     empty: 'Ninguém te devendo resposta.',
     fields: [
@@ -70,6 +74,7 @@ const COLUMNS: Record<RadarColumn, Column> = {
   },
   decidi: {
     title: 'Decidi e não executei',
+    icon: 'git-fork',
     description: 'Decisão tomada, falta fazer.',
     empty: 'Nenhuma decisão parada.',
     fields: [TITLE, { name: 'nextStep', label: 'Próximo passo', type: 'text' }],
@@ -90,10 +95,10 @@ class RadarColumnElement extends HTMLElement {
 
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, radarSheet];
-    const add = button('Adicionar', () => this.openForm());
+    const add = button('Adicionar', () => this.openForm(), 'btn btn-small', 'plus');
     add.setAttribute('aria-label', `Adicionar em ${this.column.title}`);
     this.root.append(
-      el('div', 'heading', el('h2', '', this.column.title), add),
+      el('div', 'heading', el('h2', '', icon(this.column.icon, 18), this.column.title), add),
       el('p', 'description', this.column.description),
       this.formSlot,
       this.list);
@@ -115,8 +120,8 @@ class RadarColumnElement extends HTMLElement {
       el('h3', '', item.title),
       ...lines,
       el('div', 'actions',
-        button('Concluir', () => trySave(() => radarStore.remove(item.id))),
-        button('Editar', () => this.openForm(item))));
+        button('Concluir', () => trySave(() => radarStore.remove(item.id)), 'btn btn-small', 'check'),
+        button('Editar', () => this.openForm(item), 'btn btn-small', 'pencil')));
   }
 
   private openForm(item?: RadarItem) {

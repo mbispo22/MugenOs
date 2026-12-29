@@ -1,5 +1,7 @@
 import { controlsSheet, settingsSheet } from './css.ts';
 import { el, trySave } from './dom.ts';
+import { icon } from './icons.ts';
+import { BIBLE_CREDIT } from './passages.ts';
 import { settingsStore, type Motion } from './settings-store.ts';
 
 class AppearanceSettings extends HTMLElement {
@@ -8,9 +10,10 @@ class AppearanceSettings extends HTMLElement {
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, settingsSheet];
     const panel = el('section', 'panel',
-      el('h2', '', 'Página inicial'),
-      this.option('symbol', 'Escrita de 無限', 'Ao abrir, 無限 é escrito a pincel, traço por traço.'),
-      this.option('effects', 'Efeitos de imagem', 'Uma galáxia viva ao fundo, com sinapses e raios. O mouse realça as partículas.'));
+      el('h2', '', icon('house', 18), 'Página inicial'),
+      this.option('symbol', 'Entrada do relógio', 'Ao abrir o app, o relógio surge aos poucos, e a passagem vem depois.'),
+      this.option('effects', 'Efeitos de imagem', 'Uma galáxia viva ao fundo, com sinapses e raios. O mouse realça as partículas.'),
+      el('p', 'details', BIBLE_CREDIT));
     if (settingsStore.systemReducesMotion) {
       panel.append(el('p', 'details', 'O Windows está com os efeitos de animação desligados. O que você escolher aqui vale mesmo assim.'));
     }

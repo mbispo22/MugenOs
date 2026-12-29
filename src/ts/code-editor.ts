@@ -23,13 +23,13 @@ const theme = EditorView.theme({
 }, { dark: true });
 
 const colors = HighlightStyle.define([
-  { tag: tags.heading, color: 'var(--info-fg)', fontWeight: '600' },
+  { tag: tags.heading, color: '#fff', fontWeight: '700' },
   { tag: tags.strong, fontWeight: '700' },
   { tag: tags.emphasis, fontStyle: 'italic' },
   { tag: tags.strikethrough, textDecoration: 'line-through' },
-  { tag: [tags.link, tags.url], color: 'var(--accent)' },
-  { tag: tags.monospace, color: 'var(--success-fg)' },
-  { tag: tags.atom, color: 'var(--warning-fg)' },
+  { tag: [tags.link, tags.url], color: 'var(--fg-soft)', textDecoration: 'underline' },
+  { tag: tags.monospace, color: 'var(--fg-soft)' },
+  { tag: tags.atom, color: 'var(--fg-default)' },
   { tag: tags.quote, color: 'var(--fg-muted)' },
   { tag: [tags.processingInstruction, tags.contentSeparator], color: 'var(--fg-subtle)' }
 ]);

@@ -2,6 +2,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { check } from '@tauri-apps/plugin-updater';
 import { showBanner } from './banners.ts';
 import { controlsSheet, updateBannerSheet } from './css.ts';
+import { iconHtml } from './icons.ts';
 
 /** Guardado só até o app fechar, para não procurar de novo a cada troca de página. */
 const STATE_KEY = 'mugenUpdate';
@@ -20,14 +21,14 @@ class UpdateBanner extends HTMLElement {
     this.root.adoptedStyleSheets = [controlsSheet, updateBannerSheet];
     this.root.innerHTML = `
       <section class="banner" role="status">
-        <h2></h2>
+        <h2>${iconHtml('download', 18)}<span></span></h2>
         <p>Salve o que estiver aberto no Editor. O app vai fechar, encerrar os terminais e abrir de novo atualizado.</p>
         <div class="actions">
           <button type="button" class="btn later">Depois</button>
           <button type="button" class="btn btn-primary install">Atualizar</button>
         </div>
       </section>`;
-    this.root.querySelector('h2')!.textContent = `MugenOs ${this.version} disponível`;
+    this.root.querySelector('h2 span')!.textContent = `MugenOs ${this.version} disponível`;
     this.root.querySelector('.later')!.addEventListener('click', () => {
       saveState({ checkedAt: Date.now(), version: null });
       this.remove();

@@ -4,6 +4,7 @@ import { showBanner } from './banners.ts';
 import { controlsSheet, updateBannerSheet } from './css.ts';
 import { addDays, formatDate, today } from './dates.ts';
 import { button, el } from './dom.ts';
+import { icon } from './icons.ts';
 import { settingsStore } from './settings-store.ts';
 
 const HOUR = 23;
@@ -42,7 +43,7 @@ class BackupReminder extends HTMLElement {
         now.textContent = 'Tentar de novo';
       }
     }, 'btn btn-primary');
-    const banner = el('section', 'banner', el('h2', '', this.heading), message, el('div', 'actions', later, now));
+    const banner = el('section', 'banner', el('h2', '', icon('archive', 18), this.heading), message, el('div', 'actions', later, now));
     banner.setAttribute('role', 'status');
     this.root.append(banner);
   }
@@ -63,7 +64,7 @@ async function automatic() {
   await settingsStore.setDay('backup-auto', today());
   document.querySelector('backup-reminder')?.remove();
   const dialog: HTMLDialogElement = el('dialog', 'backup-dialog',
-    el('h2', '', `Backup das ${HOUR}h`),
+    el('h2', '', icon('archive', 20), `Backup das ${HOUR}h`),
     el('p', '', 'Salvando seus módulos. Leva alguns segundos, e nada do que está aberto se perde.'),
     // Com a internet lenta, a pessoa não precisa esperar o envio.
     button('Continuar usando o app', () => dialog.close(), ''));

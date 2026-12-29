@@ -1,4 +1,6 @@
 // Sistema de notificações melhorado para MugenOs
+import { iconHtml } from './icons.ts';
+
 type NotificationType = 'success' | 'error' | 'warning' | 'info';
 
 class NotificationSystem {
@@ -62,17 +64,17 @@ class NotificationSystem {
         `;
 
         const icons = {
-            success: '✓',
-            error: '✕',
-            warning: '⚠',
-            info: 'ℹ'
-        };
+            success: 'circle-check',
+            error: 'circle-x',
+            warning: 'triangle-alert',
+            info: 'info'
+        } as const;
 
         notification.innerHTML = `
             <div style="display: flex; align-items: center; gap: 12px;">
-                <span style="color: ${this.getTypeColor(type)};">${icons[type]}</span>
+                <span style="display: flex; color: ${this.getTypeColor(type)};">${iconHtml(icons[type], 18)}</span>
                 <span class="message" style="flex: 1; min-width: 0; overflow-wrap: anywhere;"></span>
-                <button style="background: none; border: none; color: var(--fg-muted); cursor: pointer; font-size: 16px;" aria-label="Fechar aviso">&times;</button>
+                <button style="background: none; border: none; color: var(--fg-muted); cursor: pointer; display: flex; padding: 0;" aria-label="Fechar aviso">${iconHtml('x')}</button>
             </div>
         `;
 

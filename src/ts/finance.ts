@@ -1,6 +1,7 @@
 import { controlsSheet, financeSheet, projectStatsSheet } from './css.ts';
 import { formatDate, onDayChange, today } from './dates.ts';
 import { button, deleteButton, el, onSubmit, trySave } from './dom.ts';
+import { icon, iconHtml } from './icons.ts';
 import { CATEGORIES, financeStore, formatMoney, parseMoney, type Bill, type Category, type EntryType, type FlowItem } from './finance-store.ts';
 
 const notify = (message: string, type: 'success' | 'error' = 'success') => window.notifications?.show(message, type);
@@ -36,19 +37,19 @@ class FinanceSummary extends HTMLElement {
     const balance = el('div', 'stat-card');
     const showBalance = () => balance.replaceChildren(
       money(current, 'stat-number'),
-      el('div', 'stat-label', financeStore.hasBalance ? 'Saldo hoje' : 'Informe quanto você tem hoje'),
-      button('Editar saldo', () => balance.replaceChildren(this.balanceForm(current, showBalance)))
+      el('div', 'stat-label', icon('wallet', 15), financeStore.hasBalance ? 'Saldo hoje' : 'Informe quanto você tem hoje'),
+      button('Editar saldo', () => balance.replaceChildren(this.balanceForm(current, showBalance)), 'btn btn-small', 'pencil')
     );
     showBalance();
 
     const lowestCard = el('div', 'stat-card',
       money(lowest.balance, 'stat-number'),
-      el('div', `stat-label ${negative ? 'negative' : ''}`, `Menor saldo, em ${formatDate(lowest.date)}`));
+      el('div', `stat-label ${negative ? 'negative' : ''}`, icon('trending-down', 15), `Menor saldo, em ${formatDate(lowest.date)}`));
     lowestCard.id = 'lowest';
 
     this.root.replaceChildren(el('div', 'stats',
       balance,
-      el('div', 'stat-card', money(projected, 'stat-number'), el('div', 'stat-label', 'Saldo em 30 dias')),
+      el('div', 'stat-card', money(projected, 'stat-number'), el('div', 'stat-label', icon('calendar-clock', 15), 'Saldo em 30 dias')),
       lowestCard));
     this.root.querySelector<HTMLInputElement>('#balance')?.focus();
   }
@@ -87,7 +88,7 @@ class QuickEntry extends HTMLElement {
           <label><input type="radio" name="type" value="entrada">Entrada</label>
         </fieldset>
         <div class="form-group"><label for="date">Data</label><input type="date" id="date" max="9999-12-31"></div>
-        <button type="submit" class="btn btn-primary">Lançar</button>
+        <button type="submit" class="btn btn-primary">${iconHtml('plus')}Lançar</button>
       </form>`;
 
     const form = this.root.querySelector('form')!;
@@ -162,9 +163,9 @@ class FinanceFlow extends HTMLElement {
 
     const actions = el('div', 'actions');
     if (item.settled) {
-      actions.append(button('Desfazer', () => trySave(() => financeStore.unsettle(item.entry!))));
+      actions.append(button('Desfazer', () => trySave(() => financeStore.unsettle(item.entry!)), 'btn btn-small', 'undo-2'));
     } else {
-      actions.append(button(income ? 'Marcar recebido' : 'Marcar pago', () => trySave(() => financeStore.settle(item))));
+      actions.append(button(income ? 'Marcar recebido' : 'Marcar pago', () => trySave(() => financeStore.settle(item)), 'btn btn-small', 'check'));
     }
     // O pagamento de uma conta fixa sai por Desfazer, e a conta em si sai pela lista de contas
     if (item.entry && !item.entry.billId) {
@@ -193,7 +194,7 @@ class FinanceBills extends HTMLElement {
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, financeSheet];
     this.root.append(
-      el('div', 'heading', el('h2', '', 'Fixas e dívidas'), button('Adicionar conta', () => this.openForm(), 'btn')),
+      el('div', 'heading', el('h2', '', icon('receipt-text', 20), 'Fixas e dívidas'), button('Adicionar conta', () => this.openForm(), 'btn', 'plus')),
       this.formSlot,
       this.list);
     this.render();
@@ -230,10 +231,10 @@ class FinanceBills extends HTMLElement {
     if (status !== 'pago') {
       actions.append(button('Marcar pago', async () => {
         if (await trySave(() => financeStore.payBill(bill, month))) notify('Pago e lançado no fluxo');
-      }));
+      }, 'btn btn-small', 'check'));
     }
     actions.append(
-      button('Editar', () => this.openForm(bill)),
+      button('Editar', () => this.openForm(bill), 'btn btn-small', 'pencil'),
       deleteButton(() => trySave(() => financeStore.deleteBill(bill.id))));
 
     return el('tr', '',

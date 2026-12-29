@@ -52,7 +52,7 @@
 }
 
 .card.warning {
-    border-color: var(--warning-fg);
+    border-color: color-mix(in srgb, var(--warning-fg) 40%, var(--border-default));
 }
 
 .warning .highlight {
@@ -60,8 +60,7 @@
 }
 
 .card.danger {
-    border-color: var(--danger-fg);
-    background: var(--danger-bg);
+    border-color: color-mix(in srgb, var(--danger-fg) 40%, var(--border-default));
 }
 
 .danger .highlight {
