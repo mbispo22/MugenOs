@@ -8,7 +8,7 @@
 
 **Um sistema infinito para a sua organização pessoal.**
 
-O MugenOs é um aplicativo para Windows que reúne seus projetos, seus arquivos de texto, suas finanças, seus prazos e pendências e um terminal PowerShell na mesma janela. Ele roda inteiro no seu computador: não tem servidor, não pede login e funciona sem internet.
+O MugenOs é um aplicativo para Windows que reúne seus projetos, seus arquivos de texto, suas finanças, seus prazos e pendências e um terminal PowerShell na mesma janela. Ele roda inteiro no seu computador: não tem servidor, não pede login e funciona sem internet. Só a atualização e a cópia do backup no GitHub, que é opcional, usam a rede.
 
 ## ✨ Módulos
 
@@ -73,8 +73,10 @@ Projetos, Editor, Finanças e Radar guardam tudo em um banco SQLite só, neste a
 
 Para chegar nele, aperte Win+R, cole `%APPDATA%\io.github.mbispo22.mugenos` e aperte Enter.
 
-- **Fazer backup:** feche o MugenOs e copie `mugenos.db`. Não há outro arquivo para levar junto.
-- **Restaurar:** feche o MugenOs e coloque a cópia no lugar do arquivo, com o mesmo nome.
+- **Fazer backup:** clique na engrenagem do cabeçalho e em **Fazer backup agora**. O app salva um zip em `Documentos\MugenOs Backups`, sem precisar fechar nada. O zip não tem senha.
+- **Cópia no GitHub:** a mesma tela envia o backup para um repositório privado seu, separado deste. O app recusa um repositório público. O token fica no Gerenciador de Credenciais do Windows, fora do banco e do zip.
+- **Restaurar:** na mesma tela, escolha um backup do computador, do GitHub ou outro zip. O app guarda os dados atuais em mais um zip, troca tudo e abre de novo.
+- **Sem o app:** o zip contém só o `mugenos.db`. Com o MugenOs fechado, dá para colocar esse arquivo no lugar do atual.
 - **Atualizar o app** não mexe no banco. Ao **desinstalar**, a opção de apagar os dados do aplicativo apaga o banco também.
 
 ## 🔄 De site para aplicativo
@@ -157,6 +159,8 @@ Para mexer só na interface, basta o Node.js. As tabelas do banco ficam em `src-
 - [x] Módulo Radar, no lugar de Compromissos
 - [x] Banco SQLite único para todos os módulos
 - [x] Editor de Markdown com divisão da tela, exportação e terminal
+- [x] Backup em zip e restauração
+- [x] Cópia do backup em um repositório privado do GitHub
 
 ## ⛩️ Filosofia
 

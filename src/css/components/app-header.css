@@ -52,6 +52,17 @@
     margin-left: auto;
 }
 
+.icon-btn {
+    width: 36px;
+    padding: 0;
+    color: var(--fg-muted);
+}
+
+.icon-btn:hover,
+.icon-btn[aria-current='page'] {
+    color: var(--fg-default);
+}
+
 .menu-btn {
     display: none;
     width: 44px;
@@ -65,6 +76,11 @@
     }
 
     .nav-actions .btn-primary {
+        height: 44px;
+    }
+
+    .icon-btn {
+        width: 44px;
         height: 44px;
     }
 

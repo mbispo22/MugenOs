@@ -67,6 +67,9 @@ class AppHeader extends HTMLElement {
           </nav>
           <div class="nav-actions">
             <a href="Project.html#novo" class="btn btn-primary">Novo projeto</a>
+            <a href="Settings.html" class="btn icon-btn" aria-label="Configurações" title="Configurações"${current('Settings.html')}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10.3 3h3.4l.5 2.6 1.6.9 2.5-.9 1.7 3-2 1.7v1.9l2 1.7-1.7 3-2.5-.9-1.6.9-.5 2.6h-3.4l-.5-2.6-1.6-.9-2.5.9-1.7-3 2-1.7v-1.9l-2-1.7 1.7-3 2.5.9 1.6-.9.5-2.6Z"/></svg>
+            </a>
             <button type="button" class="btn menu-btn" aria-label="Menu" aria-expanded="false">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.5"><path d="M2 6h14M2 12h14"/></svg>
             </button>
@@ -113,6 +116,10 @@ class AppSidebar extends HTMLElement {
         <div>
           <div class="group-title">Arquivos</div>
           ${this.renderFiles(filesStore.getTree())}
+        </div>
+        <div>
+          <div class="group-title">Sistema</div>
+          <a class="item" href="Settings.html"${current('Settings.html')}>Configurações${CHEVRON}</a>
         </div>
       </nav>`;
   }
