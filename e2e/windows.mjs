@@ -1,29 +1,29 @@
 // Abre o app instalado no Windows e usa o terminal como uma pessoa usaria.
 // Uso: node e2e/windows.mjs <caminho do mugenos.exe>
+// O WebView2 precisa estar com a porta de depuração 9222 ligada; veja windows.yml.
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
 const PORT = 9222;
-const app = spawn(process.argv[2], {
-  env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` },
-  stdio: 'inherit'
-});
+const app = spawn(process.argv[2], { stdio: 'inherit' });
+app.on('exit', code => console.log(`O app fechou com o código ${code}.`));
 mkdirSync('e2e/telas', { recursive: true });
 
 async function connect() {
+  let reason;
   for (let attempt = 0; attempt < 60; attempt++) {
     try {
       const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
       const page = browser.contexts()[0]?.pages()[0];
       if (page) return page;
       await browser.close();
-    } catch {
-      // O WebView2 ainda está abrindo.
+    } catch (error) {
+      reason = error; // Normal enquanto o WebView2 ainda está abrindo.
     }
     await new Promise(resolve => setTimeout(resolve, 500));
   }
-  throw new Error('O app não abriu.');
+  throw new Error('Não consegui controlar o app.', { cause: reason });
 }
 
 let page;
