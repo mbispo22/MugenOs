@@ -115,12 +115,12 @@ try {
   await page.locator('edit-project-modal button[type=submit]').click();
   await page.locator('project-card').getByText('Projeto editado').waitFor();
 
-  // Editor: cria um arquivo de texto. Concluir trava o arquivo de novo.
+  // Editor: cria um arquivo. Concluir trava o arquivo de novo.
   await page.locator('app-header .nav-links').getByText('Editor').click();
   const viewer = page.locator('file-viewer');
   const explorer = page.locator('repository-sidebar');
   await explorer.locator('#newFileBtn').click();
-  await viewer.locator('#fileName').fill('teste.txt');
+  await viewer.locator('#fileName').fill('teste.md');
   await viewer.locator('.cm-content').fill('texto guardado');
   await viewer.locator('#saveBtn').click();
   await viewer.locator('#editBtn').waitFor();
@@ -158,7 +158,7 @@ try {
   await explorer.locator('#newFolderBtn').click();
   await explorer.getByLabel('Nome da pasta').fill('Estudos');
   await explorer.getByLabel('Nome da pasta').press('Enter');
-  const folder = explorer.locator('li', { has: page.getByRole('button', { name: 'Estudos', exact: true }) });
+  const folder = explorer.locator('li', { has: page.getByRole('button', { name: 'Estudos', exact: true }) }).last();
   await explorer.getByRole('button', { name: 'Novo arquivo em Estudos' }).click();
   await folder.getByText('Sem título.md').waitFor();
   await viewer.locator('#saveBtn').click();
@@ -169,6 +169,19 @@ try {
   await explorer.getByRole('button', { name: 'Estudos', exact: true }).click();
   await explorer.getByText('Caderno.md').waitFor({ state: 'detached' });
   await explorer.getByRole('button', { name: 'Estudos', exact: true }).click();
+
+  // Importa pela pasta, com o botão direito, e devolve para a Raiz.
+  await explorer.getByRole('button', { name: 'Estudos', exact: true }).click({ button: 'right' });
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), explorer.getByRole('menuitem', { name: 'Importar .md' }).click()]);
+  await chooser.setFiles(join(DOWNLOADS, 'Caderno.md'));
+  await folder.getByText('Caderno 2.md').waitFor();
+  await explorer.getByRole('button', { name: 'Caderno 2.md', exact: true }).click({ button: 'right' });
+  await page.screenshot({ path: 'e2e/telas/menu.png' });
+  await explorer.getByRole('menuitem', { name: 'Mover para a Raiz' }).click();
+  await folder.getByText('Caderno 2.md').waitFor({ state: 'detached' });
+  await explorer.getByRole('button', { name: 'Apagar Caderno 2.md' }).click();
+  await explorer.getByText('Sim, apagar').click();
+  await explorer.getByText('Caderno 2.md').waitFor({ state: 'detached' });
 
   // Apagar pela lixeira da lista.
   await explorer.getByRole('button', { name: 'Apagar Caderno.md' }).click();
@@ -214,7 +227,7 @@ try {
   const copy = new DatabaseSync(BACKUP, { readOnly: true });
   const found = copy.prepare(`
     SELECT (SELECT name FROM projects) AS project,
-           (SELECT content FROM files WHERE name = 'teste.txt') AS file,
+           (SELECT content FROM files WHERE name = 'teste.md') AS file,
            (SELECT group_concat(amount) FROM finance_entries) AS entries,
            (SELECT initial FROM finance_balance) AS balance,
            (SELECT title FROM radar_items) AS radar`).get();
@@ -226,7 +239,7 @@ try {
   // Tudo continua lá depois de fechar e abrir o app.
   await watch();
   await page.locator('app-header .nav-links').getByText('Editor').click();
-  await page.locator('repository-sidebar').getByText('teste.txt').click();
+  await page.locator('repository-sidebar').getByText('teste.md').click();
   await page.locator('file-viewer #content').getByText('texto guardado').waitFor();
   await page.locator('app-header .nav-links').getByText('Finanças').click();
   await page.locator('finance-summary').getByText('-R$').first().waitFor();

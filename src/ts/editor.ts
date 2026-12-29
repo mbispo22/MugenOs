@@ -22,6 +22,7 @@ const TRASH_ICON = icon('<path d="M2.5 4.2h11M6 4V2.3h4V4M4 4.4l.6 9.3h6.8l.6-9.
 const PLUS_ICON = icon('<path d="M8 3v10M3 8h10"/>');
 const NEW_FOLDER_ICON = icon('<path d="M1.8 3.3h4.4l1.4 1.6h6.6v8H1.8v-9.6ZM8 7v4M6 9h4"/>');
 const PENCIL_ICON = icon('<path d="m2.5 13.5.7-3L10.5 3.2l2.3 2.3-7.3 7.3-3 .7Z"/>');
+const IMPORT_ICON = icon('<path d="M8 10.2v-8M4.8 5 8 1.8 11.2 5M2.5 9.5v4h11v-4"/>');
 const CHEVRON = icon('<path d="M6 4l4 4-4 4"/>');
 const COPY_ICON = icon('<path d="M5.5 5.5h8v8h-8zM10.5 5V2.5h-8v8H5"/>');
 const SAVE_ICON = icon('<path d="M8 2v8M4.8 7 8 10.2 11.2 7M2.5 13.5h11"/>');
@@ -45,6 +46,79 @@ const createFileIn = (parentId?: string) => trySave(async () => {
 });
 const createFile = once(() => createFileIn());
 
+const ROOT = 'raiz';
+const EXTENSION = /\.(md|markdown|txt)$/i;
+
+/** O Editor trabalha só com .md: "nota" e "nota.txt" viram "nota.md". */
+const markdownName = (name: string) => /\.(md|markdown)$/i.test(name) ? name : `${name.replace(EXTENSION, '')}.md`;
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (error) {
+    console.error(error);
+    window.notifications.show('Não foi possível copiar', 'error');
+    return false;
+  }
+}
+
+async function exportFile(format: 'md' | 'pdf', fileName: string, content: string) {
+  if (!isTauri()) {
+    window.notifications.show('Exportar funciona só no aplicativo.', 'info');
+    return;
+  }
+  const name = fileName.replace(EXTENSION, '');
+  // O WebView imprime a página inteira; print.css deixa só este elemento
+  const page = el('article', 'markdown print-page');
+  try {
+    let saved: string;
+    if (format === 'md') {
+      saved = await invoke<string>('export_markdown', { name, content });
+    } else {
+      renderFile(page, fileName, content);
+      document.body.append(page);
+      saved = await invoke<string>('export_pdf', { name });
+    }
+    window.notifications.show(`Salvo em Downloads: ${saved}`, 'success');
+  } catch (error) {
+    console.error(error);
+    window.notifications.show('Não foi possível exportar o arquivo', 'error');
+  } finally {
+    page.remove();
+  }
+}
+
+async function readText(file: File): Promise<string> {
+  const bytes = await file.arrayBuffer();
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    text = new TextDecoder('windows-1252').decode(bytes); // Arquivos antigos do Windows
+  }
+  return text.replace(/\r\n?/g, '\n');
+}
+
+/** Copia arquivos .md do computador para dentro do Editor. Os originais não mudam. */
+async function importFiles(files: File[], parentId?: string) {
+  const accepted = files.filter(file => /\.(md|markdown)$/i.test(file.name));
+  if (accepted.length < files.length) window.notifications.show('O Editor importa só arquivos .md', 'warning');
+  let first: string | undefined;
+  let total = 0;
+  const saved = await trySave(async () => {
+    for (const file of accepted) {
+      const content = await readText(file);
+      const name = filesStore.freeName(parentId, file.name.replace(EXTENSION, ''));
+      const id = await filesStore.add('file', name, parentId, content);
+      first ??= id;
+      total++;
+    }
+  });
+  if (first) requestOpen(first);
+  if (saved && total) window.notifications.show(total === 1 ? 'Arquivo importado' : `${total} arquivos importados`, 'success');
+}
+
 function iconButton(svg: string, label: string, key: string, onClick: () => unknown, className = ''): HTMLButtonElement {
   const element = el('button', `icon-btn ${className}`);
   element.type = 'button';
@@ -56,8 +130,9 @@ function iconButton(svg: string, label: string, key: string, onClick: () => unkn
   return element;
 }
 
-/** Nome de pasta sendo digitado: de uma pasta nova (sem id) ou de uma que já existe. */
+/** Nome sendo digitado na lista: de uma pasta nova (sem id) ou de um item que já existe. */
 interface Naming {
+  type: FileNode['type'];
   id?: string;
   parentId?: string;
   input: HTMLInputElement;
@@ -71,23 +146,37 @@ class RepositorySidebar extends HTMLElement {
   private naming: Naming | null = null;
   private draggingId: string | null = null;
   private rendering = false;
+  private picker = el('input');
+  private importTo?: string;
   private closed = new Set<string>(JSON.parse(sessionStorage.getItem(CLOSED_KEY) ?? '[]') as string[]);
 
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, repositorySidebarSheet];
-    const addFile = iconButton(PLUS_ICON, 'Novo arquivo', 'new-file', createFile);
-    addFile.id = 'newFileBtn';
-    const addFolder = iconButton(NEW_FOLDER_ICON, 'Nova pasta', 'new-folder', () => this.startNaming());
-    addFolder.id = 'newFolderBtn';
-    this.root.replaceChildren(
-      el('div', 'sidebar-header', el('span', '', 'Arquivos'), el('span', 'header-buttons', addFile, addFolder)), this.list);
+    const importBtn = el('button', 'btn btn-small');
+    importBtn.id = 'importBtn';
+    importBtn.type = 'button';
+    importBtn.title = 'Importar arquivos .md para a Raiz';
+    importBtn.innerHTML = `${IMPORT_ICON}Importar`;
+    importBtn.addEventListener('click', () => this.chooseImport());
+    this.picker.type = 'file';
+    this.picker.id = 'importInput';
+    this.picker.accept = '.md,.markdown';
+    this.picker.multiple = true;
+    this.picker.hidden = true;
+    this.picker.addEventListener('change', () => {
+      const files = [...this.picker.files ?? []];
+      this.picker.value = ''; // Para poder escolher o mesmo arquivo de novo
+      void importFiles(files, this.importTo);
+    });
+    this.root.replaceChildren(el('div', 'sidebar-header', el('span', '', 'Arquivos'), importBtn), this.list, this.picker);
+    this.list.addEventListener('contextmenu', event => this.openMenu(event));
     this.acceptDrop(this.list);
     this.render();
     filesStore.addEventListener('change', () => this.render());
     window.addEventListener('file-opened', event => {
       this.openId = event.detail.id;
       // O arquivo aberto precisa aparecer na lista
-      if (this.openId) for (const folder of filesStore.foldersAround(this.openId)) this.closed.delete(folder);
+      if (this.openId) for (const folder of [ROOT, ...filesStore.foldersAround(this.openId)]) this.closed.delete(folder);
       this.saveClosed();
       this.render();
     });
@@ -98,7 +187,9 @@ class RepositorySidebar extends HTMLElement {
     const focused = (this.root.activeElement as HTMLElement | null)?.dataset.key;
     this.rendering = true;
     const items = this.renderFolder(undefined, filesStore.getTree());
-    this.list.replaceChildren(...(items.length ? items : [el('li', 'empty', 'Nenhum arquivo ainda.')]));
+    const row = el('li', '', this.renderRoot());
+    if (!this.closed.has(ROOT)) row.append(el('ul', 'nested', ...(items.length ? items : [el('li', 'empty', 'Nenhum arquivo ainda.')])));
+    this.list.replaceChildren(row);
     if (focused) this.focusKey(focused);
     this.rendering = false;
   }
@@ -118,9 +209,25 @@ class RepositorySidebar extends HTMLElement {
     return naming && !naming.id && naming.parentId === id ? [el('li', '', this.renderNaming(naming)), ...rows] : rows;
   }
 
+  /** A Raiz não é uma pasta gravada: ela mostra o que não está em pasta nenhuma. */
+  private renderRoot(): HTMLElement {
+    const label = el('button', 'file-item folder');
+    label.type = 'button';
+    label.dataset.key = `open-${ROOT}`;
+    label.innerHTML = CHEVRON + FOLDER_ICON;
+    label.append(el('span', 'name', 'Raiz'));
+    label.setAttribute('aria-expanded', String(!this.closed.has(ROOT)));
+    label.addEventListener('click', () => this.toggle(ROOT));
+    const addFolder = iconButton(NEW_FOLDER_ICON, 'Nova pasta', 'new-folder', () => this.startNaming('folder'));
+    addFolder.id = 'newFolderBtn';
+    const addFile = iconButton(PLUS_ICON, 'Novo arquivo', 'new-file', createFile);
+    addFile.id = 'newFileBtn';
+    return el('div', 'row', label, addFolder, addFile);
+  }
+
   private renderNaming(naming: Naming): HTMLElement {
     const row = el('div', 'file-item naming', naming.input);
-    row.insertAdjacentHTML('afterbegin', FOLDER_ICON);
+    row.insertAdjacentHTML('afterbegin', naming.type === 'folder' ? FOLDER_ICON : FILE_ICON);
     return row;
   }
 
@@ -139,14 +246,14 @@ class RepositorySidebar extends HTMLElement {
     label.addEventListener('click', () => isFile ? requestOpen(item.id) : this.toggle(item.id));
     label.addEventListener('keydown', event => {
       if (event.key === 'Delete') this.askToDelete(item.id);
-      if (event.key === 'F2' && !isFile) this.startNaming(filesStore.parentOf(item.id), item);
+      if (event.key === 'F2') this.rename(item);
     });
 
     const row = el('div', `row ${this.openId === item.id ? 'active' : ''}`, label);
     if (!isFile) {
       row.append(
-        iconButton(PENCIL_ICON, `Renomear ${item.name}`, `rename-${item.id}`, () => this.startNaming(filesStore.parentOf(item.id), item), 'extra'),
-        iconButton(NEW_FOLDER_ICON, `Nova pasta em ${item.name}`, `folder-${item.id}`, () => this.startNaming(item.id), 'extra'),
+        iconButton(PENCIL_ICON, `Renomear ${item.name}`, `rename-${item.id}`, () => this.rename(item), 'extra'),
+        iconButton(NEW_FOLDER_ICON, `Nova pasta em ${item.name}`, `folder-${item.id}`, () => this.startNaming('folder', item.id), 'extra'),
         iconButton(PLUS_ICON, `Novo arquivo em ${item.name}`, `file-${item.id}`, () => createFileIn(item.id)));
     }
     row.append(iconButton(TRASH_ICON, `Apagar ${item.name}`, `delete-${item.id}`, () => this.askToDelete(item.id), 'delete'));
@@ -161,6 +268,71 @@ class RepositorySidebar extends HTMLElement {
     return row;
   }
 
+  private rename(item: FileNode) {
+    this.startNaming(item.type, filesStore.parentOf(item.id), item);
+  }
+
+  private chooseImport(parentId?: string) {
+    this.importTo = parentId;
+    this.picker.click();
+  }
+
+  /** Menu do botão direito. Fora de um item, vale para a Raiz. */
+  private openMenu(event: MouseEvent) {
+    const target = event.target as Element;
+    if (target.closest('input, .confirm')) return; // No campo de nome, fica o menu de colar
+    event.preventDefault();
+    const id = target.closest('.row')?.querySelector<HTMLElement>('[data-id]')?.dataset.id;
+    const item = id ? filesStore.getItem(id) : undefined;
+    const folderId = item?.type === 'folder' ? item.id : undefined;
+    const content = item?.content ?? '';
+
+    const actions: [string, () => unknown][] = item?.type === 'file'
+      ? [
+          ['Abrir', () => requestOpen(item.id)],
+          ['Editar', () => requestOpen(item.id, true)],
+          ['Copiar texto', async () => { if (await copyText(content)) window.notifications.show('Texto copiado', 'success'); }],
+          ['Exportar .md', () => exportFile('md', item.name, content)],
+          ['Exportar .pdf', () => exportFile('pdf', item.name, content)]
+        ]
+      : [
+          ['Novo arquivo', () => createFileIn(folderId)],
+          ['Nova pasta', () => this.startNaming('folder', folderId)],
+          ['Importar .md', () => this.chooseImport(folderId)]
+        ];
+    if (item) {
+      if (filesStore.parentOf(item.id)) actions.push(['Mover para a Raiz', () => this.move(item.id)]);
+      actions.push(['Renomear', () => this.rename(item)], ['Apagar', () => this.askToDelete(item.id)]);
+    }
+
+    const menu = el('div', 'menu');
+    menu.popover = 'auto'; // Fecha sozinho com Esc ou um clique fora
+    menu.setAttribute('role', 'menu');
+    menu.append(...actions.map(([label, run]) => {
+      const option = el('button', label === 'Apagar' ? 'danger' : '', label);
+      option.type = 'button';
+      option.setAttribute('role', 'menuitem');
+      option.addEventListener('click', () => {
+        menu.hidePopover();
+        void run();
+      });
+      return option;
+    }));
+    menu.addEventListener('toggle', toggled => { if ((toggled as ToggleEvent).newState === 'closed') menu.remove(); });
+    menu.addEventListener('keydown', key => {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[key.key];
+      if (!step) return;
+      key.preventDefault();
+      const options = [...menu.children] as HTMLElement[];
+      options[(options.indexOf(this.root.activeElement as HTMLElement) + step + options.length) % options.length].focus();
+    });
+    this.root.append(menu);
+    menu.showPopover();
+    menu.style.left = `${Math.min(event.clientX, innerWidth - menu.offsetWidth - 8)}px`;
+    menu.style.top = `${Math.max(8, Math.min(event.clientY, innerHeight - menu.offsetHeight - 8))}px`;
+    (menu.firstElementChild as HTMLElement).focus();
+  }
+
   private toggle(id: string) {
     if (!this.closed.delete(id)) this.closed.add(id);
     this.saveClosed();
@@ -171,15 +343,16 @@ class RepositorySidebar extends HTMLElement {
     sessionStorage.setItem(CLOSED_KEY, JSON.stringify([...this.closed]));
   }
 
-  /** Abre o campo de nome: de uma pasta nova dentro de parentId ou da pasta indicada. */
-  private startNaming(parentId?: string, folder?: FileNode) {
+  /** Abre o campo de nome: de uma pasta nova dentro de parentId ou do item indicado. */
+  private startNaming(type: FileNode['type'], parentId?: string, item?: FileNode) {
+    const label = type === 'folder' ? 'Nome da pasta' : 'Novo nome do arquivo';
     const input = el('input');
-    input.value = folder?.name ?? '';
-    input.placeholder = 'Nome da pasta';
+    input.value = item?.name ?? '';
+    input.placeholder = label;
     input.spellcheck = false;
     input.dataset.key = 'naming';
-    input.setAttribute('aria-label', 'Nome da pasta');
-    const naming: Naming = { id: folder?.id, parentId, input };
+    input.setAttribute('aria-label', label);
+    const naming: Naming = { type, id: item?.id, parentId, input };
     const commit = once(() => this.commitNaming(naming));
     input.addEventListener('keydown', event => {
       if (event.key === 'Enter') void commit();
@@ -188,11 +361,11 @@ class RepositorySidebar extends HTMLElement {
     // Redesenhar a lista também tira o foco do campo, mas não é a pessoa saindo dele
     input.addEventListener('blur', () => { if (!this.rendering) void commit(); });
     this.naming = naming;
-    if (parentId && !folder) this.closed.delete(parentId);
+    if (!item) this.closed.delete(parentId ?? ROOT);
     this.saveClosed();
     this.render();
     input.focus();
-    input.select();
+    input.setSelectionRange(0, type === 'file' ? input.value.replace(EXTENSION, '').length : input.value.length);
   }
 
   private stopNaming() {
@@ -200,9 +373,10 @@ class RepositorySidebar extends HTMLElement {
     this.render();
   }
 
-  private async commitNaming({ id, parentId, input }: Naming) {
+  private async commitNaming({ type, id, parentId, input }: Naming) {
     if (this.naming?.input !== input) return;
-    const name = input.value.trim();
+    const typed = input.value.trim();
+    const name = type === 'file' && typed && typed !== filesStore.getItem(id!)?.name ? markdownName(typed) : typed;
     if (!name) {
       this.stopNaming();
       return;
@@ -222,11 +396,12 @@ class RepositorySidebar extends HTMLElement {
       // Uma pasta não pode ir para dentro dela mesma
       return id && id !== folderId && !(folderId && filesStore.foldersAround(folderId).includes(id));
     };
+    const hasFiles = (event: DragEvent) => !this.draggingId && event.dataTransfer?.types.includes('Files');
     target.addEventListener('dragover', event => {
-      if (!this.draggingId) return;
+      if (!this.draggingId && !hasFiles(event)) return;
       event.stopPropagation(); // Vale a pasta mais interna sob o mouse
       this.root.querySelectorAll('.drop').forEach(other => { if (other !== target) other.classList.remove('drop'); });
-      if (!canDrop()) return;
+      if (this.draggingId && !canDrop()) return;
       event.preventDefault();
       target.classList.add('drop');
     });
@@ -234,17 +409,18 @@ class RepositorySidebar extends HTMLElement {
       if (!target.contains(event.relatedTarget as Node | null)) target.classList.remove('drop');
     });
     target.addEventListener('drop', event => {
-      if (!this.draggingId) return;
+      if (!this.draggingId && !hasFiles(event)) return;
       event.preventDefault();
       event.stopPropagation();
       target.classList.remove('drop');
-      if (canDrop()) void this.move(this.draggingId, folderId);
+      if (!this.draggingId) void importFiles([...event.dataTransfer!.files], folderId);
+      else if (canDrop()) void this.move(this.draggingId, folderId);
     });
   }
 
   private async move(id: string, folderId?: string) {
     if (filesStore.parentOf(id) === folderId) return;
-    const name = this.root.querySelector<HTMLElement>(`[data-key="${CSS.escape(`open-${id}`)}"]`)?.title ?? '';
+    const name = filesStore.getItem(id)?.name ?? '';
     if (filesStore.isNameTaken(name, folderId, id)) {
       window.notifications.show('Já existe um item com esse nome na pasta', 'error');
       return;
@@ -283,6 +459,7 @@ class FileViewer extends HTMLElement {
   private editing = false;
   private split = 1;
   private savedText = '';
+  private shownName = '';
   private saveTimer = 0;
   private naming: Promise<boolean> | null = null;
 
@@ -323,8 +500,8 @@ class FileViewer extends HTMLElement {
     this.on('#editBtn', () => this.setEditing(true));
     this.on('#saveBtn', () => this.finish());
     this.on('#copyBtn', () => this.copy());
-    this.on('#exportMd', () => this.exportMarkdown());
-    this.on('#exportPdf', () => this.exportPdf());
+    this.on('#exportMd', () => this.export('md'));
+    this.on('#exportPdf', () => this.export('pdf'));
     this.on('#emptyNew', createFile);
     this.root.querySelectorAll<HTMLElement>('[data-split]').forEach(option =>
       option.addEventListener('click', () => this.setSplit(Number(option.dataset.split))));
@@ -368,12 +545,12 @@ class FileViewer extends HTMLElement {
     if (!file) return;
     this.fileId = id;
     this.editing = editing;
-    this.savedText = file.content ?? '';
-    this.editor.open(this.savedText, !editing);
+    this.editor.open(file.content ?? '', !editing);
+    this.savedText = this.editor.text; // O editor uniformiza as quebras de linha
     this.element('#status').textContent = '';
     this.element('#preview').scrollTop = 0;
     this.element('#deleteSlot').replaceChildren(deleteButton(() => trySave(() => filesStore.delete(id))));
-    this.element<HTMLInputElement>('#fileName').value = file.name;
+    this.shownName = '';
     this.update();
     if (editing) {
       const name = this.element<HTMLInputElement>('#fileName');
@@ -450,6 +627,11 @@ class FileViewer extends HTMLElement {
     show('#divideRows', this.split === 3);
     show('#terminal', this.split === 3);
     this.element('#title').textContent = file?.name ?? 'Nenhum arquivo aberto';
+    if (file && file.name !== this.shownName) {
+      // Só quando o nome muda, para não apagar o que está sendo digitado no campo
+      this.shownName = file.name;
+      this.element<HTMLInputElement>('#fileName').value = file.name;
+    }
     this.renderText();
   }
 
@@ -507,9 +689,10 @@ class FileViewer extends HTMLElement {
   private async rename(): Promise<boolean> {
     const id = this.fileId;
     const input = this.element<HTMLInputElement>('#fileName');
-    let name = input.value.trim();
+    const typed = input.value.trim();
     if (!id) return true;
-    if (name && !/\.(md|markdown|txt)$/i.test(name)) name += '.md';
+    const isSame = typed === filesStore.getById(id)?.name;
+    const name = typed && !isSame ? markdownName(typed) : typed;
     if (name === filesStore.getById(id)?.name) {
       input.value = name;
       return true;
@@ -524,50 +707,16 @@ class FileViewer extends HTMLElement {
   }
 
   private async copy() {
-    try {
-      await navigator.clipboard.writeText(this.editor.text);
-      const label = this.element('#copyBtn span');
-      label.textContent = 'Copiado';
-      setTimeout(() => { label.textContent = 'Copiar'; }, 1500);
-    } catch (error) {
-      console.error(error);
-      window.notifications.show('Não foi possível copiar', 'error');
-    }
+    if (!await copyText(this.editor.text)) return;
+    const label = this.element('#copyBtn span');
+    label.textContent = 'Copiado';
+    setTimeout(() => { label.textContent = 'Copiar'; }, 1500);
   }
 
-  private exportMarkdown() {
-    return this.exportFile(name => invoke<string>('export_markdown', { name, content: this.editor.text }));
-  }
-
-  private exportPdf() {
-    return this.exportFile(async (name, file) => {
-      // O WebView imprime a página inteira; print.css deixa só este elemento
-      const page = el('article', 'markdown print-page');
-      renderFile(page, file.name, this.editor.text);
-      document.body.append(page);
-      try {
-        return await invoke<string>('export_pdf', { name });
-      } finally {
-        page.remove();
-      }
-    });
-  }
-
-  private async exportFile(run: (name: string, file: FileNode) => Promise<string>) {
-    if (!isTauri()) {
-      window.notifications.show('Exportar funciona só no aplicativo.', 'info');
-      return;
-    }
+  private async export(format: 'md' | 'pdf') {
     if (!await this.commitName()) return;
     const file = this.fileId ? filesStore.getById(this.fileId) : undefined;
-    if (!file) return;
-    try {
-      const saved = await run(file.name.replace(/\.(md|markdown|txt)$/i, ''), file);
-      window.notifications.show(`Salvo em Downloads: ${saved}`, 'success');
-    } catch (error) {
-      console.error(error);
-      window.notifications.show('Não foi possível exportar o arquivo', 'error');
-    }
+    if (file) await exportFile(format, file.name, this.editor.text);
   }
 
   /** Links abrem no navegador; dentro do app, eles tirariam a pessoa do MugenOs. */

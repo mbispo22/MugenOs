@@ -654,6 +654,13 @@ class EditProjectModal extends HTMLElement {
 }
 customElements.define('edit-project-modal',EditProjectModal);
 
+// Soltar um arquivo do Windows fora da lista do Editor abriria esse arquivo no lugar do app
+for (const type of ['dragover', 'drop'] as const) {
+  window.addEventListener(type, event => {
+    if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
+  });
+}
+
 /* Orchestrate components on each page */
 // Sem esperar DOMContentLoaded: ele pode disparar antes de os dados chegarem do banco
 const projectsList=document.querySelector<ProjectsList>('projects-list');

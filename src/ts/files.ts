@@ -24,15 +24,22 @@ class FilesStore extends EventTarget {
   }
 
   getTree(parentId?: string): FileNode[] {
+    // Sem a extensão, "nota.md" vem antes de "nota 2.md"
+    const stem = (row: FileRow) => row.name.replace(/\.[^.]+$/, '');
     // Pastas primeiro e depois arquivos, em ordem alfabética
     const rows = this.rows.filter(row => row.parentId === parentId).sort((a, b) =>
-      a.type === b.type ? a.name.localeCompare(b.name, 'pt-BR', { numeric: true }) : a.type === 'folder' ? -1 : 1);
+      a.type === b.type ? stem(a).localeCompare(stem(b), 'pt-BR', { numeric: true }) : a.type === 'folder' ? -1 : 1);
     return rows.map(({ id, name, type, content }) =>
       type === 'folder' ? { id, name, type, children: this.getTree(id) } : { id, name, type, content });
   }
 
   getById(id: string): FileNode | undefined {
     return this.rows.find(row => row.id === id && row.type === 'file');
+  }
+
+  /** Arquivo ou pasta. */
+  getItem(id: string): FileNode | undefined {
+    return this.rows.find(row => row.id === id);
   }
 
   /** Arquivos dentro de uma pasta, contando as pastas internas. */
@@ -57,14 +64,14 @@ class FilesStore extends EventTarget {
   }
 
   /** "Sem título.md" ou, se já existir na pasta, "Sem título 2.md". */
-  freeName(parentId?: string): string {
-    let name = 'Sem título.md';
-    for (let number = 2; this.isNameTaken(name, parentId); number++) name = `Sem título ${number}.md`;
+  freeName(parentId?: string, base = 'Sem título'): string {
+    let name = `${base}.md`;
+    for (let number = 2; this.isNameTaken(name, parentId); number++) name = `${base} ${number}.md`;
     return name;
   }
 
-  async add(type: FileNode['type'], name: string, parentId?: string): Promise<string> {
-    const row: FileRow = { id: crypto.randomUUID(), parentId, name, type, content: type === 'file' ? '' : undefined };
+  async add(type: FileNode['type'], name: string, parentId?: string, content = ''): Promise<string> {
+    const row: FileRow = { id: crypto.randomUUID(), parentId, name, type, content: type === 'file' ? content : undefined };
     await execute('INSERT INTO files (id, parent_id, name, type, content) VALUES ($1, $2, $3, $4, $5)',
       [row.id, parentId, name, type, row.content]);
     this.show([...this.rows, row]);

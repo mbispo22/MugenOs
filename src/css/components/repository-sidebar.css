@@ -16,8 +16,40 @@
     font-weight: 500;
 }
 
-.header-buttons {
-    display: flex;
+.menu {
+    position: fixed;
+    inset: auto;
+    min-width: 180px;
+    margin: 0;
+    padding: 4px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--bg-default);
+    color: var(--fg-default);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+.menu button {
+    display: block;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font: 400 13px var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+}
+
+.menu button:hover,
+.menu button:focus {
+    outline: none;
+    background: var(--bg-badge);
+}
+
+.menu .danger {
+    color: var(--danger-fg);
 }
 
 .file-tree {
