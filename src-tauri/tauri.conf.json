@@ -17,6 +17,7 @@
         "height": 800,
         "minWidth": 480,
         "minHeight": 400,
+        "dragDropEnabled": false,
         "theme": "Dark",
         "backgroundColor": "#000000"
       }

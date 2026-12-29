@@ -2354,6 +2354,8 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-sql",
  "tauri-plugin-updater",
+ "webview2-com",
+ "windows-core",
  "zip",
 ]
 

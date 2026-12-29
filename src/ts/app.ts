@@ -9,12 +9,9 @@ import {
     projectsListSheet,
     addProjectFormSheet,
     projectStatsSheet,
-    editProjectModalSheet,
-    repositorySidebarSheet,
-    fileViewerSheet
+    editProjectModalSheet
 } from './css.ts';
-import { once, onSubmit, trySave } from './dom.ts';
-import { filesStore, type FileNode } from './files.ts';
+import { onSubmit, trySave } from './dom.ts';
 import { projectsStore, type Project, type Step } from './store.ts';
 
 import './notifications.ts';
@@ -29,24 +26,14 @@ declare global {
     'edit-project': CustomEvent<{ projectId: string }>;
     'toggle-step': CustomEvent<{ projectId: string; stepId: string }>;
   }
-  interface WindowEventMap {
-    'file-selected': CustomEvent<{ file: FileNode }>;
-  }
 }
 
 const CHEVRON = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
-const FILE_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M9 1.8H4v12.4h8V4.8L9 1.8Zm0 0v3h3"/></svg>';
-const FOLDER_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.8 3.3h4.4l1.4 1.6h6.6v8H1.8v-9.6Z"/></svg>';
 
 // Página aberta agora, para destacar o item certo na navegação
 function currentPage(): string {
   const name = location.pathname.split('/').pop()?.replace(/\.html$/, '') || 'index';
   return `${name}.html`;
-}
-
-// O app tem acesso ao PowerShell: conteúdo de arquivo nunca pode virar HTML
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function current(page: string): string {
@@ -597,323 +584,18 @@ class EditProjectModal extends HTMLElement {
 }
 customElements.define('edit-project-modal',EditProjectModal);
 
-// Abre o arquivo no visualizador e o destaca no explorador
-function selectFile(file: FileNode) {
-  window.dispatchEvent(new CustomEvent('file-selected', { detail: { file } }));
-}
-
-class RepositorySidebar extends HTMLElement {
-  private activeFileId: string | null = null;
-
-  private root = this.attachShadow({ mode: 'open' });
-
-  constructor() {
-    super();
-    this.root.adoptedStyleSheets = [controlsSheet, repositorySidebarSheet];
-  }
-
-  connectedCallback() {
-    this.render();
-    filesStore.addEventListener('change', () => this.render());
-    window.addEventListener('file-selected', event => {
-      this.activeFileId = event.detail.file.id;
-      this.render();
-    });
-  }
-
-  render() {
-    this.root.innerHTML = `
-      <div class="sidebar-header">
-        <span>Arquivos</span>
-        <button class="btn new-file-btn" id="newFileBtn" aria-label="Novo arquivo" title="Novo arquivo"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg></button>
-      </div>
-      <ul class="file-tree">
-        ${this.renderFileTree(filesStore.getTree())}
-      </ul>
-    `;
-    
-    this.attachEventListeners();
-  }
-
-  renderFileTree(items: FileNode[]): string {
-    return items.map(item => {
-      if (item.type === 'file') {
-        const isActive = this.activeFileId === item.id;
-        return `
-          <li>
-            <button type="button" class="file-item file ${isActive ? 'active' : ''}" data-id="${item.id}">${FILE_ICON}${escapeHtml(item.name)}</button>
-          </li>
-        `;
-      } else {
-        return `
-          <li>
-            <div class="file-item">${FOLDER_ICON}${escapeHtml(item.name)}</div>
-            ${item.children ? `<ul class="nested">${this.renderFileTree(item.children)}</ul>` : ''}
-          </li>
-        `;
-      }
-    }).join('');
-  }
-
-  attachEventListeners() {
-    // File selection event listeners
-    const fileItems = this.root.querySelectorAll<HTMLElement>('.file-item.file');
-    fileItems.forEach(item => {
-      item.addEventListener('click', () => {
-        this.openFile(item.dataset.id!);
-      });
-    });
-
-    // New file button event listener
-    const newFileBtn = this.root.querySelector('#newFileBtn');
-    if (newFileBtn) {
-      newFileBtn.addEventListener('click', () => {
-        this.activeFileId = null;
-        this.render(); // Re-render to clear active state
-        this.dispatchEvent(new CustomEvent('new-file', {
-          bubbles: true,
-          composed: true
-        }));
-      });
-    }
-  }
-
-  openFile(fileId: string) {
-    const file = filesStore.getById(fileId);
-    if (file) selectFile(file);
-  }
-}
-customElements.define('repository-sidebar', RepositorySidebar);
-
-class FileViewer extends HTMLElement {
-  private currentFile: FileNode | null = null;
-  private isNewFile: boolean = true;
-  private isEditing: boolean = false;
-
-  private root = this.attachShadow({ mode: 'open' });
-
-  constructor() {
-    super();
-    this.root.adoptedStyleSheets = [controlsSheet, fileViewerSheet];
-  }
-
-  connectedCallback() {
-    this.render();
-    this.updateCounters();
-    this.attachTextareaListeners();
-    
-    // Listen for file selection events
-    window.addEventListener('file-selected', event => {
-      this.currentFile = event.detail.file;
-      this.isNewFile = false;
-      this.isEditing = false;
-      this.render();
-      this.updateCounters();
-      this.attachTextareaListeners();
-    });
-
-    // Listen for new file events
-    window.addEventListener('new-file', () => {
-      this.currentFile = null;
-      this.isNewFile = true;
-      this.isEditing = true;
-      this.render();
-      this.updateCounters();
-      this.attachTextareaListeners();
-    });
-
-  }
-
-  attachTextareaListeners() {
-    const textarea = this.root.querySelector('#text') as HTMLTextAreaElement;
-    if (textarea) {
-      textarea.addEventListener('input', () => {
-        this.updateCounters();
-        this.updateLineNumbers();
-      });
-      
-      // Sync scroll between textarea and line numbers
-      textarea.addEventListener('scroll', () => {
-        const lineNumbers = this.root.querySelector('#lineNumbers');
-        if (lineNumbers) {
-          lineNumbers.scrollTop = textarea.scrollTop;
-        }
-      });
-    }
-  }
-
-  updateLineNumbers() {
-    const textarea = this.root.querySelector('#text') as HTMLTextAreaElement;
-    const lineNumbers = this.root.querySelector('#lineNumbers');
-    
-    if (textarea && lineNumbers) {
-      const lines = textarea.value.split('\n');
-      const numbers = lines.map((_, i) => i + 1).join('\n');
-      lineNumbers.textContent = numbers;
-    }
-  }
-
-
-  render(){
-    const currentFileName = this.currentFile ? this.currentFile.name : 'Novo arquivo';
-    const currentContent = this.currentFile?.content ?? '';
-    
-    // Determine what buttons to show
-    const showEditButton = !this.isEditing && this.currentFile;
-    const showSaveButton = this.isEditing;
-    const saveButtonText = this.isNewFile ? 'Salvar arquivo' : 'Salvar';
-    
-    this.root.innerHTML=`
-      <div class="container">
-        <div class="header">
-          ${this.isEditing && this.isNewFile
-            ? '<input id="fileName" class="name-input" aria-label="Nome do arquivo" placeholder="Nome do arquivo, como notas.txt">'
-            : `<span class="title">${escapeHtml(currentFileName)}</span>`}
-          <div class="header-actions">
-            ${showEditButton ? '<button class="btn" id="editBtn">Editar</button>' : ''}
-            ${showSaveButton ? `<button class="btn btn-primary" id="saveBtn">${saveButtonText}</button>` : ''}
-          </div>
-        </div>
-        ${this.renderContent(currentContent)}
-        <div class="footer">
-          <div class="stats">
-            <div class="chars" id="chars">0 caracteres</div>
-            <div class="words" id="words">0 palavras</div>
-            <div class="lines" id="lines">0 linhas</div>
-          </div>
-        </div>
-      </div>`;
-      
-    // Add event listeners
-    this.attachButtonEventListeners();
-  }
-
-  renderContent(content: string): string {
-    if (!this.currentFile && !this.isEditing) {
-      // Empty state - no file selected
-      return '<div class="empty-state">Selecione um arquivo para visualizá-lo.</div>';
-    }
-    
-    if (this.isEditing) {
-      // Edit mode - show textarea with line numbers
-      const placeholder = this.isNewFile ? 
-        'Digite o conteúdo do novo arquivo...' : 
-        'Edite o conteúdo do arquivo...';
-      const lines = content.split('\n');
-      const lineNumbers = lines.map((_, i) => i + 1).join('\n');
-      
-      return `<div class="editor-container">
-        <div class="line-numbers" id="lineNumbers">${lineNumbers}</div>
-        <textarea 
-          id="text" 
-          placeholder="${placeholder}"
-          spellcheck="false"
-        >
-${escapeHtml(content)}</textarea>
-      </div>`;
-    } else {
-      // Read-only mode - show content display with line numbers
-      const lines = (content || 'Arquivo vazio').split('\n');
-      const lineNumbers = lines.map((_, i) => i + 1).join('\n');
-      
-      return `<div class="editor-container">
-        <div class="line-numbers">${lineNumbers}</div>
-        <div class="content-display" id="content">${escapeHtml(content) || 'Arquivo vazio'}</div>
-      </div>`;
-    }
-  }
-
-  attachButtonEventListeners() {
-    // Edit button event listener
-    const editBtn = this.root.querySelector('#editBtn');
-    if (editBtn) {
-      editBtn.addEventListener('click', () => {
-        this.isEditing = true;
-        this.render();
-        this.updateCounters();
-        this.attachTextareaListeners();
-      });
-    }
-
-    // Save button event listener
-    const saveBtn = this.root.querySelector('#saveBtn');
-    if (saveBtn) {
-      saveBtn.addEventListener('click', () => this.save());
-    }
-    this.root.querySelector('#fileName')?.addEventListener('keydown', event => {
-      if ((event as KeyboardEvent).key === 'Enter') this.save();
-    });
-  }
-
-  private save = once(async () => {
-    const content = this.root.querySelector<HTMLTextAreaElement>('#text')!.value;
-    const nameInput = this.root.querySelector<HTMLInputElement>('#fileName');
-    const name = nameInput?.value.trim() ?? '';
-
-    if (nameInput && (!name || filesStore.hasRootName(name))) {
-      window.notifications?.show(name ? 'Já existe um arquivo com esse nome' : 'Dê um nome ao arquivo', 'error');
-      nameInput.focus();
-      return;
-    }
-
-    // Se falhar, continua em edição, para a pessoa não perder o texto
-    await trySave(async () => {
-      selectFile(this.currentFile
-        ? await filesStore.updateContent(this.currentFile.id, content)
-        : await filesStore.add(name, content));
-      window.notifications?.show('Arquivo salvo', 'success');
-    });
+// Soltar um arquivo do Windows fora da lista do Editor abriria esse arquivo no lugar do app
+for (const type of ['dragover', 'drop'] as const) {
+  window.addEventListener(type, event => {
+    if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
   });
-
-  updateCounters() {
-    let text = '';
-    
-    // Get text from either textarea (edit mode) or content display (read mode)
-    const textarea = this.root.querySelector('#text') as HTMLTextAreaElement;
-    const contentDisplay = this.root.querySelector('#content') as HTMLDivElement;
-    
-    if (textarea) {
-      text = textarea.value;
-    } else if (contentDisplay) {
-      text = contentDisplay.textContent || '';
-    }
-    
-    const chars = text.length;
-    const words = this.getWordCount(text);
-    const lines = text ? text.split('\n').length : 0;
-    
-    const charsEl = this.root.querySelector('#chars');
-    const wordsEl = this.root.querySelector('#words');
-    const linesEl = this.root.querySelector('#lines');
-    
-    if (charsEl) charsEl.textContent = `${chars.toLocaleString('pt-BR')} caracteres`;
-    if (wordsEl) wordsEl.textContent = `${words.toLocaleString('pt-BR')} palavras`;
-    if (linesEl) linesEl.textContent = `${lines.toLocaleString('pt-BR')} linhas`;
-  }
-
-  private getWordCount(text: string): number {
-    if (!text.trim()) return 0;
-    return text.trim().split(/\s+/).length;
-  }
-
 }
-customElements.define('file-viewer',FileViewer);
 
 /* Orchestrate components on each page */
 // Sem esperar DOMContentLoaded: ele pode disparar antes de os dados chegarem do banco
 const projectsList=document.querySelector<ProjectsList>('projects-list');
 const stats=document.querySelector<ProjectStats>('project-stats');
 const modal=document.querySelector<EditProjectModal>('edit-project-modal');
-const explorer=document.querySelector<RepositorySidebar>('repository-sidebar');
-if(explorer){
-  // Editor.html#arquivo-3 abre o arquivo escolhido no menu lateral
-  const openFromHash=()=>{
-    const id=location.hash.match(/^#arquivo-(.+)$/)?.[1];
-    if(id) explorer.openFile(id);
-  };
-  openFromHash();
-  window.addEventListener('hashchange',openFromHash);
-}
 if(projectsList&&stats&&modal){
   stats.projects=projectsStore.getAll();
   projectsStore.addEventListener('change',()=>{stats.projects=projectsStore.getAll();});

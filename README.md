@@ -15,10 +15,24 @@ O MugenOs é um aplicativo para Windows que reúne seus projetos, seus arquivos 
 | Módulo | Situação | O que faz |
 | :--- | :--- | :--- |
 | 📁 **Projetos** | ✅ Funcional | Cadastra, edita e apaga projetos com tipo, prazo e etapas, e mostra o progresso de cada um. |
-| 📝 **Editor** | ✅ Funcional | Cria e edita arquivos de texto puro, guardados no banco do MugenOs. |
+| 📝 **Editor** | ✅ Funcional | Cria, edita, exporta e apaga arquivos `.md`, com o resultado formatado e o terminal na mesma tela. |
 | 💻 **Terminal** | ✅ Funcional | O PowerShell do seu computador, em abas, dentro do app. |
 | 💸 **Finanças** | ✅ Funcional | Mostra o saldo dos próximos 30 dias e o dia mais apertado, com contas fixas, dívidas e lançamento rápido. |
 | 📡 **Radar** | ✅ Funcional | Reúne em três colunas o que vence, o que depende de outra pessoa e o que você decidiu e não executou. Substitui o antigo Compromissos. |
+
+## 📝 Editor
+
+Os arquivos abrem travados e já formatados. **Editar** libera o texto, que é salvo sozinho enquanto você digita, e **Concluir** trava de novo.
+
+- **Pastas:** a **Raiz** guarda o que não está em nenhuma pasta. Clique para expandir ou recolher. O **+** ao lado da pasta cria um `.md` dentro dela, e os botões que aparecem com o mouse criam uma subpasta ou mudam o nome. Arraste arquivos e pastas para mudar de lugar.
+- **Botão direito:** abre, edita, copia, exporta, move, renomeia ou apaga o item. Em uma pasta, cria ou importa ali dentro.
+- **Importar:** traz arquivos `.md` do computador, pelo botão ou soltando-os na lista. Os originais não mudam.
+- **Divisão da tela:** os três botões à direita mostram uma tela só, o texto com o resultado ao lado, ou os dois com o PowerShell embaixo. As divisórias podem ser arrastadas.
+- **Copiar:** um clique leva o texto do arquivo aberto para a área de transferência.
+- **Exportar:** `.md` e `.pdf` salvam direto na pasta Downloads, sem escrever por cima do que já existe.
+- **Apagar:** pela lixeira ao lado de cada arquivo ou pasta, pela tecla Delete ou pelo botão no topo, sempre com confirmação.
+
+Tags HTML escritas em um arquivo aparecem como texto e nunca são executadas. Links abrem no seu navegador.
 
 ## 💻 Terminal
 
@@ -97,6 +111,7 @@ O plano agora é outro: um aplicativo de Windows feito com [Tauri](https://v2.ta
 | :--- | :--- |
 | **App** | Tauri 2 (Rust) |
 | **Interface** | HTML, CSS, TypeScript e Web Components, sem framework |
+| **Editor** | CodeMirror para o texto e markdown-it para o resultado |
 | **Terminal** | xterm.js na tela e portable-pty no Rust |
 | **Dados** | SQLite, pelo plugin oficial de SQL do Tauri |
 | **Build** | Vite |
@@ -145,6 +160,7 @@ Para mexer só na interface, basta o Node.js. As tabelas do banco ficam em `src-
 - [x] Módulo Finanças
 - [x] Módulo Radar, no lugar de Compromissos
 - [x] Banco SQLite único para todos os módulos
+- [x] Editor de Markdown com divisão da tela, exportação e terminal
 - [x] Backup em zip e restauração
 - [x] Cópia do backup em um repositório privado do GitHub
 - [x] Backup automático às 23h e aviso ao abrir
