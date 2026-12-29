@@ -106,7 +106,6 @@ class AppSidebar extends HTMLElement {
           <a class="item" href="Project.html"${current('Project.html')}>Projetos${CHEVRON}</a>
           <a class="item" href="Terminal.html"${current('Terminal.html')}>Terminal${CHEVRON}</a>
           <div class="item soon">Despesas<small>Em breve</small></div>
-          <div class="item soon">Compromissos<small>Em breve</small></div>
         </div>
         <div>
           <div class="group-title">Arquivos</div>
