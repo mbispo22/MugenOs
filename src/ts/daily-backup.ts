@@ -1,5 +1,5 @@
 import { isTauri } from '@tauri-apps/api/core';
-import { makeBackup } from './backup.ts';
+import { lastBackupDay, makeBackup } from './backup.ts';
 import { showBanner } from './banners.ts';
 import { controlsSheet, updateBannerSheet } from './css.ts';
 import { addDays, formatDate, today } from './dates.ts';
@@ -94,14 +94,18 @@ async function check() {
       await automatic();
       return;
     }
-    const done = settingsStore.getDay('backup-done');
-    const recent = done !== undefined && done >= addDays(day, -1);
-    if (recent) {
+    let done = settingsStore.getDay('backup-done');
+    const isRecent = () => done !== undefined && done >= addDays(day, -1);
+    if (isRecent()) {
       // O backup pode ter sido feito pela página de Configurações.
       if (done === day) document.querySelector('backup-reminder')?.remove();
       return;
     }
     if (settingsStore.getDay('backup-ignored') === day || document.querySelector('backup-reminder')) return;
+    // A data guardada pode faltar, como depois de restaurar. Antes de avisar, vale olhar os zips.
+    const found = await lastBackupDay();
+    if (found && (!done || found > done)) done = found;
+    if (isRecent()) return;
     remind('Falta fazer o backup', done
       ? `O último backup completo foi em ${formatDate(done)}.`
       : 'O app ainda não registrou nenhum backup completo.');
