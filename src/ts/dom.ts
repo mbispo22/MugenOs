@@ -52,6 +52,19 @@ export function onSubmit(form: HTMLFormElement, action: () => unknown) {
   });
 }
 
+/** Atalhos de uma tecla só, que não valem enquanto a pessoa digita. */
+export function onShortcut(actions: Record<string, () => unknown>) {
+  window.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+    const target = event.composedPath()[0];
+    if (target instanceof Element && target.closest('input:not([type=checkbox], [type=range]), textarea, select, [contenteditable]')) return;
+    const action = actions[event.key.toUpperCase()];
+    if (!action) return;
+    event.preventDefault(); // A letra não pode cair no campo que o atalho abre
+    action();
+  });
+}
+
 let lastSave: Promise<unknown> = Promise.resolve();
 
 /**

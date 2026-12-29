@@ -39,8 +39,27 @@ fn migrations() -> Vec<Migration> {
             sql: "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 3,
+            description: "despertador",
+            sql: ALARMS,
+            kind: MigrationKind::Up,
+        },
     ]
 }
+
+/// `days` tem os dias da semana, de 0 (domingo) a 6, e fica vazio no alarme único.
+/// `next_on` é o dia do próximo toque, e `snoozed_until`, em milissegundos, o toque adiado.
+const ALARMS: &str = "CREATE TABLE alarms (\
+    id TEXT PRIMARY KEY, \
+    name TEXT NOT NULL, \
+    time TEXT NOT NULL, \
+    days TEXT NOT NULL, \
+    enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)), \
+    sound TEXT NOT NULL, \
+    volume INTEGER NOT NULL CHECK (volume BETWEEN 0 AND 100), \
+    next_on TEXT, \
+    snoozed_until INTEGER) STRICT;";
 
 // Fica aqui, e não num arquivo .sql, porque o Git troca as quebras de linha no
 // Windows e isso mudaria o texto da migração.

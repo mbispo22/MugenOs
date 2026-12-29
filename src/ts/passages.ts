@@ -1,4 +1,4 @@
-// Passagens da página inicial. Ficam aqui para funcionar sem internet.
+// Passagens da página inicial e do Despertador. Ficam aqui para funcionar sem internet.
 
 import { settingsStore } from './settings-store.ts';
 
@@ -88,6 +88,12 @@ const PASSAGES: Passage[] = [
   { text: 'Aquele que habita no esconderijo do Altíssimo descansa à sombra do Todo-Poderoso.', reference: 'Salmo 91:1' },
   { text: 'Tu guardarás em completa paz aquele que tem firme entendimento, pois ele confia em ti.', reference: 'Isaías 26:3' }
 ];
+
+/** A passagem desta hora, na ordem da lista. A mesma hora dá sempre a mesma passagem. */
+export function passageOfHour(now: Date): Passage {
+  const hour = Math.floor((now.getTime() / 60_000 - now.getTimezoneOffset()) / 60);
+  return PASSAGES[hour % PASSAGES.length];
+}
 
 /**
  * A passagem deste lugar nesta abertura do app, e se é a primeira vez que ela aparece.

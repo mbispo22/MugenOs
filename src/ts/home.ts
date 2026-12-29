@@ -1,18 +1,16 @@
-import { isTauri } from '@tauri-apps/api/core';
-import { getCurrentWindow } from '@tauri-apps/api/window';
-import nebulaUrl from '../img/nebulosa.webp';
-import { homeSheet } from './css.ts';
+import { homeSheet, sceneSheet } from './css.ts';
 import { addDays, daysBetween, formatDate, onDayChange, plural, today } from './dates.ts';
 import { select } from './db.ts';
-import { button, el, trySave } from './dom.ts';
+import { button, el, onShortcut, trySave } from './dom.ts';
 import { financeStore, formatMoney, type Flow } from './finance-store.ts';
 import { createClock } from './home-clock.ts';
-import { startScene, type Scene } from './home-scene.ts';
+import { createLayers, startScene } from './home-scene.ts';
 import { icon, type IconName } from './icons.ts';
 import { createMugenMark } from './mugen-mark.ts';
 import { createOpeningPassage } from './opening-passage.ts';
 import { drawPassage } from './passages.ts';
 import { radarStore } from './radar-store.ts';
+import { pauseWhenAway } from './scene-pause.ts';
 import { settingsStore } from './settings-store.ts';
 import { projectsStore, type Project } from './store.ts';
 
@@ -62,15 +60,8 @@ class HomePage extends HTMLElement {
   private files = 0;
 
   async connectedCallback() {
-    this.root.adoptedStyleSheets = [homeSheet];
-    const layer = (name: string) => {
-      const canvas = el('canvas', name);
-      canvas.ariaHidden = 'true';
-      return canvas;
-    };
-    const nebula = el('div', 'nebula');
-    nebula.style.backgroundImage = `url(${nebulaUrl})`;
-    const layers = { nebula, stars: layer('stars'), veil: layer('veil') };
+    this.root.adoptedStyleSheets = [sceneSheet, homeSheet];
+    const layers = createLayers();
     const stage = el('div', 'stage');
     if (settingsStore.clock) {
       const { passage, first } = drawPassage('clock');
@@ -91,8 +82,8 @@ class HomePage extends HTMLElement {
     this.root.append(...Object.values(layers), el('main', '',
       el('h1', '', 'MugenOs'), stage, el('div', 'side left', this.money, shortcuts), this.work, this.strip));
     this.render();
-    const scene = startScene(layers, stage, shortcuts, settingsStore.motion.effects);
-    if (isTauri()) pauseWhenAway(scene);
+    const scene = startScene(layers, stage, { effects: settingsStore.motion.effects, shortcuts });
+    pauseWhenAway(scene);
     // Sem este aviso, a página parada pareceria um defeito
     if (settingsStore.systemReducesMotion && !settingsStore.hasMotionChoice) {
       const hint = el('p', 'hint', 'O Windows pede menos movimento. ', button('Ligar animação', async () => {
@@ -104,7 +95,7 @@ class HomePage extends HTMLElement {
       stage.append(hint);
     }
     onDayChange(() => this.render());
-    window.addEventListener('keydown', openShortcut);
+    onShortcut(Object.fromEntries(SHORTCUTS.map(({ key, href }) => [key, () => { location.href = href; }])));
 
     const [row] = await select<{ total: number }>("SELECT COUNT(*) AS total FROM files WHERE type = 'file'");
     this.files = row?.total ?? 0;
@@ -234,48 +225,6 @@ function heading(iconName: IconName, text: string): HTMLElement {
 
 function stat(href: string, iconName: IconName, value: number | string, label: string, detail: string, late = false): HTMLElement {
   return link(href, 'stat', el('div', 'number', String(value)), el('span', 'label', icon(iconName, 15), label), el('small', late ? 'late' : '', detail));
-}
-
-/**
- * Para a cena quando a janela é minimizada ou perde o foco. Só a perda do foco conta: o app pode
- * abrir sem ele, como depois de atualizar, e a cena precisa se mover mesmo assim.
- */
-function pauseWhenAway(scene: Scene) {
-  const appWindow = getCurrentWindow();
-  let timer = 0;
-  let lostFocus = false;
-  const update = async () => {
-    const [minimized, focused] = await Promise.all([appWindow.isMinimized(), appWindow.isFocused()]);
-    // O Windows pode dar o foco à janela ou só à página dentro dela: basta um dos dois
-    if (focused || document.hasFocus()) lostFocus = false;
-    const away = minimized || lostFocus;
-    scene.setPaused(away);
-    // Confere até a janela voltar: a cena não pode ficar parada se o aviso de volta se perder
-    clearTimeout(timer);
-    if (away) timer = setTimeout(update, 500);
-  };
-  const leave = () => {
-    lostFocus = true;
-    void update();
-  };
-  void appWindow.onResized(update);
-  void appWindow.onFocusChanged(({ payload: focused }) => focused ? void update() : leave());
-  window.addEventListener('blur', leave);
-  window.addEventListener('focus', update);
-  // O mouse sobre a janela mostra que a pessoa está olhando para ela
-  window.addEventListener('pointermove', () => {
-    if (!lostFocus) return;
-    lostFocus = false;
-    void update();
-  }, { passive: true });
-}
-
-function openShortcut(event: KeyboardEvent) {
-  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
-  const target = event.composedPath()[0];
-  if (target instanceof Element && target.closest('input, textarea, select, [contenteditable]')) return;
-  const shortcut = SHORTCUTS.find(item => item.key === event.key.toUpperCase());
-  if (shortcut) location.href = shortcut.href;
 }
 
 customElements.define('home-page', HomePage);

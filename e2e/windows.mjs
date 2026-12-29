@@ -270,6 +270,42 @@ try {
   await page.locator('radar-column .card.danger').getByText('Falta o próximo passo').waitFor();
   await page.screenshot({ path: 'e2e/telas/radar.png' });
 
+  // Despertador: um alarme para daqui a pouco toca com a janela minimizada e abre a tela cheia.
+  await header.getByText('Despertador').click();
+  await page.locator('alarms-page').getByText('Nenhum alarme ainda.').waitFor();
+  await page.keyboard.press('n');
+  await page.locator('alarms-page #time').fill(await page.evaluate(() => {
+    const at = new Date(Date.now() + 75_000);
+    return [at.getHours(), at.getMinutes()].map(part => String(part).padStart(2, '0')).join(':');
+  }));
+  await page.locator('alarms-page #name').fill('Alarme de teste');
+  await page.locator('alarms-page [type=submit]').click();
+  await page.locator('alarms-page .countdown').waitFor();
+  await page.screenshot({ path: 'e2e/telas/despertador.png' });
+  await header.getByText('Radar').click();
+  await page.locator('radar-column').first().waitFor();
+  show(6);
+  const alarm = page.locator('alarm-screen');
+  await alarm.locator('dialog.ringing').waitFor({ timeout: 100_000 });
+  const late = await page.evaluate(() => new Date().getSeconds());
+  await new Promise(resolve => setTimeout(resolve, 2000));
+  const ringing = await page.evaluate(async () => ({
+    minimized: await window.__TAURI_INTERNALS__.invoke('plugin:window|is_minimized', { label: 'main' }),
+    fullscreen: await window.__TAURI_INTERNALS__.invoke('plugin:window|is_fullscreen', { label: 'main' }),
+    autoplay: navigator.getAutoplayPolicy?.('audiocontext') ?? new AudioContext().state
+  }));
+  console.log('Alarme tocando:', JSON.stringify({ ...ringing, late }));
+  if (ringing.minimized || !ringing.fullscreen) throw new Error('O alarme não abriu a tela cheia.');
+  if (late > 10) throw new Error('O alarme atrasou com a janela minimizada.');
+  const requests = powershell('powercfg /requests');
+  console.log(requests);
+  if (!/msedgewebview2|mugenos/i.test(requests)) throw new Error('A tela cheia não impede o computador de dormir.');
+  await page.screenshot({ path: 'e2e/telas/despertador-tocando.png' });
+  await alarm.getByText('+10 min').click();
+  await alarm.getByText('Próximo: Alarme de teste').waitFor();
+  await page.keyboard.press('Escape');
+  await alarm.waitFor({ state: 'detached' });
+
   // Configurações: desliga os efeitos de imagem e liga o relógio da página inicial.
   await page.locator('app-header').getByLabel('Configurações').click();
   await page.locator('appearance-settings').getByLabel('Efeitos de imagem').click();
@@ -289,9 +325,10 @@ try {
            (SELECT content FROM files WHERE name = 'teste.md') AS file,
            (SELECT group_concat(amount) FROM finance_entries) AS entries,
            (SELECT initial FROM finance_balance) AS balance,
-           (SELECT title FROM radar_items) AS radar`).get();
+           (SELECT title FROM radar_items) AS radar,
+           (SELECT name FROM alarms WHERE snoozed_until IS NOT NULL) AS alarm`).get();
   copy.close();
-  const expected = { project: 'Projeto editado', file: 'texto guardado', entries: '15050,90000', balance: 100000, radar: 'Decisão de teste' };
+  const expected = { project: 'Projeto editado', file: 'texto guardado', entries: '15050,90000', balance: 100000, radar: 'Decisão de teste', alarm: 'Alarme de teste' };
   if (JSON.stringify(found) !== JSON.stringify(expected)) throw new Error(`O banco tem outros dados: ${JSON.stringify(found)}`);
   console.log('Banco conferido:', DATABASE);
 
@@ -319,6 +356,16 @@ try {
   await page.locator('project-card').getByText('Sim, apagar').click();
   await page.locator('project-card').waitFor({ state: 'detached' });
 
+  // O alarme adiado continua no lugar. Apagado, não toca no meio do resto do teste.
+  const deleteAlarm = async () => {
+    await page.locator('app-header .nav-links').getByText('Despertador').click();
+    await page.locator('alarms-page').getByText('adiado para').waitFor();
+    await page.locator('alarms-page .card').getByText('Apagar').click();
+    await page.locator('alarms-page').getByText('Sim, apagar').click();
+    await page.locator('alarms-page').getByText('Nenhum alarme ainda.').waitFor();
+  };
+  await deleteAlarm();
+
   // Voltar a cópia para o lugar traz de volta o que foi apagado.
   page = await reopen(() => copyFileSync(BACKUP, DATABASE));
   await watch();
@@ -326,6 +373,7 @@ try {
   await page.locator('radar-column .card').getByText('Decisão de teste').waitFor();
   await page.locator('app-header .nav-links').getByText('Projetos').click();
   await page.locator('project-card').getByText('Projeto editado').waitFor();
+  await deleteAlarm();
 
   // Configurações: faz um zip, apaga um item e o traz de volta pelo zip.
   await page.locator('app-header').getByLabel('Configurações').click();
@@ -403,7 +451,7 @@ try {
   if (leftover.length > 0) throw new Error(`Sobrou no armazenamento interno: ${leftover.join(', ')}`);
 
   if (problems.length > 0) throw new Error(`Erros no console:\n${problems.join('\n')}`);
-  console.log('O terminal, Projetos, o Editor, Finanças e o Radar funcionam no app instalado, e o backup pode ser restaurado, copiando o banco ou pelo zip.');
+  console.log('O terminal, Projetos, o Editor, Finanças, o Radar e o Despertador funcionam no app instalado, e o backup pode ser restaurado, copiando o banco ou pelo zip.');
 } catch (error) {
   await page?.screenshot({ path: 'e2e/telas/falha.png' }).catch(() => {});
   console.error(error);

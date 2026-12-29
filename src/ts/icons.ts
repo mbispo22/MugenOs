@@ -1,7 +1,9 @@
 // Ícones de linha do app inteiro, do pacote Lucide (licenças em src/img/lucide-LICENSE.txt). Só os desta lista entram no app.
 
+import alarmClock from 'lucide-static/icons/alarm-clock.svg?raw';
 import archive from 'lucide-static/icons/archive.svg?raw';
 import banknoteArrowDown from 'lucide-static/icons/banknote-arrow-down.svg?raw';
+import bell from 'lucide-static/icons/bell.svg?raw';
 import calendarClock from 'lucide-static/icons/calendar-clock.svg?raw';
 import chartLine from 'lucide-static/icons/chart-line.svg?raw';
 import check from 'lucide-static/icons/check.svg?raw';
@@ -27,6 +29,7 @@ import hourglass from 'lucide-static/icons/hourglass.svg?raw';
 import house from 'lucide-static/icons/house.svg?raw';
 import info from 'lucide-static/icons/info.svg?raw';
 import layers from 'lucide-static/icons/layers.svg?raw';
+import maximize from 'lucide-static/icons/maximize.svg?raw';
 import menu from 'lucide-static/icons/menu.svg?raw';
 import pencil from 'lucide-static/icons/pencil.svg?raw';
 import plus from 'lucide-static/icons/plus.svg?raw';
@@ -41,14 +44,17 @@ import triangleAlert from 'lucide-static/icons/triangle-alert.svg?raw';
 import undo2 from 'lucide-static/icons/undo-2.svg?raw';
 import unlink from 'lucide-static/icons/unlink.svg?raw';
 import upload from 'lucide-static/icons/upload.svg?raw';
+import volume2 from 'lucide-static/icons/volume-2.svg?raw';
 import wallet from 'lucide-static/icons/wallet.svg?raw';
 import x from 'lucide-static/icons/x.svg?raw';
 import panelsTopLeft from 'lucide-static/icons/panels-top-left.svg?raw';
 import zap from 'lucide-static/icons/zap.svg?raw';
 
 const ICONS = {
+  'alarm-clock': alarmClock,
   archive,
   'banknote-arrow-down': banknoteArrowDown,
+  bell,
   'calendar-clock': calendarClock,
   'chart-line': chartLine,
   check,
@@ -74,6 +80,7 @@ const ICONS = {
   house,
   info,
   layers,
+  maximize,
   menu,
   pencil,
   plus,
@@ -88,6 +95,7 @@ const ICONS = {
   'undo-2': undo2,
   unlink,
   upload,
+  'volume-2': volume2,
   wallet,
   x,
   'panels-top-left': panelsTopLeft,

@@ -1,0 +1,36 @@
+/* As camadas da galáxia, atrás de tudo */
+canvas,
+.nebula {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* Maior que a janela, para as bordas não aparecerem quando ela se move */
+.nebula {
+    background: center / cover no-repeat;
+    opacity: 0.84;
+    transform: scale(1.12);
+    animation: drift 50s ease-in-out infinite alternate paused;
+}
+
+.nebula.moving {
+    animation-play-state: running;
+}
+
+.nebula[hidden] {
+    display: none;
+}
+
+@keyframes drift {
+    from {
+        transform: scale(1.12) translate(-1.5%, 1%) rotate(-1.5deg);
+    }
+
+    to {
+        transform: scale(1.24) translate(1.5%, -1%) rotate(2deg);
+    }
+}

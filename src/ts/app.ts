@@ -18,6 +18,7 @@ import { projectsStore, type Project, type Step } from './store.ts';
 import './notifications.ts';
 import './updates.ts';
 import './daily-backup.ts';
+import './alarm-clock.ts';
 
 /* MugenOs Web Components */
 
@@ -35,7 +36,8 @@ const MODULES: { page: string; label: string; icon: IconName }[] = [
   { page: 'Project.html', label: 'Projetos', icon: 'folder-kanban' },
   { page: 'Terminal.html', label: 'Terminal', icon: 'square-terminal' },
   { page: 'Finance.html', label: 'Finanças', icon: 'wallet' },
-  { page: 'Radar.html', label: 'Radar', icon: 'radar' }
+  { page: 'Radar.html', label: 'Radar', icon: 'radar' },
+  { page: 'Alarm.html', label: 'Despertador', icon: 'alarm-clock' }
 ];
 
 // Página aberta agora, para destacar o item certo na navegação
