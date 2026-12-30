@@ -1,6 +1,6 @@
 import { controlsSheet, radarSheet } from './css.ts';
 import { daysBetween, formatDate, onDayChange, plural, today } from './dates.ts';
-import { button, el, onSubmit, trySave } from './dom.ts';
+import { button, el, onSubmit, revealFromHash, trySave } from './dom.ts';
 import { icon, type IconName } from './icons.ts';
 import { radarStore, type RadarColumn, type RadarItem } from './radar-store.ts';
 
@@ -23,6 +23,9 @@ interface Column {
   /** Linhas do item e a cor de destaque. */
   describe(item: RadarItem): { tone: '' | 'warning' | 'danger'; lines: HTMLElement[] };
 }
+
+/** Quanto tempo o Desfazer fica na tela. */
+const UNDO_TIME = 8000;
 
 const TITLE: Field = { name: 'title', label: 'Título', type: 'text', required: true };
 
@@ -105,6 +108,9 @@ class RadarColumnElement extends HTMLElement {
     this.render();
     radarStore.addEventListener('change', () => this.render());
     onDayChange(() => this.render());
+    revealFromHash(this.root);
+    this.openFromHash();
+    window.addEventListener('hashchange', () => this.openFromHash());
   }
 
   private render() {
@@ -116,15 +122,35 @@ class RadarColumnElement extends HTMLElement {
 
   private renderItem(item: RadarItem): HTMLElement {
     const { tone, lines } = this.column.describe(item);
-    return el('article', `card ${tone}`,
+    const card = el('article', `card ${tone}`,
       el('h3', '', item.title),
       ...lines,
       el('div', 'actions',
-        button('Concluir', () => trySave(() => radarStore.remove(item.id)), 'btn btn-small', 'check'),
+        button('Concluir', () => this.finish(item), 'btn btn-small', 'check'),
         button('Editar', () => this.openForm(item), 'btn btn-small', 'pencil')));
+    card.dataset.id = item.id;
+    return card;
   }
 
-  private openForm(item?: RadarItem) {
+  /** Concluir apaga o item, então um clique errado precisa ter volta. */
+  private async finish(item: RadarItem) {
+    if (!await trySave(() => radarStore.remove(item.id))) return;
+    window.notifications.show(`Concluído: ${item.title}`, 'success', UNDO_TIME, {
+      label: 'Desfazer',
+      run: () => trySave(() => radarStore.restore(item))
+    });
+  }
+
+  /** O Ctrl+K manda para Radar.html#vence=<título> quando falta escolher a data. */
+  private openFromHash() {
+    const prefix = `#${this.name}=`;
+    if (!location.hash.startsWith(prefix)) return;
+    const title = decodeURIComponent(location.hash.slice(prefix.length));
+    history.replaceState(null, '', location.pathname);
+    this.openForm(undefined, title);
+  }
+
+  private openForm(item?: RadarItem, title = '') {
     const form = el('form', 'panel');
     form.autocomplete = 'off';
     const inputs = this.column.fields.map(field => {
@@ -159,7 +185,8 @@ class RadarColumnElement extends HTMLElement {
     form.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
     this.formSlot.replaceChildren(form);
-    inputs[0].focus();
+    if (title) inputs[0].value = title;
+    inputs[title ? 1 : 0].focus();
   }
 }
 customElements.define('radar-column', RadarColumnElement);

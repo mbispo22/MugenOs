@@ -18,20 +18,20 @@ execFileSync('tzutil', ['/s', new Date().getUTCHours() < 18 ? 'UTC' : 'Tokyo Sta
 let app = open();
 mkdirSync('e2e/telas', { recursive: true });
 
-function open() {
-  const child = spawn(process.argv[2], { stdio: 'inherit' });
+function open(args = []) {
+  const child = spawn(process.argv[2], args, { stdio: 'inherit' });
   child.on('exit', code => console.log(`O app fechou com o código ${code}.`));
   return child;
 }
 
-// Fecha a janela como o botão X faz, sem forçar, e abre o app de novo.
-async function reopen(whileClosed = () => {}) {
+// Fecha o app como o "Fechar" do ícone ao lado do relógio, sem forçar, e abre de novo.
+async function reopen(whileClosed = () => {}, args = []) {
   const closed = once(app, 'exit');
-  execFileSync('taskkill', ['/PID', String(app.pid)]);
+  spawn(process.argv[2], ['--fechar']);
   await closed;
   await new Promise(resolve => setTimeout(resolve, 3000)); // O WebView2 libera a porta 9222.
   whileClosed();
-  app = open();
+  app = open(args);
   return connect();
 }
 
@@ -127,6 +127,33 @@ try {
   console.log('Janela restaurada:', JSON.stringify(await readWindow()));
   if (minimized) throw new Error('A animação continua com a janela minimizada.');
   if (!await moves()) throw new Error('A animação não voltou depois de restaurar a janela.');
+
+  // O X só esconde a janela. Abrir o app outra vez mostra a mesma janela, com outra passagem.
+  const isVisible = () => page.evaluate(() => window.__TAURI_INTERNALS__.invoke('plugin:window|is_visible', { label: 'main' }));
+  const waitVisible = async expected => {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      if (await isVisible() === expected) return;
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    throw new Error(expected ? 'A janela não voltou a aparecer.' : 'A janela não se escondeu.');
+  };
+  const pressX = async () => {
+    powershell(`(Get-Process -Id ${app.pid}).CloseMainWindow()`);
+    await waitVisible(false);
+  };
+  const openAgain = async () => {
+    const second = spawn(process.argv[2]);
+    await once(second, 'exit'); // A segunda cópia só avisa a primeira
+    await waitVisible(true);
+  };
+  await pressX();
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  if (app.exitCode !== null) throw new Error('O X fechou o app.');
+  if (await moves()) throw new Error('A animação continua com a janela escondida.');
+  const before = await page.evaluate(() => sessionStorage.getItem('mugenPassage-opening'));
+  await openAgain();
+  await page.waitForFunction(old => ![null, old].includes(sessionStorage.getItem('mugenPassage-opening')), before);
+  await page.locator('home-page .opening').waitFor();
 
   await header.getByText('Terminal').click();
   await rows.getByText('PS ').first().waitFor();
@@ -260,6 +287,15 @@ try {
   await page.locator('finance-summary #lowest .negative').first().waitFor();
   await page.locator('finance-bills').getByText('Marcar pago').click();
   await page.locator('finance-flow tr', { hasText: 'Aluguel' }).getByText('Desfazer').waitFor();
+
+  // O salário também se repete todo mês.
+  await page.locator('finance-bills').getByText('Adicionar conta').click();
+  await page.locator('finance-bills .types').getByText('Entrada').click();
+  await page.locator('finance-bills #name').fill('Salário');
+  await page.locator('finance-bills #amount').fill('3000');
+  await page.locator('finance-bills #day').fill('5');
+  await page.locator('finance-bills #day').press('Enter');
+  await page.locator('finance-flow tr', { hasText: 'Salário' }).getByText('Marcar recebido').first().waitFor();
   await page.screenshot({ path: 'e2e/telas/financas.png' });
 
   // Radar: uma decisão sem próximo passo fica em destaque.
@@ -270,7 +306,24 @@ try {
   await page.locator('radar-column .card.danger').getByText('Falta o próximo passo').waitFor();
   await page.screenshot({ path: 'e2e/telas/radar.png' });
 
-  // Despertador: um alarme para daqui a pouco toca com a janela minimizada e abre a tela cheia.
+  // Ctrl+K: lança um valor sem sair do Radar e desfaz. Depois acha um arquivo pelo texto dele, a partir do Terminal.
+  const palette = page.locator('command-palette');
+  await page.keyboard.press('Control+k');
+  await palette.locator('input').fill('12,50 café');
+  await palette.getByText('Lançar saída de').waitFor();
+  await page.screenshot({ path: 'e2e/telas/ctrl-k.png' });
+  await page.keyboard.press('Enter');
+  await page.getByText('Saída de R$ 12,50 lançada').waitFor();
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await header.getByText('Terminal').click();
+  await rows.getByText('PS ').first().waitFor();
+  await page.keyboard.press('Control+k');
+  await palette.locator('input').fill('guardado');
+  await palette.locator('.option').first().getByText('teste.md').waitFor();
+  await page.keyboard.press('Enter');
+  await page.locator('file-viewer #content').getByText('texto guardado').waitFor();
+
+  // Despertador: um alarme para daqui a pouco toca com a janela escondida pelo X e abre a tela cheia.
   await header.getByText('Despertador').click();
   await page.locator('alarms-page').getByText('Nenhum alarme ainda.').waitFor();
   await page.keyboard.press('n');
@@ -284,19 +337,20 @@ try {
   await page.screenshot({ path: 'e2e/telas/despertador.png' });
   await header.getByText('Radar').click();
   await page.locator('radar-column').first().waitFor();
-  show(6);
+  await pressX();
   const alarm = page.locator('alarm-screen');
   await alarm.locator('dialog.ringing').waitFor({ timeout: 100_000 });
   const late = await page.evaluate(() => new Date().getSeconds());
   await new Promise(resolve => setTimeout(resolve, 2000));
   const ringing = await page.evaluate(async () => ({
     minimized: await window.__TAURI_INTERNALS__.invoke('plugin:window|is_minimized', { label: 'main' }),
+    visible: await window.__TAURI_INTERNALS__.invoke('plugin:window|is_visible', { label: 'main' }),
     fullscreen: await window.__TAURI_INTERNALS__.invoke('plugin:window|is_fullscreen', { label: 'main' }),
     autoplay: navigator.getAutoplayPolicy?.('audiocontext') ?? new AudioContext().state
   }));
   console.log('Alarme tocando:', JSON.stringify({ ...ringing, late }));
-  if (ringing.minimized || !ringing.fullscreen) throw new Error('O alarme não abriu a tela cheia.');
-  if (late > 10) throw new Error('O alarme atrasou com a janela minimizada.');
+  if (ringing.minimized || !ringing.visible || !ringing.fullscreen) throw new Error('O alarme não abriu a tela cheia.');
+  if (late > 10) throw new Error('O alarme atrasou com a janela escondida.');
   const requests = powershell('powercfg /requests');
   console.log(requests);
   if (!/msedgewebview2|mugenos/i.test(requests)) throw new Error('A tela cheia não impede o computador de dormir.');
@@ -305,6 +359,17 @@ try {
   await alarm.getByText('Próximo: Alarme de teste').waitFor();
   await page.keyboard.press('Escape');
   await alarm.waitFor({ state: 'detached' });
+
+  // Iniciar com o Windows grava e apaga o app na lista de inicialização.
+  await page.locator('app-header').getByLabel('Configurações').click();
+  const startup = page.locator('startup-settings').getByLabel('Iniciar com o Windows');
+  const startupList = () => powershell("(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' | Out-String -Width 500)");
+  await startup.click();
+  await page.getByText('Iniciar com o Windows: ligado').waitFor();
+  if (!/mugenos\.exe"? --oculto/i.test(startupList())) throw new Error(`O app não entrou na inicialização: ${startupList()}`);
+  await startup.click();
+  await page.getByText('Iniciar com o Windows: desligado').waitFor();
+  if (/mugenos/i.test(startupList())) throw new Error('O app continua na inicialização.');
 
   // Configurações: desliga os efeitos de imagem e liga o relógio da página inicial.
   await page.locator('app-header').getByLabel('Configurações').click();
@@ -348,6 +413,9 @@ try {
   await page.locator('app-header .nav-links').getByText('Radar').click();
   await page.locator('radar-column .card').getByText('Concluir').click();
   await page.locator('radar-column .card').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await page.locator('radar-column .card').getByText('Concluir').click();
+  await page.locator('radar-column .card').waitFor({ state: 'detached' });
   await page.locator('app-header .nav-links').getByText('Projetos').click();
   await page.locator('project-card').getByText('Projeto editado').waitFor();
   await page.locator('project-card').getByText('50% concluído').waitFor();
@@ -367,8 +435,12 @@ try {
   await deleteAlarm();
 
   // Voltar a cópia para o lugar traz de volta o que foi apagado.
-  page = await reopen(() => copyFileSync(BACKUP, DATABASE));
+  // Aberto como o Windows abre ao ligar o computador, só o ícone aparece.
+  page = await reopen(() => copyFileSync(BACKUP, DATABASE), ['--oculto']);
   await watch();
+  await page.locator('home-page .stat').first().waitFor();
+  if (await isVisible()) throw new Error('A janela apareceu ao iniciar com o Windows.');
+  await openAgain();
   await page.locator('app-header .nav-links').getByText('Radar').click();
   await page.locator('radar-column .card').getByText('Decisão de teste').waitFor();
   await page.locator('app-header .nav-links').getByText('Projetos').click();
@@ -397,6 +469,7 @@ try {
   await new Promise(resolve => setTimeout(resolve, 3000));
   page = await connect(); // O app abriu de novo sozinho.
   await watch();
+  await waitVisible(true); // Mesmo tendo começado escondido
   await page.locator('app-header .nav-links').getByText('Radar').click();
   await page.locator('radar-column .card').getByText('Decisão de teste').waitFor();
   await page.locator('app-header').getByLabel('Configurações').click();

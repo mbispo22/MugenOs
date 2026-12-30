@@ -3,6 +3,12 @@ import { iconHtml } from './icons.ts';
 
 type NotificationType = 'success' | 'error' | 'warning' | 'info';
 
+/** Botão dentro do aviso, como Desfazer. O clique também fecha o aviso. */
+interface NotificationAction {
+    label: string;
+    run: () => unknown;
+}
+
 class NotificationSystem {
     private container = document.createElement('div');
     private notifications: Map<string, HTMLElement> = new Map();
@@ -25,9 +31,10 @@ class NotificationSystem {
         document.body.appendChild(this.container);
     }
 
-    show(message: string, type: NotificationType = 'info', duration = 4000) {
-        const id = Date.now().toString();
+    show(message: string, type: NotificationType = 'info', duration = 4000, action?: NotificationAction) {
+        const id = crypto.randomUUID();
         const notification = this.createNotification(message, type, id);
+        if (action) this.addAction(notification, action);
         
         this.notifications.set(id, notification);
         this.container.appendChild(notification);
@@ -85,6 +92,19 @@ class NotificationSystem {
         notification.addEventListener('click', () => this.remove(id));
 
         return notification;
+    }
+
+    private addAction(notification: HTMLElement, { label, run }: NotificationAction) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'action';
+        button.textContent = label;
+        button.style.cssText = 'padding: 4px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: none; color: var(--fg-default); font: 500 13px var(--font-sans); cursor: pointer;';
+        button.addEventListener('click', () => {
+            button.disabled = true; // O aviso ainda leva um instante para sumir
+            void run();
+        });
+        notification.querySelector('.message')!.after(button);
     }
 
     private getTypeColor(type: NotificationType): string {

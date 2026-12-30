@@ -63,11 +63,12 @@ class AlarmClock extends EventTarget {
     if (started) void this.ring();
   }
 
-  /** Traz a janela para a frente, porque o app pode estar minimizado, e abre a tela cheia. */
+  /** Traz a janela para a frente, porque o app pode estar minimizado ou só no ícone ao lado do relógio, e abre a tela cheia. */
   private async ring() {
     try {
       if (isTauri()) {
         const appWindow = getCurrentWindow();
+        await appWindow.show();
         await appWindow.unminimize();
         await appWindow.setFocus();
       }

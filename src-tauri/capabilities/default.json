@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Permissões da janela principal",
   "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-unminimize", "core:window:allow-set-focus", "core:window:allow-set-fullscreen", "updater:default", "opener:allow-open-url", "opener:allow-default-urls", "sql:default", "sql:allow-execute"]
+  "permissions": ["core:default", "core:window:allow-show", "core:window:allow-unminimize", "core:window:allow-set-focus", "core:window:allow-set-fullscreen", "updater:default", "opener:allow-open-url", "opener:allow-default-urls", "sql:default", "sql:allow-execute"]
 }

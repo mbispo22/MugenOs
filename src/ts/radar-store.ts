@@ -31,14 +31,28 @@ class RadarStore extends EventTarget {
     this.dispatchEvent(new CustomEvent('change'));
   }
 
+  getAll(): RadarItem[] {
+    return [...this.items];
+  }
+
   /** Prazo mais próximo e espera mais longa primeiro. Decisões ficam na ordem em que entraram. */
   getColumn(column: RadarColumn): RadarItem[] {
     const key = (item: RadarItem) => item.date ?? item.since ?? '';
     return this.items.filter(i => i.column === column).sort((a, b) => key(a).localeCompare(key(b)));
   }
 
-  async add(data: Omit<RadarItem, 'id'>) {
-    const item: RadarItem = { ...data, id: crypto.randomUUID() };
+  async add(data: Omit<RadarItem, 'id'>): Promise<string> {
+    const id = crypto.randomUUID();
+    await this.insert({ ...data, id });
+    return id;
+  }
+
+  /** Devolve um item que acabou de ser concluído. */
+  async restore(item: RadarItem) {
+    await this.insert(item);
+  }
+
+  private async insert(item: RadarItem) {
     await execute(
       `INSERT INTO radar_items (id, column_name, title, date, who, since, last_contact, next_step)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,

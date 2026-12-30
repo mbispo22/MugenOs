@@ -1,8 +1,8 @@
 import { controlsSheet, financeSheet, projectStatsSheet } from './css.ts';
 import { formatDate, onDayChange, today } from './dates.ts';
-import { button, deleteButton, el, onSubmit, trySave } from './dom.ts';
+import { button, deleteButton, el, onSubmit, revealFromHash, trySave } from './dom.ts';
 import { icon, iconHtml } from './icons.ts';
-import { CATEGORIES, financeStore, formatMoney, parseMoney, type Bill, type Category, type EntryType, type FlowItem } from './finance-store.ts';
+import { CATEGORIES, financeStore, formatMoney, parseMoney, type Bill, type Category, type Entry, type EntryType, type FlowItem } from './finance-store.ts';
 
 const notify = (message: string, type: 'success' | 'error' = 'success') => window.notifications?.show(message, type);
 
@@ -133,6 +133,7 @@ class FinanceFlow extends HTMLElement {
     this.render();
     financeStore.addEventListener('change', () => this.render());
     onDayChange(() => this.render());
+    revealFromHash(this.root);
   }
 
   private render() {
@@ -153,6 +154,19 @@ class FinanceFlow extends HTMLElement {
     this.root.querySelector('tbody')!.append(...items.map(item => this.renderRow(item)));
   }
 
+  static actions(item: Pick<FlowItem, 'entry' | 'type' | 'settled'>, settle: () => unknown): HTMLElement {
+    const { entry } = item;
+    const actions = el('div', 'actions');
+    if (item.settled) {
+      actions.append(button('Desfazer', () => trySave(() => financeStore.unsettle(entry!)), 'btn btn-small', 'undo-2'));
+    } else {
+      actions.append(button(item.type === 'entrada' ? 'Marcar recebido' : 'Marcar pago', settle, 'btn btn-small', 'check'));
+    }
+    // O pagamento de uma conta fixa sai por Desfazer, e a conta em si sai pela lista de contas
+    if (entry && !entry.billId) actions.append(deleteButton(() => trySave(() => financeStore.deleteEntry(entry.id))));
+    return actions;
+  }
+
   private renderRow(item: FlowItem): HTMLTableRowElement {
     const income = item.type === 'entrada';
     const description = el('th', '', item.description);
@@ -161,30 +175,79 @@ class FinanceFlow extends HTMLElement {
       description.append(el('small', 'negative', `Era para ${formatDate(item.dueOn)}`));
     }
 
-    const actions = el('div', 'actions');
-    if (item.settled) {
-      actions.append(button('Desfazer', () => trySave(() => financeStore.unsettle(item.entry!)), 'btn btn-small', 'undo-2'));
-    } else {
-      actions.append(button(income ? 'Marcar recebido' : 'Marcar pago', () => trySave(() => financeStore.settle(item)), 'btn btn-small', 'check'));
-    }
-    // O pagamento de uma conta fixa sai por Desfazer, e a conta em si sai pela lista de contas
-    if (item.entry && !item.entry.billId) {
-      const id = item.entry.id;
-      actions.append(deleteButton(() => trySave(() => financeStore.deleteEntry(id))));
-    }
-
     const status = !item.settled ? 'Previsto' : income ? 'Recebido' : 'Pago';
-    return el('tr', '',
+    const row = el('tr', '',
       el('td', 'date', formatDate(item.date)),
       description,
       el('td', '', income ? 'Entrada' : 'Saída'),
       el('td', '', el('span', `status ${item.settled ? 'done' : ''}`, status)),
       el('td', 'number', el('span', `money ${income ? 'income' : ''}`, `${income ? '+' : '−'} ${formatMoney(item.amount)}`)),
       el('td', 'number', money(item.balance)),
-      el('td', '', actions));
+      el('td', '', FinanceFlow.actions(item, () => trySave(() => financeStore.settle(item)))));
+    if (item.entry) row.dataset.id = item.entry.id;
+    return row;
   }
 }
 customElements.define('finance-flow', FinanceFlow);
+
+/** O que já saiu do fluxo, para achar e corrigir um lançamento errado. Fica recolhido e sem totais. */
+class FinancePast extends HTMLElement {
+  private root = this.attachShadow({ mode: 'open' });
+  private details = el('details');
+  private summary = el('summary');
+  private body = el('div', 'scroll');
+
+  connectedCallback() {
+    this.root.adoptedStyleSheets = [controlsSheet, financeSheet];
+    this.details.append(this.summary, this.body);
+    this.root.append(this.details);
+    this.render();
+    this.details.addEventListener('toggle', () => this.renderRows());
+    financeStore.addEventListener('change', () => this.render());
+    onDayChange(() => this.render());
+    // As linhas só existem com a lista aberta, então ela abre antes de procurar
+    revealFromHash(this.root, id => {
+      if (!financeStore.getPast().some(entry => entry.id === id)) return;
+      this.details.open = true;
+      this.renderRows();
+    });
+  }
+
+  private render() {
+    const total = financeStore.getPast().length;
+    this.details.hidden = total === 0;
+    this.summary.replaceChildren(icon('history', 15), `Lançamentos anteriores, ${total}`);
+    this.renderRows();
+  }
+
+  private renderRows() {
+    if (!this.details.open) {
+      this.body.replaceChildren();
+      return;
+    }
+    this.body.innerHTML = `
+      <table>
+        <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Tipo</th><th scope="col" class="number">Valor</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>`;
+    this.body.querySelector('tbody')!.append(...financeStore.getPast().map(entry => this.renderRow(entry)));
+  }
+
+  private renderRow(entry: Entry): HTMLTableRowElement {
+    const income = entry.type === 'entrada';
+    const description = el('th', '', entry.description);
+    description.scope = 'row';
+    const row = el('tr', '',
+      el('td', 'date', formatDate(entry.settled!)),
+      description,
+      el('td', '', income ? 'Entrada' : 'Saída'),
+      el('td', 'number', el('span', `money ${income ? 'income' : ''}`, `${income ? '+' : '−'} ${formatMoney(entry.amount)}`)),
+      el('td', '', FinanceFlow.actions({ entry, type: entry.type, settled: true }, () => {})));
+    row.dataset.id = entry.id;
+    return row;
+  }
+}
+customElements.define('finance-past', FinancePast);
 
 class FinanceBills extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
@@ -200,18 +263,19 @@ class FinanceBills extends HTMLElement {
     this.render();
     financeStore.addEventListener('change', () => this.render());
     onDayChange(() => this.render());
+    revealFromHash(this.root);
   }
 
   private render() {
     const bills = financeStore.getBills();
     if (bills.length === 0) {
-      this.list.innerHTML = '<div class="empty">Nenhuma conta fixa ou dívida cadastrada.</div>';
+      this.list.innerHTML = '<div class="empty">Nada cadastrado. Entram aqui as contas, as dívidas e as entradas que se repetem todo mês, como o salário.</div>';
       return;
     }
     this.list.innerHTML = `
       <div class="scroll">
         <table>
-          <thead><tr><th scope="col">Nome</th><th scope="col">Categoria</th><th scope="col">Vencimento</th><th scope="col">Status do mês</th><th scope="col" class="number">Valor</th><th></th></tr></thead>
+          <thead><tr><th scope="col">Nome</th><th scope="col">Categoria</th><th scope="col">Dia</th><th scope="col">Status do mês</th><th scope="col" class="number">Valor</th><th></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>`;
@@ -220,7 +284,8 @@ class FinanceBills extends HTMLElement {
 
   private renderRow(bill: Bill): HTMLTableRowElement {
     const { month, dueOn, status } = financeStore.billSituation(bill);
-    const label = { pago: 'Pago', pendente: 'Pendente', atrasado: 'Atrasado' }[status];
+    const income = bill.type === 'entrada';
+    const label = { pago: income ? 'Recebido' : 'Pago', pendente: 'Pendente', atrasado: 'Atrasado' }[status];
     const style = { pago: 'done', pendente: '', atrasado: 'late' }[status];
     const name = el('th', '', bill.name);
     name.scope = 'row';
@@ -229,34 +294,41 @@ class FinanceBills extends HTMLElement {
 
     const actions = el('div', 'actions');
     if (status !== 'pago') {
-      actions.append(button('Marcar pago', async () => {
-        if (await trySave(() => financeStore.payBill(bill, month))) notify('Pago e lançado no fluxo');
+      actions.append(button(income ? 'Marcar recebido' : 'Marcar pago', async () => {
+        if (await trySave(() => financeStore.payBill(bill, month))) notify(`${income ? 'Recebido' : 'Pago'} e lançado no fluxo`);
       }, 'btn btn-small', 'check'));
     }
     actions.append(
       button('Editar', () => this.openForm(bill), 'btn btn-small', 'pencil'),
       deleteButton(() => trySave(() => financeStore.deleteBill(bill.id))));
 
-    return el('tr', '',
+    const row = el('tr', '',
       name,
-      el('td', '', el('span', 'status', bill.category)),
+      el('td', '', el('span', 'status', income ? 'Entrada' : bill.category)),
       el('td', '', `Dia ${bill.dueDay}`),
       statusCell,
-      el('td', 'number', money(bill.amount)),
+      el('td', 'number', el('span', `money ${income ? 'income' : ''}`, `${income ? '+ ' : ''}${formatMoney(bill.amount)}`)),
       el('td', '', actions));
+    row.dataset.id = bill.id;
+    return row;
   }
 
   private openForm(bill?: Bill) {
     const form = el('form', 'panel');
     form.autocomplete = 'off';
     form.innerHTML = `
+      <fieldset class="types bill-types">
+        <legend>Tipo</legend>
+        <label><input type="radio" name="type" value="saida">Saída</label>
+        <label><input type="radio" name="type" value="entrada">Entrada</label>
+      </fieldset>
       <div class="bill-fields">
         <div class="form-group"><label for="name">Nome</label><input id="name" required></div>
         <div class="form-group"><label for="amount">Valor</label><input id="amount" inputmode="decimal" placeholder="0,00" required></div>
         <div class="form-group"><label for="day">Dia de vencimento</label><input type="number" id="day" min="1" max="31" required></div>
         <div class="form-group"><label for="category">Categoria</label><select id="category">${CATEGORIES.map(c => `<option>${c}</option>`).join('')}</select></div>
       </div>
-      <label class="check" hidden><input type="checkbox" id="paid">Já paguei a deste mês</label>
+      <label class="check" hidden><input type="checkbox" id="paid"><span></span></label>
       <div class="form-actions"><button type="submit" class="btn btn-primary">Salvar</button></div>`;
     const field = <T extends HTMLElement = HTMLInputElement>(id: string) => form.querySelector<T>(`#${id}`)!;
     const close = () => this.formSlot.replaceChildren();
@@ -273,6 +345,17 @@ class FinanceBills extends HTMLElement {
       form.querySelector<HTMLElement>('.check')!.hidden = false;
     }
 
+    const readType = () => new FormData(form).get('type') as EntryType;
+    const showType = () => {
+      const income = readType() === 'entrada';
+      form.querySelector('label[for=day]')!.textContent = income ? 'Dia em que recebe' : 'Dia de vencimento';
+      form.querySelector('.check span')!.textContent = income ? 'Já recebi a deste mês' : 'Já paguei a deste mês';
+      category.closest<HTMLElement>('.form-group')!.hidden = income;
+    };
+    form.querySelector<HTMLInputElement>(`[name=type][value=${bill?.type ?? 'saida'}]`)!.checked = true;
+    form.querySelector('.types')!.addEventListener('change', showType);
+    showType();
+
     onSubmit(form, async () => {
       const name = field('name').value.trim();
       if (!name) {
@@ -282,7 +365,7 @@ class FinanceBills extends HTMLElement {
       }
       const amount = readAmount(field('amount'));
       if (amount === null) return;
-      const data = { name, amount, dueDay: Number(field('day').value), category: category.value as Category };
+      const data = { name, amount, dueDay: Number(field('day').value), type: readType(), category: category.value as Category };
       if (await trySave(() => bill ? financeStore.updateBill(bill.id, data) : financeStore.addBill(data, field('paid').checked))) close();
     });
     form.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });

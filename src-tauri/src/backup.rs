@@ -241,6 +241,8 @@ pub async fn backup_restore(app: AppHandle, busy: State<'_, Busy>, path: PathBuf
     }
     .await;
     if result.is_ok() {
+        // Os dados já foram trocados: sem a marca, o pior caso é a janela abrir escondida.
+        let _ = crate::tray::reopen_visible(app.clone());
         // Reabrir o app também aplica ao backup antigo as migrações que faltarem.
         app.request_restart();
     } else {

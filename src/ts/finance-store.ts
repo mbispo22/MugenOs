@@ -25,6 +25,9 @@ export interface Bill {
   name: string;
   amount: number;
   dueDay: number;
+  /** Salário, por exemplo, é uma entrada. */
+  type: EntryType;
+  /** Só vale para as saídas. */
   category: Category;
   /** Primeiro mês (AAAA-MM) controlado pelo app. */
   since: string;
@@ -76,7 +79,7 @@ class FinanceStore extends EventTarget {
       select<Entry>(`
         SELECT id, description, amount, type, date, settled, bill_id AS billId, bill_month AS billMonth
         FROM finance_entries ORDER BY rowid`),
-      select<Bill>('SELECT id, name, amount, due_day AS dueDay, category, since FROM finance_bills ORDER BY rowid')
+      select<Bill>('SELECT id, name, amount, due_day AS dueDay, type, category, since FROM finance_bills ORDER BY rowid')
     ]);
     this.data = { initial: balance[0]?.initial ?? null, entries, bills };
   }
@@ -118,10 +121,11 @@ class FinanceStore extends EventTarget {
   }
 
   /** Até hoje, o dinheiro já entrou ou saiu. Com data futura, fica previsto. */
-  async addEntry(data: Pick<Entry, 'description' | 'amount' | 'type' | 'date'>) {
+  async addEntry(data: Pick<Entry, 'description' | 'amount' | 'type' | 'date'>): Promise<string> {
     const entry: Entry = { id: crypto.randomUUID(), ...data };
     if (data.date <= today()) entry.settled = data.date;
     await this.insertEntry(entry);
+    return entry.id;
   }
 
   async deleteEntry(id: string) {
@@ -154,19 +158,19 @@ class FinanceStore extends EventTarget {
     const month = today().slice(0, 7);
     const bill: Bill = { id: crypto.randomUUID(), ...data, since: alreadyPaid ? nextMonth(month) : month };
     await execute(
-      'INSERT INTO finance_bills (id, name, amount, due_day, category, since) VALUES ($1, $2, $3, $4, $5, $6)',
-      [bill.id, bill.name, bill.amount, bill.dueDay, bill.category, bill.since]);
+      'INSERT INTO finance_bills (id, name, amount, due_day, type, category, since) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+      [bill.id, bill.name, bill.amount, bill.dueDay, bill.type, bill.category, bill.since]);
     this.show({ bills: [...this.data.bills, bill] });
   }
 
   async updateBill(id: string, data: BillData) {
     await execute(
-      'UPDATE finance_bills SET name = $2, amount = $3, due_day = $4, category = $5 WHERE id = $1',
-      [id, data.name, data.amount, data.dueDay, data.category]);
+      'UPDATE finance_bills SET name = $2, amount = $3, due_day = $4, type = $5, category = $6 WHERE id = $1',
+      [id, data.name, data.amount, data.dueDay, data.type, data.category]);
     this.show({ bills: this.data.bills.map(b => b.id === id ? { ...b, ...data } : b) });
   }
 
-  /** Os pagamentos já feitos ficam, porque o dinheiro saiu de verdade. */
+  /** Os pagamentos já feitos ficam, porque o dinheiro entrou ou saiu de verdade. */
   async deleteBill(id: string) {
     await execute('DELETE FROM finance_bills WHERE id = $1', [id]);
     this.show({ bills: this.data.bills.filter(b => b.id !== id) });
@@ -177,7 +181,7 @@ class FinanceStore extends EventTarget {
       id: crypto.randomUUID(),
       description: bill.name,
       amount: bill.amount,
-      type: 'saida',
+      type: bill.type,
       date: dueDate(month, bill.dueDay),
       settled: today(),
       billId: bill.id,
@@ -200,6 +204,16 @@ class FinanceStore extends EventTarget {
     return { month, dueOn, status };
   }
 
+  /** O que já foi pago ou recebido antes de hoje, do mais novo ao mais antigo. */
+  getPast(): Entry[] {
+    return this.data.entries.filter(e => e.settled && e.settled < today()).reverse()
+      .sort((a, b) => b.settled!.localeCompare(a.settled!));
+  }
+
+  getEntries(): Entry[] {
+    return [...this.data.entries];
+  }
+
   getFlow(): Flow {
     const now = today();
     const end = addDays(now, PERIOD_DAYS);
@@ -218,7 +232,7 @@ class FinanceStore extends EventTarget {
         const dueOn = dueDate(month, bill.dueDay);
         if (dueOn > end) break;
         if (paid.has(month)) continue;
-        items.push({ bill, billMonth: month, description: bill.name, amount: bill.amount, type: 'saida', settled: false, date: dueOn < now ? now : dueOn, dueOn, balance: 0 });
+        items.push({ bill, billMonth: month, description: bill.name, amount: bill.amount, type: bill.type, settled: false, date: dueOn < now ? now : dueOn, dueOn, balance: 0 });
       }
     }
 

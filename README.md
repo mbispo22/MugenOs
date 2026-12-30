@@ -77,8 +77,8 @@ Uma tela só, sem gráficos nem relatórios.
 
 - **Resumo:** saldo hoje, saldo em 30 dias e o menor saldo do período com a data, em vermelho quando fica negativo. Em **Editar saldo**, você informa quanto tem agora.
 - **Lançamento rápido:** digite o valor e aperte Enter. Até a data de hoje, o lançamento já conta como pago ou recebido. Com data futura, entra como previsto.
-- **Próximos 30 dias:** entradas e saídas em ordem de data, com o saldo acumulado ao lado de cada uma. As contas fixas em aberto entram sozinhas, e o que está atrasado conta como se fosse sair hoje.
-- **Fixas e dívidas:** contas que se repetem todo mês, em seis categorias. **Marcar pago** lança a saída no fluxo com a data de hoje.
+- **Próximos 30 dias:** entradas e saídas em ordem de data, com o saldo acumulado ao lado de cada uma. As fixas em aberto entram sozinhas, e o que está atrasado conta como se fosse hoje. Em **Lançamentos anteriores** ficam os dos outros dias, para desfazer ou apagar.
+- **Fixas e dívidas:** o que se repete todo mês, como a luz e o salário. As saídas têm seis categorias. **Marcar pago** ou **Marcar recebido** lança no fluxo com a data de hoje.
 
 ### Radar
 
@@ -90,14 +90,20 @@ Três colunas, sem agenda, sem horário e sem notificação.
 - **Espera:** o que depende de outra pessoa, com quem é, há quantos dias você espera e o último contato.
 - **Decidi e não executei:** decisões com o próximo passo. Sem próximo passo, o item fica vermelho.
 
-**Concluir** remove o item.
+**Concluir** remove o item, e o aviso que aparece deixa desfazer por 8 segundos.
+
+### Ctrl+K e o ícone ao lado do relógio
+
+- **Ctrl+K** abre um campo só, em qualquer tela do app. Ele procura em todos os módulos e cria lançamentos, prazos e notas: `45 mercado` lança uma saída, `+1500 cliente` lança uma entrada e `Renovar domínio 10/01` cria um prazo.
+- **O X da janela só esconde o app.** Ele continua no ícone ao lado do relógio do Windows, com os alarmes e o backup das 23h funcionando. Um clique no ícone abre a janela, e o botão direito tem **Fechar**, que encerra de verdade.
+- **Iniciar com o Windows** fica em Configurações e vem desligado.
 
 ### Despertador
 
 ![Despertador com um alarme e o próximo toque](docs/telas/despertador.webp)
 
 - **Alarmes:** hora, nome, dias da semana, som e volume. Sem nenhum dia marcado, o alarme é único e desliga depois de tocar. **N** cria um alarme.
-- **Quando toca:** o app precisa estar aberto, mesmo minimizado ou em outro módulo, e o computador, acordado. O app vem para a frente em tela cheia, e o som sobe durante 15 segundos. Com até 10 minutos de atraso, o alarme ainda toca. Depois disso, o app só avisa que ele não tocou.
+- **Quando toca:** o app precisa estar aberto, mesmo que só no ícone ao lado do relógio, e o computador, acordado. O app vem para a frente em tela cheia, e o som sobe durante 15 segundos. Com até 10 minutos de atraso, o alarme ainda toca. Depois disso, o app só avisa que ele não tocou.
 - **Tela cheia:** **F** abre, e **Esc** sai. Enquanto ela está aberta, o app pede ao Windows para não apagar a tela nem dormir. A passagem muda a cada hora e só aparece com **Relógio e passagem** ligado em Configurações.
 - **Adiar:** **+10 min**, **+30 min** e **+1h** mudam só aquele toque. Antes da hora, os botões valem para o próximo alarme, que aparece escrito acima deles.
 

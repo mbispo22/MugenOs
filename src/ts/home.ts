@@ -95,6 +95,12 @@ class HomePage extends HTMLElement {
       stage.append(hint);
     }
     onDayChange(() => this.render());
+    window.addEventListener('window-opened', () => {
+      if (settingsStore.clock) return;
+      stage.querySelector('.opening')?.remove();
+      const passage = createOpeningPassage(settingsStore.motion.symbol);
+      if (passage) stage.append(passage);
+    });
     onShortcut(Object.fromEntries(SHORTCUTS.map(({ key, href }) => [key, () => { location.href = href; }])));
 
     const [row] = await select<{ total: number }>("SELECT COUNT(*) AS total FROM files WHERE type = 'file'");

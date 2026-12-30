@@ -11,14 +11,18 @@ import {
     projectStatsSheet,
     editProjectModalSheet
 } from './css.ts';
-import { onSubmit, trySave } from './dom.ts';
+import { daysBetween, onDayChange, today } from './dates.ts';
+import { onSubmit, revealFromHash, trySave } from './dom.ts';
 import { iconHtml, icon, type IconName } from './icons.ts';
+import { MODULES } from './modules.ts';
 import { projectsStore, type Project, type Step } from './store.ts';
 
 import './notifications.ts';
 import './updates.ts';
 import './daily-backup.ts';
 import './alarm-clock.ts';
+import './window-opened.ts';
+import { openPalette } from './command-shortcut.ts';
 
 /* MugenOs Web Components */
 
@@ -29,16 +33,6 @@ declare global {
     'toggle-step': CustomEvent<{ projectId: string; stepId: string }>;
   }
 }
-
-/** Módulos do app, na ordem em que aparecem nos menus. */
-const MODULES: { page: string; label: string; icon: IconName }[] = [
-  { page: 'Editor.html', label: 'Editor', icon: 'code-xml' },
-  { page: 'Project.html', label: 'Projetos', icon: 'folder-kanban' },
-  { page: 'Terminal.html', label: 'Terminal', icon: 'square-terminal' },
-  { page: 'Finance.html', label: 'Finanças', icon: 'wallet' },
-  { page: 'Radar.html', label: 'Radar', icon: 'radar' },
-  { page: 'Alarm.html', label: 'Despertador', icon: 'alarm-clock' }
-];
 
 // Página aberta agora, para destacar o item certo na navegação
 function currentPage(): string {
@@ -66,6 +60,7 @@ class AppHeader extends HTMLElement {
           </nav>
           <div class="nav-actions">
             <a href="Project.html#novo" class="btn btn-primary">${iconHtml('plus')}Novo projeto</a>
+            <button type="button" class="btn icon-btn search-btn" aria-label="Buscar ou criar" aria-keyshortcuts="Control+K" title="Buscar ou criar (Ctrl+K)">${iconHtml('search')}</button>
             <a href="Settings.html" class="btn icon-btn" aria-label="Configurações" title="Configurações"${current('Settings.html')}>${iconHtml('settings')}
             </a>
             <button type="button" class="btn menu-btn" aria-label="Menu" aria-expanded="false">${iconHtml('menu', 18)}
@@ -74,6 +69,7 @@ class AppHeader extends HTMLElement {
         </div>
       </header>`;
 
+    this.root.querySelector('.search-btn')!.addEventListener('click', () => void openPalette());
     const button = this.root.querySelector<HTMLButtonElement>('.menu-btn')!;
     const setOpen = (open: boolean) => {
       document.body.classList.toggle('menu-open', open);
@@ -269,9 +265,7 @@ class ProjectCard extends HTMLElement {
   }
   calculateDaysRemaining(end: string){
     if(!end) return {days:0,isOverdue:false};
-    const today = this.parseDateUTC(new Date().toISOString().slice(0,10));
-    const endDate = this.parseDateUTC(end);
-    const diff=Math.ceil((endDate.getTime()-today.getTime())/(1000*3600*24));
+    const diff=daysBetween(today(),end);
     return {days:Math.abs(diff),isOverdue:diff<0};
   }
   parseDateUTC(str:string){
@@ -299,6 +293,8 @@ class ProjectsList extends HTMLElement {
       if(!saved) this.render(); // Desfaz a marca na caixa
     });
     projectsStore.addEventListener('change',()=>{this.projects=projectsStore.getAll();this.render();});
+    onDayChange(()=>this.render());
+    revealFromHash(this.root);
   }
 
 
@@ -318,6 +314,7 @@ class ProjectsList extends HTMLElement {
     this.projects.forEach(p=>{
       const card=document.createElement('project-card') as ProjectCard;
       card.project=p;
+      card.dataset.id=p.id;
       grid.appendChild(card);
     });
     this.dispatchEvent(new CustomEvent('projects-changed',{bubbles:true,detail:this.projects}));

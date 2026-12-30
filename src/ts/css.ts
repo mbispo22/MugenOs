@@ -17,6 +17,7 @@ import radarStyles from '../css/components/radar.css?raw';
 import alarmsStyles from '../css/components/alarms.css?raw';
 import alarmScreenStyles from '../css/components/alarm-screen.css?raw';
 import markdownStyles from '../css/components/markdown.css?raw';
+import commandPaletteStyles from '../css/components/command-palette.css?raw';
 import settingsStyles from '../css/components/settings.css?raw';
 import fileViewerStyles from '../css/components/file-viewer.css?raw';
 
@@ -45,5 +46,6 @@ export const financeSheet = createSheet(financeStyles);
 export const radarSheet = createSheet(radarStyles);
 export const alarmsSheet = createSheet(alarmsStyles);
 export const alarmScreenSheet = createSheet(alarmScreenStyles);
+export const commandPaletteSheet = createSheet(commandPaletteStyles);
 export const settingsSheet = createSheet(settingsStyles);
 export const xtermSheet = createSheet(xtermStyles);
