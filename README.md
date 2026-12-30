@@ -2,7 +2,7 @@
 
 [![Versão](https://img.shields.io/github/v/release/mbispo22/MugenOs?label=vers%C3%A3o&color=white&labelColor=black)](https://github.com/mbispo22/MugenOs/releases/latest)
 ![Windows](https://img.shields.io/badge/Windows-10%20e%2011-white?labelColor=black)
-![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-white?labelColor=black)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-white?labelColor=black)](LICENSE)
 
 **Um sistema infinito para a sua organização pessoal.**
 
@@ -157,9 +157,11 @@ Para mexer só na interface, basta o Node.js. As tabelas do banco ficam em `src-
 
 Cada mudança no código que entra na `main` vira uma versão, sem passo manual. O GitHub Actions roda os testes, gera o instalador, abre o app em um Windows de verdade e só então publica em [Releases](https://github.com/mbispo22/MugenOs/releases). O número é `0.1.<execução>`, por isso alguns são pulados. Mudanças só em textos `.md` ou em `docs/` não geram versão.
 
-## Créditos
+## Licença e créditos
 
-As passagens são da Bíblia Livre, de Diego Santos, Mario Sérgio e Marco Teles, com a licença [Creative Commons Atribuição 3.0 Brasil](https://creativecommons.org/licenses/by/3.0/br/).
+O código do MugenOs usa a licença [MIT](LICENSE).
+
+As passagens são da Bíblia Livre, de Diego Santos, Mario Sérgio e Marco Teles, com a licença [Creative Commons Atribuição 3.0 Brasil](https://creativecommons.org/licenses/by/3.0/br/). As licenças dos ícones e da fonte do 無限 estão em `src/img/`.
 
 ---
 
