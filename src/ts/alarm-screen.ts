@@ -61,7 +61,7 @@ class AlarmScreen extends HTMLElement {
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, alarmScreenSheet];
     this.root.append(this.dialog);
-    this.passage.hidden = !settingsStore.clock;
+    this.passage.hidden = !settingsStore.showsPassage;
     this.dialog.showModal();
     this.dialog.addEventListener('close', () => this.remove()); // Esc
     // Os atalhos da página de baixo não valem aqui

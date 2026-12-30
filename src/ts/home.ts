@@ -3,12 +3,11 @@ import { addDays, daysBetween, formatDate, onDayChange, plural, today } from './
 import { select } from './db.ts';
 import { button, el, onShortcut, trySave } from './dom.ts';
 import { financeStore, formatMoney, type Flow } from './finance-store.ts';
-import { createClock } from './home-clock.ts';
-import { createLayers, startScene } from './home-scene.ts';
+import { createHomePassage } from './home-passage.ts';
+import { createLayers, startScene, type Scene } from './home-scene.ts';
 import { icon, type IconName } from './icons.ts';
 import { createMugenMark } from './mugen-mark.ts';
-import { createOpeningPassage } from './opening-passage.ts';
-import { drawPassage } from './passages.ts';
+import { nextPassage } from './passages.ts';
 import { radarStore } from './radar-store.ts';
 import { pauseWhenAway } from './scene-pause.ts';
 import { settingsStore } from './settings-store.ts';
@@ -58,18 +57,17 @@ class HomePage extends HTMLElement {
   private work = el('div', 'side right');
   private strip = el('section', 'strip');
   private files = 0;
+  private scene?: Scene;
 
   async connectedCallback() {
     this.root.adoptedStyleSheets = [sceneSheet, homeSheet];
     const layers = createLayers();
     const stage = el('div', 'stage');
-    if (settingsStore.clock) {
-      const { passage, first } = drawPassage('clock');
-      stage.append(createClock(passage, first && settingsStore.motion.symbol));
-    } else {
-      const passage = createOpeningPassage(settingsStore.motion.symbol);
-      if (passage) stage.append(passage);
-    }
+    const showPassage = () => {
+      stage.querySelector('.passage')?.remove();
+      if (settingsStore.showsPassage) stage.append(createHomePassage(nextPassage(), settingsStore.motion.symbol));
+    };
+    showPassage();
     this.strip.setAttribute('aria-label', 'Resumo');
 
     const shortcuts = el('nav', 'shortcuts', ...SHORTCUTS.map(({ key, icon: iconName, label, href }) => {
@@ -82,7 +80,10 @@ class HomePage extends HTMLElement {
     this.root.append(...Object.values(layers), el('main', '',
       el('h1', '', 'MugenOs'), stage, el('div', 'side left', this.money, shortcuts), this.work, this.strip));
     this.render();
-    const scene = startScene(layers, stage, { effects: settingsStore.motion.effects, shortcuts });
+    const scene = this.scene = startScene(layers, stage, {
+      effects: settingsStore.motion.effects,
+      texts: () => [document.querySelector('app-header')!, ...[this.money, this.work, this.strip].flatMap(block => [...block.children])]
+    });
     pauseWhenAway(scene);
     // Sem este aviso, a página parada pareceria um defeito
     if (settingsStore.systemReducesMotion && !settingsStore.hasMotionChoice) {
@@ -90,17 +91,12 @@ class HomePage extends HTMLElement {
         if (!await trySave(() => settingsStore.setMotion({ symbol: true, effects: true }))) return;
         hint.remove();
         scene.setEffects(settingsStore.motion.effects);
-        stage.querySelector('.clock')?.classList.add('entering');
       }, 'more'));
       stage.append(hint);
     }
     onDayChange(() => this.render());
-    window.addEventListener('window-opened', () => {
-      if (settingsStore.clock) return;
-      stage.querySelector('.opening')?.remove();
-      const passage = createOpeningPassage(settingsStore.motion.symbol);
-      if (passage) stage.append(passage);
-    });
+    // Abrir a janela pelo ícone ao lado do relógio também é voltar para esta página
+    window.addEventListener('window-opened', showPassage);
     onShortcut(Object.fromEntries(SHORTCUTS.map(({ key, href }) => [key, () => { location.href = href; }])));
 
     const [row] = await select<{ total: number }>("SELECT COUNT(*) AS total FROM files WHERE type = 'file'");
@@ -113,6 +109,7 @@ class HomePage extends HTMLElement {
     this.renderMoney(flow);
     this.renderWork();
     this.renderStrip(flow);
+    this.scene?.updateVeil();
   }
 
   private renderMoney({ current, projected, items }: Flow) {
