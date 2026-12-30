@@ -123,6 +123,7 @@ Cada hábito tem o ano inteiro na tela, com uma estrela por dia cumprido. Dias s
 - **Leitura do dia:** continua de onde você parou, sem acumular os dias pulados. Uma leitura concluída fica na tela até o dia virar.
 - **Trocar leitura:** **Evangelho com Kardec** (O Evangelho segundo o Espiritismo, em 230 leituras), **Os quatro Evangelhos** (um capítulo por dia) ou **O Livro dos Espíritos** (em 222 leituras). Dá para começar em qualquer capítulo, e cada livro lembra onde você parou.
 - **Minhas anotações:** ficam em arquivos `.md` na pasta **Devocional** do Editor, e por isso entram na busca do Ctrl+K e no backup.
+- **Constância:** concluir uma leitura marca o dia no hábito **Devocional**, criado na primeira vez. Se você apagar esse hábito, ele não volta.
 - **Evangelho no Lar:** um roteiro semanal, passo a passo: prece, leitura, comentário, vibrações e prece final. Tem uma leitura só dele, que segue em ordem a cada vez.
 
 ### Ctrl+K e o ícone ao lado do relógio

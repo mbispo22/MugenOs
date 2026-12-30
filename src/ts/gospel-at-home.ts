@@ -4,6 +4,7 @@
 import { controlsSheet, devotionalSheet } from './css.ts';
 import { button, el, trySave } from './dom.ts';
 import { icon } from './icons.ts';
+import { markReadingDay } from './reading-habit.ts';
 import { ReadingNote } from './reading-note.ts';
 import { AT_HOME, readProgress, saveProgress, type Place } from './reading-plans.ts';
 import { readingText } from './reading-text.ts';
@@ -89,7 +90,13 @@ export class GospelAtHome extends HTMLElement {
 
   private async close(finished: boolean) {
     if (!await this.note.save()) return;
-    if (finished && !await trySave(() => saveProgress(AT_HOME, this.index, true))) return;
+    if (finished) {
+      const saved = await trySave(async () => {
+        await saveProgress(AT_HOME, this.index, true);
+        await markReadingDay();
+      });
+      if (!saved) return;
+    }
     if (finished) window.notifications.show('Evangelho no Lar concluído. Na próxima vez, a leitura continua daqui.', 'success');
     this.dispatchEvent(new CustomEvent('close'));
   }

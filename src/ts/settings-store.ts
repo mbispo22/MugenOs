@@ -93,6 +93,15 @@ class SettingsStore {
     await this.set('reading-plan', plan);
   }
 
+  /** Hábito da Constância que as leituras concluídas marcam. */
+  get readingHabit(): string | undefined {
+    return this.values.get('reading-habit');
+  }
+
+  async setReadingHabit(id: string) {
+    await this.set('reading-habit', id);
+  }
+
   /** Onde a pessoa está em uma leitura, como em "12" ou, se já concluiu a 12, "12 2027-01-05". */
   getReading(plan: string): string | undefined {
     return this.values.get(`reading-${plan}`);
