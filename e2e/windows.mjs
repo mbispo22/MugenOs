@@ -163,7 +163,7 @@ try {
   // O shell continua o mesmo depois de passar pelas outras páginas.
   await run('$guardado = 7 * 6; "ok$guardado"', 'ok42');
   await header.getByText('Projetos').click();
-  await page.getByText('Novo projeto').waitFor();
+  await page.getByRole('link', { name: 'Novo projeto' }).waitFor();
   await header.getByText('Editor').click();
   await page.locator('file-viewer').waitFor();
   await header.getByText('Terminal').click();
@@ -182,11 +182,11 @@ try {
   // Projetos: cria, marca uma etapa e edita na mesma janela. Esc fecha sem gravar.
   await page.locator('app-header .nav-links').getByText('Projetos').click();
   const projects = page.locator('projects-page');
-  await page.getByText('Novo projeto').click();
+  await page.getByRole('link', { name: 'Novo projeto' }).click();
   await projects.locator('dialog').waitFor();
   await page.keyboard.press('Escape');
   await projects.locator('dialog').waitFor({ state: 'detached' });
-  await page.getByText('Novo projeto').click();
+  await page.getByRole('link', { name: 'Novo projeto' }).click();
   await projects.locator('#name').fill('Projeto de teste');
   await projects.locator('#type').selectOption('pessoal');
   await projects.locator('#start').fill('2030-01-01');
