@@ -1,5 +1,4 @@
-import { isTauri } from '@tauri-apps/api/core';
-import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart';
+import { invoke, isTauri } from '@tauri-apps/api/core';
 import { controlsSheet, settingsSheet } from './css.ts';
 import { el } from './dom.ts';
 import { icon } from './icons.ts';
@@ -20,7 +19,7 @@ class StartupSettings extends HTMLElement {
         el('small', 'details', 'O MugenOs abre só no ícone ao lado do relógio quando você liga o computador.')))));
     if (!isTauri()) return;
     try {
-      input.checked = await isEnabled();
+      input.checked = await invoke<boolean>('startup_enabled');
       input.disabled = false;
     } catch (error) {
       console.error(error);
@@ -28,7 +27,7 @@ class StartupSettings extends HTMLElement {
     input.addEventListener('change', async () => {
       const on = input.checked;
       try {
-        await (on ? enable() : disable());
+        await invoke('startup_set', { on });
         window.notifications.show(`Iniciar com o Windows: ${on ? 'ligado' : 'desligado'}`, 'success');
       } catch (error) {
         console.error(error);
