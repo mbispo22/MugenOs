@@ -14,7 +14,6 @@ class CalmGalaxy extends HTMLElement {
     this.root.replaceChildren(...Object.values(layers));
     const scene = startScene(layers, this, {
       effects: settingsStore.motion.effects,
-      calm: true,
       // O pedido do Windows por menos movimento vale sempre para os pulsos
       pulses: !settingsStore.systemReducesMotion
     });

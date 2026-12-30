@@ -95,22 +95,9 @@ export function passageOfHour(now: Date): Passage {
   return PASSAGES[hour % PASSAGES.length];
 }
 
-/** Abrir a janela pelo ícone ao lado do relógio vale como abrir o app: vem outra passagem. */
-export function forgetOpeningPassage() {
-  sessionStorage.removeItem('mugenPassage-opening');
-}
-
-/**
- * A passagem deste lugar nesta abertura do app, e se é a primeira vez que ela aparece.
- * Cada lugar tem a sua, guardada só até o app fechar, para não mudar ao trocar de página.
- */
-export function drawPassage(place: 'opening' | 'clock'): { passage: Passage; first: boolean } {
-  const key = `mugenPassage-${place}`;
-  const current = sessionStorage.getItem(key);
-  if (current !== null) return { passage: PASSAGES[Number(current)], first: false };
-  // Em ordem, para nenhuma se repetir antes de todas aparecerem
+/** A próxima passagem da página inicial, em ordem, para nenhuma se repetir antes de todas aparecerem. */
+export function nextPassage(): Passage {
   const next = (settingsStore.passage + 1) % PASSAGES.length;
-  sessionStorage.setItem(key, String(next));
   settingsStore.setPassage(next).catch(console.warn);
-  return { passage: PASSAGES[next], first: true };
+  return PASSAGES[next];
 }

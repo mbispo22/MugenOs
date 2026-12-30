@@ -38,10 +38,10 @@ O visual é preto, branco e cinza. Cor só aparece quando quer dizer algo, como 
 
 ### Página inicial
 
-- **Passagem:** ao abrir o app, uma passagem da Bíblia é escrita letra a letra no meio da galáxia, fica quase um minuto e some. São 76, guardadas no app, uma por abertura.
+- **Passagem:** uma passagem da Bíblia é escrita letra a letra no meio da galáxia e muda cada vez que você volta para a página inicial. São 76, guardadas no app.
 - **Resumo:** saldo de hoje e contas a pagar, projetos em andamento, prazos do Radar e o gráfico do saldo dos próximos 30 dias. Clique em um projeto, prazo ou número para abrir o módulo dele.
 - **Atalhos:** **L** lança um valor, **P** abre Projetos, **R** o Radar, **E** o Editor e **T** o Terminal.
-- **Configurações:** na engrenagem, dá para deixar o relógio e a passagem fixos no centro, ou desligar a entrada animada e os efeitos da galáxia.
+- **Configurações:** na engrenagem, dá para desligar a passagem, a entrada animada e os efeitos da galáxia.
 
 ### Editor
 
@@ -104,7 +104,7 @@ Três colunas, sem agenda, sem horário e sem notificação.
 
 - **Alarmes:** hora, nome, dias da semana, som e volume. Sem nenhum dia marcado, o alarme é único e desliga depois de tocar. **N** cria um alarme.
 - **Quando toca:** o app precisa estar aberto, mesmo que só no ícone ao lado do relógio, e o computador, acordado. O app vem para a frente em tela cheia, e o som sobe durante 15 segundos. Com até 10 minutos de atraso, o alarme ainda toca. Depois disso, o app só avisa que ele não tocou.
-- **Tela cheia:** **F** abre, e **Esc** sai. Enquanto ela está aberta, o app pede ao Windows para não apagar a tela nem dormir. A passagem muda a cada hora e só aparece com **Relógio e passagem** ligado em Configurações.
+- **Tela cheia:** **F** abre, e **Esc** sai. Enquanto ela está aberta, o app pede ao Windows para não apagar a tela nem dormir. A passagem muda a cada hora e some se você desligar **Passagem da Bíblia** em Configurações.
 - **Adiar:** **+10 min**, **+30 min** e **+1h** mudam só aquele toque. Antes da hora, os botões valem para o próximo alarme, que aparece escrito acima deles.
 
 ## Seus dados e backup

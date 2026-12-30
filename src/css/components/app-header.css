@@ -27,9 +27,10 @@
     align-items: center;
     height: 40px;
     padding: 0 3px;
-    border: 1px solid var(--border-default);
+    border: 1px solid var(--glass-border);
     border-radius: var(--radius-pill);
-    background: var(--bg-default);
+    background: var(--glass);
+    backdrop-filter: var(--glass-filter);
 }
 
 .nav-links a {
@@ -67,6 +68,12 @@
 .nav-actions .icon-btn {
     width: 40px;
     padding: 0;
+}
+
+.nav-actions .icon-btn:not([aria-current='page'], :hover) {
+    border-color: var(--glass-border);
+    background: var(--glass);
+    backdrop-filter: var(--glass-filter);
 }
 
 .icon-btn[aria-current='page'] {

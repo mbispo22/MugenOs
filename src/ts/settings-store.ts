@@ -2,7 +2,7 @@ import { execute, select } from './db.ts';
 
 /** O que se move na página inicial. */
 export interface Motion {
-  /** Ao abrir o app, a passagem é escrita e o relógio surge aos poucos. Sem isso, já aparecem prontos. */
+  /** A passagem da página inicial é escrita letra a letra. Sem isso, já aparece pronta. */
   symbol: boolean;
   /** A galáxia. Sem ela, ficam só algumas estrelas paradas. */
   effects: boolean;
@@ -46,13 +46,13 @@ class SettingsStore {
     this.values.set('symbol', values[0]).set('effects', values[1]);
   }
 
-  /** O relógio, a data e uma passagem fixos no centro da página inicial. Desligados, fica só a galáxia. */
-  get clock(): boolean {
-    return this.values.get('clock') === 'on';
+  /** A passagem da Bíblia na página inicial e na tela cheia do Despertador. */
+  get showsPassage(): boolean {
+    return this.values.get('shows-passage') !== 'off';
   }
 
-  async setClock(on: boolean) {
-    await this.set('clock', on ? 'on' : 'off');
+  async setShowsPassage(on: boolean) {
+    await this.set('shows-passage', on ? 'on' : 'off');
   }
 
   /** Posição da última passagem mostrada na página inicial, ou -1. */
