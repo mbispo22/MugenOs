@@ -479,8 +479,8 @@ try {
   await page.locator('app-header').getByLabel('Configurações').click();
   await page.locator('appearance-settings').getByLabel('Efeitos de imagem').click();
   await page.getByText('Efeitos de imagem: desligado').waitFor();
-  await page.locator('appearance-settings').getByLabel('Passagem da Bíblia').click();
-  await page.getByText('Passagem da Bíblia: desligado').waitFor();
+  await page.locator('appearance-settings').getByLabel('Mostrar passagem').click();
+  await page.getByText('Mostrar passagem: desligado').waitFor();
 
   // Tudo está no banco, que é um arquivo só: copiar esse arquivo basta como backup.
   page = await reopen(() => {
@@ -553,8 +553,13 @@ try {
   await page.locator('backup-settings').getByText('Nenhum backup ainda.').waitFor();
   const options = page.locator('appearance-settings');
   if (await options.getByLabel('Efeitos de imagem').isChecked()) throw new Error('Os efeitos voltaram a ligar sozinhos.');
-  await options.getByLabel('Passagem da Bíblia').click();
-  await page.getByText('Passagem da Bíblia: ligado').waitFor();
+  await options.getByLabel('Mostrar passagem').click();
+  await page.getByText('Mostrar passagem: ligado').waitFor();
+  const source = options.getByLabel('De onde vêm as passagens');
+  if (await source.inputValue() !== 'kardec') throw new Error('As passagens não começam nos livros de Kardec.');
+  await source.selectOption('bible');
+  await page.getByText('Passagens: Bíblia').waitFor();
+  await options.getByText('Bíblia Livre').waitFor();
   if (!await options.getByLabel('Entrada animada').isChecked()) throw new Error('A entrada animada desligou junto.');
   await page.locator('backup-settings').getByText('Fazer backup agora').click();
   await page.locator('backup-settings li').getByText('.zip').waitFor();
