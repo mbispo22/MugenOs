@@ -32,6 +32,7 @@ As versões anteriores e o que mudou em cada uma ficam em [Releases](https://git
 | **Terminal** | O PowerShell do seu computador, em abas, dentro do app. |
 | **Finanças** | Mostra o saldo dos próximos 30 dias e o dia mais apertado. |
 | **Radar** | Reúne o que vence, o que depende de outra pessoa e o que você decidiu e não executou. |
+| **Devocional** | Uma leitura por dia, do Evangelho ou de Kardec, com espaço para anotar. |
 | **Despertador** | Alarmes por dia da semana e um relógio em tela cheia. |
 
 O visual é preto, branco e cinza. Cor só aparece quando quer dizer algo, como um prazo vencido.
@@ -105,6 +106,13 @@ Três colunas, sem agenda, sem horário e sem notificação.
 
 **Concluir** remove o item que não se repete, e o aviso que aparece deixa desfazer por 8 segundos.
 
+### Devocional
+
+- **Leitura do dia:** continua de onde você parou, sem acumular os dias pulados. Uma leitura concluída fica na tela até o dia virar.
+- **Trocar leitura:** **Evangelho com Kardec** (O Evangelho segundo o Espiritismo, em 230 leituras), **Os quatro Evangelhos** (um capítulo por dia) ou **O Livro dos Espíritos** (em 222 leituras). Dá para começar em qualquer capítulo, e cada livro lembra onde você parou.
+- **Minhas anotações:** ficam em arquivos `.md` na pasta **Devocional** do Editor, e por isso entram na busca do Ctrl+K e no backup.
+- **Evangelho no Lar:** um roteiro semanal, passo a passo: prece, leitura, comentário, vibrações e prece final. Tem uma leitura só dele, que segue em ordem a cada vez.
+
 ### Ctrl+K e o ícone ao lado do relógio
 
 - **Ctrl+K** abre um campo só, em qualquer tela do app. Ele procura em todos os módulos e cria lançamentos, prazos, projetos e notas: `45 mercado` lança uma saída, `+1500 cliente` lança uma entrada e `Renovar domínio 10/01` cria um prazo.
@@ -122,7 +130,7 @@ Três colunas, sem agenda, sem horário e sem notificação.
 
 ## Seus dados e backup
 
-Projetos, Editor, Finanças, Radar e Despertador guardam tudo em um banco SQLite só, neste arquivo:
+Projetos, Editor, Finanças, Radar, Devocional e Despertador guardam tudo em um banco SQLite só, neste arquivo:
 
 ```
 %APPDATA%\io.github.mbispo22.mugenos\mugenos.db

@@ -307,6 +307,34 @@ try {
   await page.getByRole('button', { name: 'Desfazer' }).click();
   await viewer.locator('.cm-content').getByText('anotado hoje').waitFor();
 
+  // Devocional: anota, conclui e continua no mesmo lugar ao voltar. A anotação é um arquivo do Editor.
+  await page.locator('app-header .nav-links').getByText('Devocional').click();
+  const devotional = page.locator('devotional-page');
+  await devotional.locator('textarea').fill('anotado no devocional');
+  await devotional.getByRole('button', { name: 'Concluir leitura' }).click();
+  await devotional.getByText('Leitura de hoje concluída').waitFor();
+  await page.reload();
+  await devotional.getByText('Leitura de hoje concluída').waitFor();
+  await page.screenshot({ path: 'e2e/telas/devocional.png' });
+  await devotional.getByText('Trocar leitura').click();
+  await devotional.locator('dialog').getByText('O Livro dos Espíritos').click();
+  await devotional.locator('#chapter option', { hasText: 'Da lei divina ou natural' }).waitFor({ state: 'attached' });
+  await devotional.locator('#chapter').selectOption({ label: 'Parte terceira, capítulo I — Da lei divina ou natural' });
+  await devotional.getByRole('button', { name: 'Ler', exact: true }).click();
+  await devotional.getByText('Que se deve entender por lei natural?').waitFor();
+  await devotional.getByText('Trocar leitura').click();
+  await devotional.locator('dialog').getByText('Evangelho com Kardec').click();
+  await devotional.getByRole('button', { name: 'Ler', exact: true }).click();
+  await devotional.getByText('Leitura de hoje concluída').waitFor();
+  await devotional.getByRole('button', { name: 'Evangelho no Lar' }).click();
+  for (let step = 1; step < 5; step++) {
+    await devotional.getByText(`passo ${step} de 5`).waitFor();
+    await devotional.getByRole('button', { name: 'Continuar' }).click();
+  }
+  await devotional.getByRole('button', { name: 'Encerrar' }).click();
+  await devotional.getByText('Abrir no Editor').click();
+  await viewer.locator('#content').getByText('anotado no devocional').waitFor();
+
   // Finanças: informa o saldo, lança uma saída e paga uma conta fixa com um valor diferente do cadastrado.
   await page.locator('app-header .nav-links').getByText('Finanças').click();
   await page.locator('finance-summary').getByText('Editar saldo').click();

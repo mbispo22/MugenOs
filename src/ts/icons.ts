@@ -4,6 +4,7 @@ import alarmClock from 'lucide-static/icons/alarm-clock.svg?raw';
 import archive from 'lucide-static/icons/archive.svg?raw';
 import banknoteArrowDown from 'lucide-static/icons/banknote-arrow-down.svg?raw';
 import bell from 'lucide-static/icons/bell.svg?raw';
+import bookOpenText from 'lucide-static/icons/book-open-text.svg?raw';
 import calendarClock from 'lucide-static/icons/calendar-clock.svg?raw';
 import chartLine from 'lucide-static/icons/chart-line.svg?raw';
 import check from 'lucide-static/icons/check.svg?raw';
@@ -54,6 +55,7 @@ const ICONS = {
   archive,
   'banknote-arrow-down': banknoteArrowDown,
   bell,
+  'book-open-text': bookOpenText,
   'calendar-clock': calendarClock,
   'chart-line': chartLine,
   check,
