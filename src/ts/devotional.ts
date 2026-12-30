@@ -1,9 +1,10 @@
 import '@fontsource/crimson-pro/latin-300.css';
 import '@fontsource/crimson-pro/latin-300-italic.css';
 import { controlsSheet, devotionalSheet } from './css.ts';
-import { onDayChange } from './dates.ts';
+import { onDayChange, today } from './dates.ts';
 import { button, el, onSubmit, openDialog, trySave } from './dom.ts';
 import { GospelAtHome } from './gospel-at-home.ts';
+import { markReadingDay, readingHabit, unmarkReadingDay } from './reading-habit.ts';
 import { ReadingNote } from './reading-note.ts';
 import { AT_HOME, currentPlan, loadPlaces, PLANS, readProgress, saveProgress, type Place, type Plan } from './reading-plans.ts';
 import { readingText } from './reading-text.ts';
@@ -78,7 +79,11 @@ class DevotionalPage extends HTMLElement {
     const finished = done && index === this.index;
     const save = async (isDone: boolean) => {
       if (this.note && !await this.note.save()) return;
-      if (await trySave(() => saveProgress(this.plan, this.index, isDone))) this.render();
+      const saved = await trySave(async () => {
+        await saveProgress(this.plan, this.index, isDone);
+        await (isDone ? markReadingDay() : unmarkReadingDay());
+      });
+      if (saved) this.render();
     };
     const actions = finished
       ? el('div', 'done', el('span', '', 'Leitura de hoje concluída'), button('Desfazer', () => save(false)))
@@ -91,20 +96,26 @@ class DevotionalPage extends HTMLElement {
       this.note!.field,
       this.note!.status,
       actions);
+    const habit = readingHabit();
+    if (finished && habit?.days.has(today())) {
+      const link = el('a', '', 'Constância');
+      link.href = `Habits.html#item-${habit.id}`;
+      section.append(el('p', 'status', 'O dia ganhou uma estrela na ', link, '.'));
+    }
     if (finished && index === this.places.length - 1) section.append(el('p', '', 'Você terminou esta leitura. Amanhã ela recomeça do início, ou escolha outra em Trocar leitura.'));
     return section;
   }
 
   private progress(): HTMLElement {
-    const today = readProgress(this.plan, this.places.length);
+    const current = readProgress(this.plan, this.places.length);
     const total = this.places.length;
-    const read = today.index + (today.done ? 1 : 0);
+    const read = current.index + (current.done ? 1 : 0);
     const fill = el('div');
     fill.style.width = `${(read / total) * 100}%`;
     const bar = el('div', 'bar', fill);
     bar.setAttribute('aria-hidden', 'true');
     const section = el('section', 'panel', el('h2', '', this.plan.name), bar, el('p', '', `Leitura ${this.index + 1} de ${total}`));
-    if (today.index !== this.index) section.append(button('Voltar para a de hoje', () => this.turnTo(today.index)));
+    if (current.index !== this.index) section.append(button('Voltar para a de hoje', () => this.turnTo(current.index)));
     return section;
   }
 

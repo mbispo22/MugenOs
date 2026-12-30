@@ -319,6 +319,7 @@ try {
   await devotional.getByText('Leitura de hoje concluída').waitFor();
   await page.reload();
   await devotional.getByText('Leitura de hoje concluída').waitFor();
+  await devotional.getByText('ganhou uma estrela').waitFor();
   await page.screenshot({ path: 'e2e/telas/devocional.png' });
   await devotional.getByText('Trocar leitura').click();
   await devotional.locator('dialog').getByText('O Livro dos Espíritos').click();
@@ -437,11 +438,13 @@ try {
   await page.getByRole('link', { name: 'Novo hábito' }).click();
   await habits.locator('#name').fill('Hábito de teste');
   await habits.locator('#name').press('Enter');
-  await habits.getByText('Feito hoje').click();
-  await habits.getByText('1dia seguido').waitFor();
+  // O hábito Devocional, criado pela leitura, também está na tela
+  const habit = habits.locator('.panel', { hasText: 'Hábito de teste' });
+  await habit.getByText('Feito hoje').click();
+  await habit.getByText('1dia seguido').waitFor();
   await page.screenshot({ path: 'e2e/telas/constancia.png' });
-  await habits.locator('.today').click({ force: true });
-  await habits.getByText('0dias seguidos').waitFor();
+  await habit.locator('.today').click({ force: true });
+  await habit.getByText('0dias seguidos').waitFor();
 
   // Ctrl+Alt+K com o app escondido abre o campo de busca, e Esc esconde a janela de novo.
   await pressX();
