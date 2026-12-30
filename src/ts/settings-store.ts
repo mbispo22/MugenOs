@@ -8,6 +8,9 @@ export interface Motion {
   effects: boolean;
 }
 
+/** De onde vêm as passagens. */
+export type PassageSource = 'kardec' | 'bible';
+
 /** Último backup completo, último backup automático e último aviso ignorado. */
 type BackupDay = 'backup-done' | 'backup-auto' | 'backup-ignored';
 
@@ -46,13 +49,21 @@ class SettingsStore {
     this.values.set('symbol', values[0]).set('effects', values[1]);
   }
 
-  /** A passagem da Bíblia na página inicial e na tela cheia do Despertador. */
+  /** A passagem na página inicial e na tela cheia do Despertador. */
   get showsPassage(): boolean {
     return this.values.get('shows-passage') !== 'off';
   }
 
   async setShowsPassage(on: boolean) {
     await this.set('shows-passage', on ? 'on' : 'off');
+  }
+
+  get passageSource(): PassageSource {
+    return this.values.get('passage-source') === 'bible' ? 'bible' : 'kardec';
+  }
+
+  async setPassageSource(source: PassageSource) {
+    await this.set('passage-source', source);
   }
 
   /** Posição da última passagem mostrada na página inicial, ou -1. */
