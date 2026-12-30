@@ -1,27 +1,51 @@
 # MugenOs (無限)
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Version](https://img.shields.io/badge/version-0.1.0-green.svg)
-![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)
-![Status](https://img.shields.io/badge/status-Em%20Desenvolvimento-orange.svg)
+[![Versão](https://img.shields.io/github/v/release/mbispo22/MugenOs?label=vers%C3%A3o&color=white&labelColor=black)](https://github.com/mbispo22/MugenOs/releases/latest)
+![Windows](https://img.shields.io/badge/Windows-10%20e%2011-white?labelColor=black)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-white?labelColor=black)](LICENSE)
 
 **Um sistema infinito para a sua organização pessoal.**
 
-O MugenOs é um aplicativo para Windows que reúne seus projetos, seus arquivos de texto, suas finanças, seus prazos e pendências, um despertador e um terminal PowerShell na mesma janela. Ele roda inteiro no seu computador: não tem servidor, não pede login e funciona sem internet. Só a atualização e a cópia do backup no GitHub, que é opcional, usam a rede.
+O MugenOs é um aplicativo para Windows que reúne projetos, arquivos de texto, finanças, prazos, um despertador e o PowerShell na mesma janela. Ele roda inteiro no seu computador: não tem servidor, não pede login e funciona sem internet. Só a atualização e a cópia opcional do backup no GitHub usam a rede.
 
-## ✨ Módulos
+### [⬇ Baixar o MugenOs para Windows](https://github.com/mbispo22/MugenOs/releases/latest/download/MugenOs-setup.exe)
 
-| Módulo | Situação | O que faz |
-| :--- | :--- | :--- |
-| 📁 **Projetos** | ✅ Funcional | Cadastra, edita e apaga projetos com tipo, prazo e etapas, e mostra o progresso de cada um. |
-| 📝 **Editor** | ✅ Funcional | Cria, edita, exporta e apaga arquivos `.md`, com o resultado formatado e o terminal na mesma tela. |
-| 💻 **Terminal** | ✅ Funcional | O PowerShell do seu computador, em abas, dentro do app. |
-| 💸 **Finanças** | ✅ Funcional | Mostra o saldo dos próximos 30 dias e o dia mais apertado, com contas fixas, dívidas e lançamento rápido. |
-| 📡 **Radar** | ✅ Funcional | Reúne em três colunas o que vence, o que depende de outra pessoa e o que você decidiu e não executou. Substitui o antigo Compromissos. |
-| ⏰ **Despertador** | ✅ Funcional | Alarmes com dias da semana, som que sobe aos poucos e um relógio em tela cheia. |
+![Página inicial do MugenOs, com uma passagem no meio da galáxia](docs/telas/inicio.webp)
 
-## 📝 Editor
+## Instalar
+
+1. Baixe o [MugenOs-setup.exe](https://github.com/mbispo22/MugenOs/releases/latest/download/MugenOs-setup.exe), de cerca de 6 MB.
+2. Abra o arquivo e siga a instalação. Ela não pede senha de administrador.
+3. Se o Windows mostrar um aviso azul, clique em **Mais informações** e em **Executar assim mesmo**. O aviso aparece porque o instalador ainda não tem um certificado pago.
+
+**Atualizar:** o app procura versões novas ao abrir e de tempos em tempos. Quando encontra uma, mostra o botão **Atualizar**, que baixa, instala e abre o app de novo. Seus dados continuam no lugar.
+
+As versões anteriores e o que mudou em cada uma ficam em [Releases](https://github.com/mbispo22/MugenOs/releases).
+
+## O que tem no app
+
+| Módulo | O que faz |
+| :--- | :--- |
+| **Página inicial** | Resume saldo, projetos, prazos e pendências, sobre uma galáxia viva. |
+| **Projetos** | Cadastra projetos com tipo, prazo e etapas, e mostra o progresso de cada um. |
+| **Editor** | Cria, edita e exporta arquivos `.md`, com o resultado formatado ao lado. |
+| **Terminal** | O PowerShell do seu computador, em abas, dentro do app. |
+| **Finanças** | Mostra o saldo dos próximos 30 dias e o dia mais apertado. |
+| **Radar** | Reúne o que vence, o que depende de outra pessoa e o que você decidiu e não executou. |
+| **Despertador** | Alarmes por dia da semana e um relógio em tela cheia. |
+
+O visual é preto, branco e cinza. Cor só aparece quando quer dizer algo, como um prazo vencido.
+
+### Página inicial
+
+- **Passagem:** ao abrir o app, uma passagem da Bíblia é escrita letra a letra no meio da galáxia, fica quase um minuto e some. São 76, guardadas no app, uma por abertura.
+- **Resumo:** saldo de hoje e contas a pagar, projetos em andamento, prazos do Radar e o gráfico do saldo dos próximos 30 dias. Clique em um projeto, prazo ou número para abrir o módulo dele.
+- **Atalhos:** **L** lança um valor, **P** abre Projetos, **R** o Radar, **E** o Editor e **T** o Terminal.
+- **Configurações:** na engrenagem, dá para deixar o relógio e a passagem fixos no centro, ou desligar a entrada animada e os efeitos da galáxia.
+
+### Editor
+
+![Editor com o texto em Markdown à esquerda e o resultado à direita](docs/telas/editor.webp)
 
 Os arquivos abrem travados e já formatados. **Editar** libera o texto, que é salvo sozinho enquanto você digita, e **Concluir** trava de novo.
 
@@ -35,7 +59,7 @@ Os arquivos abrem travados e já formatados. **Editar** libera o texto, que é s
 
 Tags HTML escritas em um arquivo aparecem como texto e nunca são executadas. Links abrem no seu navegador.
 
-## 💻 Terminal
+### Terminal
 
 O terminal abre o PowerShell de verdade, na sua pasta de usuário. Se o PowerShell 7 estiver instalado, ele é usado; senão, entra o que já vem com o Windows.
 
@@ -45,7 +69,9 @@ O terminal abre o PowerShell de verdade, na sua pasta de usuário. Se o PowerShe
 
 O terminal só existe no app. No navegador, a página mostra um aviso, porque um site não pode executar comandos no seu computador.
 
-## 💸 Finanças
+### Finanças
+
+![Finanças com o lançamento rápido e os próximos 30 dias](docs/telas/financas.webp)
 
 Uma tela só, sem gráficos nem relatórios.
 
@@ -54,7 +80,9 @@ Uma tela só, sem gráficos nem relatórios.
 - **Próximos 30 dias:** entradas e saídas em ordem de data, com o saldo acumulado ao lado de cada uma. As contas fixas em aberto entram sozinhas, e o que está atrasado conta como se fosse sair hoje.
 - **Fixas e dívidas:** contas que se repetem todo mês, em seis categorias. **Marcar pago** lança a saída no fluxo com a data de hoje.
 
-## 📡 Radar
+### Radar
+
+![Radar com as três colunas](docs/telas/radar.webp)
 
 Três colunas, sem agenda, sem horário e sem notificação.
 
@@ -64,14 +92,16 @@ Três colunas, sem agenda, sem horário e sem notificação.
 
 **Concluir** remove o item.
 
-## ⏰ Despertador
+### Despertador
+
+![Despertador com um alarme e o próximo toque](docs/telas/despertador.webp)
 
 - **Alarmes:** hora, nome, dias da semana, som e volume. Sem nenhum dia marcado, o alarme é único e desliga depois de tocar. **N** cria um alarme.
 - **Quando toca:** o app precisa estar aberto, mesmo minimizado ou em outro módulo, e o computador, acordado. O app vem para a frente em tela cheia, e o som sobe durante 15 segundos. Com até 10 minutos de atraso, o alarme ainda toca. Depois disso, o app só avisa que ele não tocou.
 - **Tela cheia:** **F** abre, e **Esc** sai. Enquanto ela está aberta, o app pede ao Windows para não apagar a tela nem dormir. A passagem muda a cada hora e só aparece com **Relógio e passagem** ligado em Configurações.
 - **Adiar:** **+10 min**, **+30 min** e **+1h** mudam só aquele toque. Antes da hora, os botões valem para o próximo alarme, que aparece escrito acima deles.
 
-## 💾 Seus dados e backup
+## Seus dados e backup
 
 Projetos, Editor, Finanças, Radar e Despertador guardam tudo em um banco SQLite só, neste arquivo:
 
@@ -87,56 +117,22 @@ Para chegar nele, aperte Win+R, cole `%APPDATA%\io.github.mbispo22.mugenos` e ap
 - **Aviso ao abrir:** sem backup completo de ontem nem de hoje, o app oferece fazer na hora. Você pode ignorar, e ele só volta a avisar no dia seguinte.
 - **Restaurar:** na mesma tela, escolha um backup do computador, do GitHub ou outro zip. O app guarda os dados atuais em mais um zip, troca tudo e abre de novo.
 - **Sem o app:** o zip contém só o `mugenos.db`. Com o MugenOs fechado, dá para colocar esse arquivo no lugar do atual.
-- **Atualizar o app** não mexe no banco. Ao **desinstalar**, a opção de apagar os dados do aplicativo apaga o banco também.
+- **Ao desinstalar**, a opção de apagar os dados do aplicativo apaga o banco também.
 
-## 🔄 De site para aplicativo
-
-O MugenOs começou como um site. O plano antigo era completá-lo com um servidor em C, PostgreSQL, MinIO e Docker, mas nada disso chegou a ser feito.
-
-O plano agora é outro: um aplicativo de Windows feito com [Tauri](https://v2.tauri.app).
-
-- **Sem servidor:** o MugenOs é de uso pessoal, então os dados ficam em um arquivo no seu computador, sem hospedagem.
-- **Acesso ao computador:** um app consegue abrir o PowerShell, e um site não.
-- **Mesmas telas:** a interface em TypeScript foi aproveitada, porque o Tauri mostra páginas web dentro de uma janela do Windows.
-- **Instalador leve:** cerca de 2 MB, já que o app usa o WebView2 do próprio Windows.
-
-## 🏗️ Como funciona
-
-```
-┌──────────────────── MugenOs (app Tauri) ────────────────────┐
-│                                                             │
-│   Interface                           Parte nativa          │
-│   TypeScript + Web Components  ◄───►  Rust                  │
-│        │                                │                   │
-└────────┼────────────────────────────────┼───────────────────┘
-         ▼                                ▼
-   Banco SQLite                       PowerShell
-   (projetos, arquivos,               (terminais abertos)
-   finanças, radar e alarmes)
-```
+## Como funciona
 
 | Parte | Tecnologia |
 | :--- | :--- |
-| **App** | Tauri 2 (Rust) |
+| **App** | [Tauri 2](https://v2.tauri.app), com a parte nativa em Rust |
 | **Interface** | HTML, CSS, TypeScript e Web Components, sem framework |
 | **Editor** | CodeMirror para o texto e markdown-it para o resultado |
 | **Terminal** | xterm.js na tela e portable-pty no Rust |
 | **Dados** | SQLite, pelo plugin oficial de SQL do Tauri |
 | **Build** | Vite |
 
-A interface e o PowerShell conversam só por dentro do app, sem abrir nenhuma porta de rede.
+A interface conversa com o banco e com o PowerShell só por dentro do app, sem abrir nenhuma porta de rede. As páginas são mostradas pelo WebView2, que já vem no Windows, e por isso o instalador é pequeno.
 
-## 📦 Instalar
-
-1. No GitHub, abra **Actions > App Windows** e entre na execução mais recente que passou.
-2. No fim da página, baixe **MugenOs-instalador**.
-3. Extraia o zip e abra o `.exe`.
-
-O Windows pode mostrar um aviso, porque o instalador ainda não tem assinatura digital.
-
-Os dados ficam só no app. No navegador, as telas abrem, mas nada é salvo.
-
-## ⚙️ Desenvolver
+## Desenvolver
 
 Você precisa do [Node.js](https://nodejs.org) 22 e dos [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/) (Rust e Microsoft C++ Build Tools).
 
@@ -157,27 +153,18 @@ npm run tauri dev
 
 Para mexer só na interface, basta o Node.js. As tabelas do banco ficam em `src-tauri/src/database.rs`.
 
-## 🚀 Próximos passos
+### Como sai uma versão nova
 
-- [x] Interface em Vite e TypeScript
-- [x] Novo visual escuro
-- [x] App para Windows em Tauri
-- [x] Terminal PowerShell dentro do app
-- [x] Editar, apagar e marcar etapas em Projetos
-- [x] Salvar de verdade os arquivos do Editor
-- [x] Módulo Finanças
-- [x] Módulo Radar, no lugar de Compromissos
-- [x] Módulo Despertador
-- [x] Banco SQLite único para todos os módulos
-- [x] Editor de Markdown com divisão da tela, exportação e terminal
-- [x] Backup em zip e restauração
-- [x] Cópia do backup em um repositório privado do GitHub
-- [x] Backup automático às 23h e aviso ao abrir
+Cada mudança no código que entra na `main` vira uma versão, sem passo manual. O GitHub Actions roda os testes, gera o instalador, abre o app em um Windows de verdade e só então publica em [Releases](https://github.com/mbispo22/MugenOs/releases). O número é `0.1.<execução>`, por isso alguns são pulados. Mudanças só em textos `.md` ou em `docs/` não geram versão.
 
-## ⛩️ Filosofia
+## Licença e créditos
 
-> "無限" - Sem limites para a sua organização pessoal.
+O código do MugenOs usa a licença [MIT](LICENSE).
+
+As passagens são da Bíblia Livre, de Diego Santos, Mario Sérgio e Marco Teles, com a licença [Creative Commons Atribuição 3.0 Brasil](https://creativecommons.org/licenses/by/3.0/br/). As licenças dos ícones e da fonte do 無限 estão em `src/img/`.
 
 ---
 
-**Desenvolvido com ❤️ por [mbispo22](https://github.com/mbispo22)**
+> "無限": sem limites para a sua organização pessoal.
+
+Desenvolvido por [mbispo22](https://github.com/mbispo22)
