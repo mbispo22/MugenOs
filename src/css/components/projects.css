@@ -1,0 +1,115 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+}
+
+h2 {
+    margin-bottom: 14px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 16px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.card.done > :not(.actions) {
+    opacity: 0.6;
+}
+
+p {
+    margin: 0;
+    color: var(--fg-muted);
+    overflow-wrap: anywhere;
+}
+
+.top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+h3 {
+    min-width: 0;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+dl {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    padding: 12px 0;
+    border-block: 1px solid var(--border-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+dt {
+    color: var(--fg-muted);
+    font-size: 12px;
+}
+
+dd {
+    margin: 0;
+}
+
+.late {
+    color: var(--danger-fg);
+}
+
+.bar {
+    height: 4px;
+    margin-bottom: 8px;
+    border-radius: 4px;
+    background: var(--bg-badge);
+}
+
+.bar div {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--accent);
+}
+
+small {
+    color: var(--fg-muted);
+    font-size: 12px;
+}
+
+ul {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.check span {
+    min-width: 0;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.check :checked + span {
+    color: var(--fg-subtle);
+    text-decoration: line-through;
+}
+
+.card .actions {
+    margin-top: auto;
+}
+
+dialog h2 {
+    margin-bottom: 20px;
+}

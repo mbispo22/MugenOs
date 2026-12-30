@@ -1,6 +1,5 @@
-import { homeSheet, sceneSheet } from './css.ts';
+import { controlsSheet, homeSheet, sceneSheet } from './css.ts';
 import { addDays, daysBetween, formatDate, onDayChange, plural, today } from './dates.ts';
-import { select } from './db.ts';
 import { button, el, onShortcut, trySave } from './dom.ts';
 import { financeStore, formatMoney, type Flow } from './finance-store.ts';
 import { createHomePassage } from './home-passage.ts';
@@ -11,7 +10,7 @@ import { nextPassage } from './passages.ts';
 import { radarStore } from './radar-store.ts';
 import { pauseWhenAway } from './scene-pause.ts';
 import { settingsStore } from './settings-store.ts';
-import { projectsStore, type Project } from './store.ts';
+import { doneSteps, isDone, projectsStore } from './store.ts';
 
 const MAX_ROWS = 3;
 const SOON_DAYS = 7;
@@ -25,8 +24,6 @@ const SHORTCUTS: { key: string; icon: IconName; label: string; href: string }[] 
 ];
 
 const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
-const doneSteps = (project: Project) => project.steps.filter(step => step.completed).length;
-const isDone = (project: Project) => project.steps.length > 0 && doneSteps(project) === project.steps.length;
 
 function link(href: string, className: string, ...children: (Node | string)[]): HTMLAnchorElement {
   const element = el('a', className, ...children);
@@ -56,11 +53,10 @@ class HomePage extends HTMLElement {
   private money = el('section', 'panel block');
   private work = el('div', 'side right');
   private strip = el('section', 'strip');
-  private files = 0;
   private scene?: Scene;
 
-  async connectedCallback() {
-    this.root.adoptedStyleSheets = [sceneSheet, homeSheet];
+  connectedCallback() {
+    this.root.adoptedStyleSheets = [controlsSheet, sceneSheet, homeSheet];
     const layers = createLayers();
     const stage = el('div', 'stage');
     const showPassage = () => {
@@ -98,10 +94,6 @@ class HomePage extends HTMLElement {
     // Abrir a janela pelo ícone ao lado do relógio também é voltar para esta página
     window.addEventListener('window-opened', showPassage);
     onShortcut(Object.fromEntries(SHORTCUTS.map(({ key, href }) => [key, () => { location.href = href; }])));
-
-    const [row] = await select<{ total: number }>("SELECT COUNT(*) AS total FROM files WHERE type = 'file'");
-    this.files = row?.total ?? 0;
-    this.render();
   }
 
   private render() {
@@ -132,7 +124,7 @@ class HomePage extends HTMLElement {
     const projects = active.slice(0, MAX_ROWS).map(project => {
       const total = project.steps.length;
       const done = doneSteps(project);
-      const row = link('Project.html', 'row',
+      const row = link(`Project.html#item-${project.id}`, 'row',
         el('strong', '', project.name),
         el('div', 'detail', deadline(project.endDate), el('span', '', total > 0 ? `${done} de ${count(total, 'etapa', 'etapas')}` : 'Sem etapas')));
       if (total > 0) {
@@ -144,7 +136,7 @@ class HomePage extends HTMLElement {
       }
       return row;
     });
-    const radar = deadlines.slice(0, MAX_ROWS).map(item => link('Radar.html', 'row',
+    const radar = deadlines.slice(0, MAX_ROWS).map(item => link(`Radar.html#item-${item.id}`, 'row',
       el('strong', '', item.title),
       el('div', 'detail', deadline(item.date!), el('span', '', formatDate(item.date!)))));
 
@@ -155,7 +147,7 @@ class HomePage extends HTMLElement {
 
   private list(iconName: IconName, title: string, total: number, rows: HTMLElement[], empty: string, href: string): HTMLElement {
     const section = el('section', 'panel', heading(iconName, total > 0 ? `${title}, ${total}` : title));
-    section.append(...(rows.length > 0 ? rows : [el('p', 'empty', empty)]));
+    section.append(...(rows.length > 0 ? rows : [el('p', 'none', empty)]));
     if (total > rows.length) section.append(link(href, 'more', `Ver mais ${total - rows.length}`));
     return section;
   }
@@ -174,7 +166,6 @@ class HomePage extends HTMLElement {
       stat('Radar.html', 'calendar-clock', soon.length, `${soon.length === 1 ? 'prazo' : 'prazos'} em ${SOON_DAYS} dias`, late > 0 ? count(late, 'atrasado', 'atrasados') : 'Nenhum atrasado', late > 0),
       stat('Radar.html', 'hourglass', waiting.length, 'aguardando resposta', waiting.length > 0 ? `Mais antiga: ${plural(daysBetween(waiting[0].since!, today()))}` : 'Nada em aberto'),
       stat('Radar.html', 'git-fork', decisions.length, decisions.length === 1 ? 'decisão parada' : 'decisões paradas', decisions.length === 0 ? 'Nada pendente' : stuck > 0 ? `${stuck} sem próximo passo` : 'Todas com próximo passo'),
-      stat('Editor.html', 'files', this.files, this.files === 1 ? 'arquivo' : 'arquivos', 'No Editor'),
       this.chart(flow),
       createMugenMark());
   }
@@ -186,7 +177,7 @@ class HomePage extends HTMLElement {
     const caption = el('figcaption', '', el('span', 'label', icon('chart-line', 15), 'Saldo nos próximos 30 dias'));
     figure.append(caption);
     if (!financeStore.hasBalance) {
-      figure.append(el('p', 'empty', 'Aparece quando você informar o saldo em Finanças.'));
+      figure.append(el('p', 'none', 'Aparece quando você informar o saldo em Finanças.'));
       return figure;
     }
 

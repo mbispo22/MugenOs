@@ -8,20 +8,17 @@
     <link rel="stylesheet" href="/src/css/style.css">
 </head>
 <body>
+    <calm-galaxy></calm-galaxy>
     <app-header></app-header>
 
-    <div class="layout">
-        <app-sidebar></app-sidebar>
+    <main class="content">
+        <section>
+            <h1><app-icon name="alarm-clock" size="30"></app-icon>Despertador</h1>
+            <p class="lead">Acorde no seu ritmo. Os alarmes tocam mesmo com a janela fechada no X.</p>
+        </section>
 
-        <main class="content">
-            <section class="section">
-                <h1><app-icon name="alarm-clock" size="30"></app-icon>Despertador</h1>
-                <p class="lead">Acorde no seu ritmo. Os alarmes tocam mesmo com a janela fechada no X.</p>
-            </section>
-
-            <alarms-page></alarms-page>
-        </main>
-    </div>
+        <alarms-page></alarms-page>
+    </main>
 
     <script type="module" src="/src/ts/app.ts"></script>
     <script type="module" src="/src/ts/alarms.ts"></script>

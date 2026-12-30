@@ -8,24 +8,21 @@
     <link rel="stylesheet" href="/src/css/style.css">
 </head>
 <body>
+    <calm-galaxy still></calm-galaxy>
     <app-header></app-header>
 
-    <div class="layout">
-        <app-sidebar></app-sidebar>
+    <main class="content">
+        <section>
+            <h1><app-icon name="radar" size="30"></app-icon>Radar</h1>
+            <p class="lead">O que vence, o que você espera dos outros e o que já decidiu e ainda não fez.</p>
+        </section>
 
-        <main class="content">
-            <section class="section">
-                <h1><app-icon name="radar" size="30"></app-icon>Radar</h1>
-                <p class="lead">O que vence, o que você espera dos outros e o que já decidiu e ainda não fez.</p>
-            </section>
-
-            <div class="radar">
-                <radar-column name="vence"></radar-column>
-                <radar-column name="espera"></radar-column>
-                <radar-column name="decidi"></radar-column>
-            </div>
-        </main>
-    </div>
+        <div class="radar">
+            <radar-column name="vence"></radar-column>
+            <radar-column name="espera"></radar-column>
+            <radar-column name="decidi"></radar-column>
+        </div>
+    </main>
 
     <script type="module" src="/src/ts/app.ts"></script>
     <script type="module" src="/src/ts/radar.ts"></script>

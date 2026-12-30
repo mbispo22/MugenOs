@@ -1,4 +1,4 @@
-// A galáxia da página inicial e do Despertador, em camadas:
+// A galáxia do app, em camadas:
 // - uma nebulosa, que é uma imagem pronta e só desliza devagar;
 // - as estrelas, que giram e se ligam como sinapses, com pulsos lentos de luz;
 // - um véu parado, mais escuro atrás dos textos.
@@ -74,20 +74,27 @@ const VEIL_BLUR = 26;
 /** Tudo é lento, e 30 quadros por segundo bastam. */
 const FRAME = 1000 / 30;
 
+/** Sorteio que se repete: a galáxia é a mesma em todas as telas, e trocar de tela não a embaralha. */
+let seed = 7;
+function random(): number {
+  seed = (seed * 48271) % 2147483647;
+  return seed / 2147483647;
+}
+
 function createDust(count: number): Dust[] {
   return Array.from({ length: count }, () => ({
-    x: Math.random(),
-    y: Math.random(),
-    alpha: 0.15 + Math.random() ** 2 * 0.5,
-    size: 0.6 + Math.random() * 0.9
+    x: random(),
+    y: random(),
+    alpha: 0.15 + random() ** 2 * 0.5,
+    size: 0.6 + random() * 0.9
   }));
 }
 
 /** Posição sorteada em um braço da espiral, com mais estrelas perto do centro. */
 function inArm(spread: number): { x: number; y: number; radius: number } {
-  const radius = 0.04 + 0.96 * Math.random() ** 0.8;
-  const scatter = (Math.random() + Math.random() + Math.random() - 1.5) * spread;
-  const angle = Math.floor(Math.random() * ARMS) * ((Math.PI * 2) / ARMS) - Math.log(radius) * ARM_TWIST + scatter;
+  const radius = 0.04 + 0.96 * random() ** 0.8;
+  const scatter = (random() + random() + random() - 1.5) * spread;
+  const angle = Math.floor(random() * ARMS) * ((Math.PI * 2) / ARMS) - Math.log(radius) * ARM_TWIST + scatter;
   return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, radius };
 }
 
@@ -96,11 +103,11 @@ function createStar(spread: number, gray: number): Star {
   return {
     x,
     y,
-    height: (Math.random() - 0.5) * 0.16 * (1.2 - radius),
-    size: 0.9 + Math.random() ** 2 * 1.5,
-    color: Math.random() < gray ? 'gray' : 'white',
-    light: (0.5 + Math.random() * 0.5) * (1 - radius * 0.25),
-    phase: Math.random() * Math.PI * 2,
+    height: (random() - 0.5) * 0.16 * (1.2 - radius),
+    size: 0.9 + random() ** 2 * 1.5,
+    color: random() < gray ? 'gray' : 'white',
+    light: (0.5 + random() * 0.5) * (1 - radius * 0.25),
+    phase: random() * Math.PI * 2,
     screenX: 0,
     screenY: 0
   };
@@ -150,7 +157,7 @@ export interface Scene {
 }
 
 export interface SceneOptions {
-  /** A galáxia se move. Sem isso, ela fica parada no Despertador e some na página inicial. */
+  /** A galáxia se move. Sem isso, ela some na página inicial e fica parada nas outras telas. */
   effects: boolean;
   /** Os textos da página inicial que não ficam sobre o vidro: o véu fica quase preto atrás deles. */
   texts?: () => Element[];
@@ -442,11 +449,13 @@ export function startScene({ nebula, ...canvases }: Layers, stage: HTMLElement, 
   observer.observe(canvases.stars);
   observer.observe(stage);
   const ended = new AbortController();
-  // Na janela estreita a página rola, e o centro da galáxia vai junto
-  window.addEventListener('scroll', () => {
-    drawStars();
-    drawVeil();
-  }, { passive: true, signal: ended.signal });
+  // Na janela estreita a página inicial rola, e o centro da galáxia vai junto
+  if (texts) {
+    window.addEventListener('scroll', () => {
+      drawStars();
+      drawVeil();
+    }, { passive: true, signal: ended.signal });
+  }
   updateNebula();
   wake();
   return {

@@ -8,23 +8,20 @@
     <link rel="stylesheet" href="/src/css/style.css">
 </head>
 <body>
+    <calm-galaxy still></calm-galaxy>
     <app-header></app-header>
 
-    <div class="layout">
-        <app-sidebar></app-sidebar>
+    <main class="content narrow">
+        <section>
+            <h1><app-icon name="settings" size="30"></app-icon>Configurações</h1>
+        </section>
 
-        <main class="content">
-            <section class="section">
-                <h1><app-icon name="settings" size="30"></app-icon>Configurações</h1>
-            </section>
+        <startup-settings></startup-settings>
 
-            <startup-settings></startup-settings>
+        <appearance-settings></appearance-settings>
 
-            <appearance-settings></appearance-settings>
-
-            <backup-settings></backup-settings>
-        </main>
-    </div>
+        <backup-settings></backup-settings>
+    </main>
 
     <script type="module" src="/src/ts/app.ts"></script>
     <script type="module" src="/src/ts/startup-settings.ts"></script>

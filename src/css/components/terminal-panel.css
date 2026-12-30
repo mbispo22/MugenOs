@@ -5,10 +5,6 @@
     min-height: 0;
 }
 
-[hidden] {
-    display: none !important;
-}
-
 .bar {
     display: flex;
     flex: none;

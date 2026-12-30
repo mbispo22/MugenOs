@@ -22,11 +22,7 @@
     min-width: 180px;
     margin: 0;
     padding: 4px;
-    border: 1px solid var(--border-strong);
     border-radius: var(--radius);
-    background: var(--bg-default);
-    color: var(--fg-default);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
 }
 
 .menu button {
@@ -185,7 +181,7 @@ button.file-item {
     gap: 6px;
 }
 
-.empty {
+.none {
     padding: 8px 10px;
     color: var(--fg-muted);
 }

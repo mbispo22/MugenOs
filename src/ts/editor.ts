@@ -2,7 +2,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { CodeEditor } from './code-editor.ts';
 import { controlsSheet, fileViewerSheet, markdownSheet, repositorySidebarSheet } from './css.ts';
-import { button, deleteButton, el, once, trySave } from './dom.ts';
+import { button, deleteButton, el, onHash, once, trySave } from './dom.ts';
 import { filesStore, type FileNode } from './files.ts';
 import { iconHtml } from './icons.ts';
 import { renderFile } from './markdown.ts';
@@ -36,6 +36,7 @@ const requestOpen = (id: string, editing = false) =>
   window.dispatchEvent(new CustomEvent('open-file', { detail: { id, editing } }));
 
 const CLOSED_KEY = 'mugenEditorClosedFolders';
+const OPEN_KEY = 'mugenEditorOpenFile';
 
 const createFileIn = (parentId?: string) => trySave(async () => {
   requestOpen(await filesStore.add('file', filesStore.freeName(parentId), parentId), true);
@@ -184,7 +185,7 @@ class RepositorySidebar extends HTMLElement {
     this.rendering = true;
     const items = this.renderFolder(undefined, filesStore.getTree());
     const row = el('li', '', this.renderRoot());
-    if (!this.closed.has(ROOT)) row.append(el('ul', 'nested', ...(items.length ? items : [el('li', 'empty', 'Nenhum arquivo ainda.')])));
+    if (!this.closed.has(ROOT)) row.append(el('ul', 'nested', ...(items.length ? items : [el('li', 'none', 'Nenhum arquivo ainda.')])));
     this.list.replaceChildren(row);
     if (focused) this.focusKey(focused);
     this.rendering = false;
@@ -301,7 +302,7 @@ class RepositorySidebar extends HTMLElement {
       actions.push(['Renomear', () => this.rename(item)], ['Apagar', () => this.askToDelete(item.id)]);
     }
 
-    const menu = el('div', 'menu');
+    const menu = el('div', 'floating menu');
     menu.popover = 'auto'; // Fecha sozinho com Esc ou um clique fora
     menu.setAttribute('role', 'menu');
     menu.append(...actions.map(([label, run]) => {
@@ -786,12 +787,11 @@ customElements.define('file-viewer', FileViewer);
 // A folha impressa no PDF fica fora dos componentes e usa os mesmos estilos de Markdown
 document.adoptedStyleSheets.push(markdownSheet);
 
+// Trocar de tela não pode fechar o arquivo: ao voltar, ele continua aberto
+window.addEventListener('file-opened', ({ detail: { id } }) => sessionStorage.setItem(OPEN_KEY, id ?? ''));
+const lastOpen = sessionStorage.getItem(OPEN_KEY);
+if (lastOpen && !location.hash) requestOpen(lastOpen);
+
 // Editor.html#arquivo-3 abre o arquivo escolhido em outra tela, e #editar-3 já abre para escrever
-function openFromHash() {
-  const [, action, id] = location.hash.match(/^#(arquivo|editar)-(.+)$/) ?? [];
-  if (!id) return;
-  history.replaceState(null, '', location.pathname);
-  requestOpen(id, action === 'editar');
-}
-openFromHash();
-window.addEventListener('hashchange', openFromHash);
+onHash(/^#arquivo-(.+)$/, id => requestOpen(id));
+onHash(/^#editar-(.+)$/, id => requestOpen(id, true));

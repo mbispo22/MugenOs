@@ -106,7 +106,7 @@ class BackupSettings extends HTMLElement {
     return this.run(async () => {
       const backups = await invoke<Backup[]>('backup_list');
       this.list.replaceChildren(backups.length > 0
-        ? el('ul', '', ...backups.map(backup => this.renderBackup(backup)))
+        ? el('ul', 'panel', ...backups.map(backup => this.renderBackup(backup)))
         : el('p', 'empty', 'Nenhum backup ainda.'));
     });
   }
@@ -216,7 +216,7 @@ class BackupSettings extends HTMLElement {
     }, 'btn btn-danger');
     const panel = el('section', 'panel confirm',
       el('p', '', 'Restaurar ', el('strong', '', backup.name), ` (${details(backup)})?`),
-      el('p', '', 'Tudo que está nos quatro módulos agora será trocado pelo que está no backup. Antes, o app guarda os dados atuais em outro zip. Ele vai fechar, encerrar os terminais e abrir de novo.'),
+      el('p', '', 'Tudo que está nos módulos agora será trocado pelo que está no backup. Antes, o app guarda os dados atuais em outro zip. Ele vai fechar, encerrar os terminais e abrir de novo.'),
       el('div', 'actions', confirm, cancel));
     panel.style.marginTop = '16px';
     this.confirmation.replaceChildren(panel);

@@ -16,7 +16,15 @@ export interface Project {
   steps: Step[];
   createdAt: string;
   updatedAt?: string;
+  /** Só para projetos sem etapas, que a pessoa conclui por um botão. */
+  completedAt?: string;
 }
+
+export const doneSteps = (project: Project) => project.steps.filter(step => step.completed).length;
+
+/** Com etapas, o projeto termina na última delas. */
+export const isDone = (project: Project) =>
+  project.steps.length > 0 ? doneSteps(project) === project.steps.length : !!project.completedAt;
 
 class ProjectsStore extends EventTarget {
   private projects: Project[] = [];
@@ -24,7 +32,7 @@ class ProjectsStore extends EventTarget {
   async load() {
     const rows = await select<Omit<Project, 'steps'> & { steps: string }>(`
       SELECT id, name, type, description, start_date AS startDate, end_date AS endDate, steps,
-             created_at AS createdAt, updated_at AS updatedAt
+             created_at AS createdAt, updated_at AS updatedAt, completed_at AS completedAt
       FROM projects ORDER BY rowid`);
     this.projects = rows.map(row => ({ ...row, steps: JSON.parse(row.steps) as Step[] }));
   }
@@ -58,10 +66,10 @@ class ProjectsStore extends EventTarget {
     const project = { ...current, ...data };
     await execute(
       `UPDATE projects SET name = $2, type = $3, description = $4, start_date = $5, end_date = $6,
-              steps = $7, updated_at = $8
+              steps = $7, updated_at = $8, completed_at = $9
        WHERE id = $1`,
       [id, project.name, project.type, project.description, project.startDate, project.endDate,
-        JSON.stringify(project.steps), project.updatedAt]);
+        JSON.stringify(project.steps), project.updatedAt, project.completedAt]);
     this.show(this.projects.map(p => p.id === id ? project : p));
   }
 

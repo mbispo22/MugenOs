@@ -36,6 +36,7 @@ export function dueDate(month: string, day: number): string {
   return toKey(year, number - 1, Math.min(day, lastDay));
 }
 
+/** De AAAA-MM-DD para DD/MM/AAAA, ou de AAAA-MM para MM/AAAA. */
 export function formatDate(date: string): string {
   return date.split('-').reverse().join('/');
 }

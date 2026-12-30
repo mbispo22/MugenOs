@@ -43,7 +43,7 @@ class BackupReminder extends HTMLElement {
         now.textContent = 'Tentar de novo';
       }
     }, 'btn btn-primary');
-    const banner = el('section', 'banner', el('h2', '', icon('archive', 18), this.heading), message, el('div', 'actions', later, now));
+    const banner = el('section', 'floating banner', el('h2', '', icon('archive', 18), this.heading), message, el('div', 'actions', later, now));
     banner.setAttribute('role', 'status');
     this.root.append(banner);
   }
@@ -63,11 +63,11 @@ async function automatic() {
   // Guardado antes, para uma troca de página no meio não começar outro.
   await settingsStore.setDay('backup-auto', today());
   document.querySelector('backup-reminder')?.remove();
-  const dialog: HTMLDialogElement = el('dialog', 'backup-dialog',
+  const dialog: HTMLDialogElement = el('dialog', 'floating',
     el('h2', '', icon('archive', 20), `Backup das ${HOUR}h`),
     el('p', '', 'Salvando seus módulos. Leva alguns segundos, e nada do que está aberto se perde.'),
     // Com a internet lenta, a pessoa não precisa esperar o envio.
-    button('Continuar usando o app', () => dialog.close(), ''));
+    el('div', 'form-actions', button('Continuar usando o app', () => dialog.close(), 'btn')));
   document.body.append(dialog);
   dialog.showModal();
   try {

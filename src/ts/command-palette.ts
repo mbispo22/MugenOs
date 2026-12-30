@@ -1,6 +1,6 @@
 import { alarmName } from './alarm-clock.ts';
 import { alarmStore } from './alarm-store.ts';
-import { commandPaletteSheet } from './css.ts';
+import { commandPaletteSheet, controlsSheet } from './css.ts';
 import { formatDate, today } from './dates.ts';
 import { el, once, trySave } from './dom.ts';
 import { filesStore, type FileNode } from './files.ts';
@@ -71,7 +71,7 @@ class CommandPalette extends HTMLElement {
 
   constructor() {
     super();
-    this.root.adoptedStyleSheets = [commandPaletteSheet];
+    this.root.adoptedStyleSheets = [controlsSheet, commandPaletteSheet];
     this.input.placeholder = 'Buscar ou criar';
     this.input.spellcheck = false;
     this.input.autocomplete = 'off';
@@ -81,7 +81,7 @@ class CommandPalette extends HTMLElement {
     this.input.setAttribute('aria-controls', 'list');
     this.list.id = 'list';
     this.list.setAttribute('role', 'listbox');
-    this.dialog = el('dialog', '',
+    this.dialog = el('dialog', 'floating',
       el('div', 'field', icon('search', 20), this.input, el('kbd', '', 'Esc')),
       this.list,
       el('footer', '', el('span', '', '↑ ↓ escolher'), el('span', '', 'Enter confirmar'), el('span', '', '45 mercado lança uma saída, +45 uma entrada')));
@@ -203,6 +203,11 @@ class CommandPalette extends HTMLElement {
         run: () => this.go(`Radar.html#vence=${encodeURIComponent(text)}`)
       });
     commands.push({
+      icon: 'folder-kanban',
+      title: `Criar projeto “${text}”`,
+      detail: 'Projetos, escolher o prazo',
+      run: () => this.go(`Project.html#novo=${encodeURIComponent(text)}`)
+    }, {
       icon: 'file-plus',
       title: `Criar nota “${text}”`,
       detail: 'Editor',

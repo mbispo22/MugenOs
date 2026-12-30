@@ -3,23 +3,23 @@
     min-width: 0;
 }
 
-.heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
 .description {
     margin: 4px 0 20px;
     color: var(--fg-muted);
 }
 
-.panel {
+/* A mesma altura nas três colunas, mesmo com um título em duas linhas */
+.heading {
+    min-height: 50px;
+}
+
+.panel,
+.empty {
+    padding: 18px;
+}
+
+form {
     margin-bottom: 12px;
-    padding: 16px;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius);
 }
 
 .list {
@@ -32,9 +32,6 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 16px;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius);
     color: var(--fg-muted);
     overflow-wrap: anywhere;
 }
@@ -51,16 +48,8 @@
     font-weight: 500;
 }
 
-.card.warning {
-    border-color: color-mix(in srgb, var(--warning-fg) 40%, var(--border-default));
-}
-
 .warning .highlight {
     color: var(--warning-fg);
-}
-
-.card.danger {
-    border-color: color-mix(in srgb, var(--danger-fg) 40%, var(--border-default));
 }
 
 .danger .highlight {
@@ -73,14 +62,5 @@
 }
 
 .actions {
-    display: flex;
-    gap: 8px;
     margin-top: 10px;
-}
-
-.empty {
-    padding: 16px;
-    border: 1px dashed var(--border-default);
-    border-radius: var(--radius);
-    color: var(--fg-muted);
 }

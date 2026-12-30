@@ -2,12 +2,6 @@
     display: block;
 }
 
-.panel {
-    padding: 24px;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius);
-}
-
 .negative {
     color: var(--danger-fg);
 }
@@ -21,10 +15,8 @@
     color: var(--success-fg);
 }
 
-/* Resumo */
 .stat-card .stat-number {
     display: block;
-    font-size: clamp(20px, 2.3vw, 32px);
 }
 
 .stat-label.negative {
@@ -95,21 +87,9 @@
 }
 
 /* Fluxo e contas */
-.heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 20px;
-}
-
-.heading h2 {
-    font-size: 24px;
-    letter-spacing: -0.03em;
-}
-
+.heading,
 form.panel:not(.quick) {
-    margin-bottom: 20px;
+    margin-bottom: 14px;
 }
 
 .bill-types {
@@ -138,29 +118,13 @@ summary:hover {
 
 .bill-fields {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1.2fr;
     gap: 16px;
 }
 
-.check {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.form-group[hidden],
-.check[hidden] {
-    display: none;
-}
-
-.check input {
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    accent-color: var(--accent);
-}
-
+/* A tabela já tem espaço entre as linhas */
 .scroll {
+    padding: 6px 20px;
     overflow-x: auto;
 }
 
@@ -201,6 +165,10 @@ td small {
     font-size: 12px;
 }
 
+th small {
+    color: var(--fg-muted);
+}
+
 .number {
     text-align: right;
 }
@@ -210,43 +178,21 @@ td small {
 }
 
 .date {
-    font-family: var(--font-mono);
-    font-size: 13px;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
-.status {
-    padding: 3px 10px;
-    border-radius: 99px;
-    background: var(--bg-badge);
-    color: var(--fg-default);
-    font-size: 12px;
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-.status.done {
+.tag.done {
     color: var(--success-fg);
 }
 
-.status.late {
+.tag.late {
     background: var(--danger-bg);
     color: var(--danger-fg);
 }
 
-.empty {
-    padding: 24px;
-    border: 1px dashed var(--border-default);
-    border-radius: var(--radius);
-    color: var(--fg-muted);
-}
-
-.actions {
-    display: flex;
-    gap: 8px;
-}
-
 td .actions {
+    flex-wrap: nowrap;
     justify-content: flex-end;
 }
 
@@ -265,12 +211,12 @@ td .actions {
 }
 
 @media (max-width: 600px) {
-    .stats {
+    .panel.stats {
         grid-template-columns: minmax(0, 1fr);
     }
 
     .stat-card + .stat-card {
-        border-top: 1px solid var(--border-default);
+        border-top: 1px solid var(--glass-border);
         border-left: 0;
     }
 
