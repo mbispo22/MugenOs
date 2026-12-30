@@ -38,10 +38,10 @@ O visual é preto, branco e cinza. Cor só aparece quando quer dizer algo, como 
 
 ### Página inicial
 
-- **Passagem:** uma passagem da Bíblia é escrita letra a letra no meio da galáxia e muda cada vez que você volta para a página inicial. São 76, guardadas no app.
+- **Passagem:** uma passagem de Allan Kardec ou da Bíblia, como você escolher em Configurações, é escrita letra a letra no meio da galáxia e muda cada vez que você volta para a página inicial. São 78 de Kardec e 76 da Bíblia, guardadas no app.
 - **Resumo:** saldo de hoje e contas a pagar, projetos em andamento, prazos do Radar e o gráfico do saldo dos próximos 30 dias. Clique em um projeto ou prazo para ir direto a ele, ou em um número para abrir o módulo.
 - **Atalhos:** **L** lança um valor, **P** abre Projetos, **R** o Radar, **E** o Editor e **T** o Terminal.
-- **Configurações:** na engrenagem, dá para desligar a passagem, a entrada animada e os efeitos da galáxia.
+- **Configurações:** na engrenagem, dá para escolher de onde vêm as passagens e desligar a passagem, a entrada animada e os efeitos da galáxia.
 
 ### Projetos
 
@@ -113,7 +113,7 @@ Três colunas, sem agenda, sem horário e sem notificação.
 
 - **Alarmes:** hora, nome, dias da semana, som e volume. Sem nenhum dia marcado, o alarme é único e desliga depois de tocar. **N** cria um alarme.
 - **Quando toca:** o app precisa estar aberto, mesmo que só no ícone ao lado do relógio, e o computador, acordado. O app vem para a frente em tela cheia, e o som sobe durante 15 segundos. Com até 10 minutos de atraso, o alarme ainda toca. Depois disso, o app só avisa que ele não tocou.
-- **Tela cheia:** **F** abre, e **Esc** sai. Enquanto ela está aberta, o app pede ao Windows para não apagar a tela nem dormir. A passagem muda a cada hora e some se você desligar **Passagem da Bíblia** em Configurações.
+- **Tela cheia:** **F** abre, e **Esc** sai. Enquanto ela está aberta, o app pede ao Windows para não apagar a tela nem dormir. A passagem muda a cada hora e some se você desligar **Mostrar passagem** em Configurações.
 - **Adiar:** **+10 min**, **+30 min** e **+1h** mudam só aquele toque. Antes da hora, os botões valem para o próximo alarme, que aparece escrito acima deles.
 
 ## Seus dados e backup
@@ -176,7 +176,7 @@ Cada mudança no código que entra na `main` vira uma versão, sem passo manual.
 
 O código do MugenOs usa a licença [MIT](LICENSE).
 
-As passagens são da Bíblia Livre, de Diego Santos, Mario Sérgio e Marco Teles, com a licença [Creative Commons Atribuição 3.0 Brasil](https://creativecommons.org/licenses/by/3.0/br/). As licenças dos ícones e da fonte do 無限 estão em `src/img/`.
+As passagens de Kardec são de O Livro dos Espíritos e de O Evangelho segundo o Espiritismo, na tradução de Guillon Ribeiro (1875-1943), em domínio público no Brasil. As da Bíblia são da Bíblia Livre, de Diego Santos, Mario Sérgio e Marco Teles, com a licença [Creative Commons Atribuição 3.0 Brasil](https://creativecommons.org/licenses/by/3.0/br/). As licenças dos ícones e da fonte do 無限 estão em `src/img/`.
 
 ---
 
