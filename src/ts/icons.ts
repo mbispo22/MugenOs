@@ -35,6 +35,7 @@ import pencil from 'lucide-static/icons/pencil.svg?raw';
 import plus from 'lucide-static/icons/plus.svg?raw';
 import radar from 'lucide-static/icons/radar.svg?raw';
 import receiptText from 'lucide-static/icons/receipt-text.svg?raw';
+import search from 'lucide-static/icons/search.svg?raw';
 import settings from 'lucide-static/icons/settings.svg?raw';
 import square from 'lucide-static/icons/square.svg?raw';
 import squareTerminal from 'lucide-static/icons/square-terminal.svg?raw';
@@ -86,6 +87,7 @@ const ICONS = {
   plus,
   radar,
   'receipt-text': receiptText,
+  search,
   settings,
   square,
   'square-terminal': squareTerminal,

@@ -3,7 +3,7 @@ import { SOUND_NAMES, playSound, soundLabel, type SoundName } from './alarm-soun
 import { alarmStore, type Alarm, type AlarmData } from './alarm-store.ts';
 import './calm-galaxy.ts';
 import { alarmsSheet, controlsSheet } from './css.ts';
-import { button, deleteButton, el, onShortcut, onSubmit, trySave } from './dom.ts';
+import { button, deleteButton, el, onShortcut, onSubmit, revealFromHash, trySave } from './dom.ts';
 import { icon } from './icons.ts';
 
 /** A semana começa na segunda. Os números são os de Date.getDay(). */
@@ -68,6 +68,7 @@ class AlarmsPage extends HTMLElement {
     this.render();
     alarmStore.addEventListener('change', () => this.render());
     setInterval(() => this.renderCountdown(), 1000);
+    revealFromHash(this.root);
     onShortcut({ N: () => this.openForm(), F: openAlarmScreen });
   }
 

@@ -95,6 +95,11 @@ export function passageOfHour(now: Date): Passage {
   return PASSAGES[hour % PASSAGES.length];
 }
 
+/** Abrir a janela pelo ícone ao lado do relógio vale como abrir o app: vem outra passagem. */
+export function forgetOpeningPassage() {
+  sessionStorage.removeItem('mugenPassage-opening');
+}
+
 /**
  * A passagem deste lugar nesta abertura do app, e se é a primeira vez que ela aparece.
  * Cada lugar tem a sua, guardada só até o app fechar, para não mudar ao trocar de página.

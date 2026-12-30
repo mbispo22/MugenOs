@@ -786,10 +786,12 @@ customElements.define('file-viewer', FileViewer);
 // A folha impressa no PDF fica fora dos componentes e usa os mesmos estilos de Markdown
 document.adoptedStyleSheets.push(markdownSheet);
 
-// Editor.html#arquivo-3 abre o arquivo escolhido em outra tela
+// Editor.html#arquivo-3 abre o arquivo escolhido em outra tela, e #editar-3 já abre para escrever
 function openFromHash() {
-  const id = location.hash.match(/^#arquivo-(.+)$/)?.[1];
-  if (id) requestOpen(id);
+  const [, action, id] = location.hash.match(/^#(arquivo|editar)-(.+)$/) ?? [];
+  if (!id) return;
+  history.replaceState(null, '', location.pathname);
+  requestOpen(id, action === 'editar');
 }
 openFromHash();
 window.addEventListener('hashchange', openFromHash);

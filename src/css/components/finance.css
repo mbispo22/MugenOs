@@ -112,6 +112,30 @@ form.panel:not(.quick) {
     margin-bottom: 20px;
 }
 
+.bill-types {
+    justify-content: start;
+    grid-template-columns: repeat(2, 120px);
+}
+
+/* Lançamentos anteriores */
+details {
+    margin-top: 16px;
+}
+
+summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    color: var(--fg-muted);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+summary:hover {
+    color: var(--fg-default);
+}
+
 .bill-fields {
     display: grid;
     grid-template-columns: 2fr 1fr 1fr 1fr;
@@ -124,6 +148,7 @@ form.panel:not(.quick) {
     gap: 10px;
 }
 
+.form-group[hidden],
 .check[hidden] {
     display: none;
 }

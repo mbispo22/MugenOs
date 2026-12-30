@@ -65,6 +65,28 @@ export function onShortcut(actions: Record<string, () => unknown>) {
   });
 }
 
+/**
+ * Mostra o item que a busca pediu, como em Radar.html#item-<id>. O item precisa ter `data-id`.
+ * `prepare` roda antes, para abrir uma lista recolhida.
+ */
+export function revealFromHash(root: ParentNode, prepare?: (id: string) => void) {
+  const reveal = () => {
+    const id = location.hash.match(/^#item-(.+)$/)?.[1];
+    if (!id) return;
+    prepare?.(id);
+    const item = root.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+    if (!item) return;
+    // Sem isto, procurar o mesmo item de novo não mudaria o endereço
+    history.replaceState(null, '', location.pathname);
+    requestAnimationFrame(() => {
+      item.scrollIntoView({ block: 'center' });
+      item.animate([{ backgroundColor: 'rgba(255, 255, 255, 0.18)' }, { backgroundColor: 'transparent' }], { duration: 2000, easing: 'ease-out' });
+    });
+  };
+  reveal();
+  window.addEventListener('hashchange', reveal);
+}
+
 let lastSave: Promise<unknown> = Promise.resolve();
 
 /**

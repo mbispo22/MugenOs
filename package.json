@@ -27,6 +27,7 @@
     "@fontsource/crimson-pro": "^6.0.1",
     "@lezer/highlight": "^1.2.5",
     "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-autostart": "^2.7.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "@tauri-apps/plugin-sql": "^2.7.0",
     "@tauri-apps/plugin-updater": "^2.14.1",

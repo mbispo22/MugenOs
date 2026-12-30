@@ -1,4 +1,4 @@
-import { isTauri } from '@tauri-apps/api/core';
+import { invoke, isTauri } from '@tauri-apps/api/core';
 import { check } from '@tauri-apps/plugin-updater';
 import { showBanner } from './banners.ts';
 import { controlsSheet, updateBannerSheet } from './css.ts';
@@ -48,6 +48,7 @@ class UpdateBanner extends HTMLElement {
         this.remove();
         return;
       }
+      await invoke('reopen_visible');
       let total = 0;
       let received = 0;
       // No Windows, o instalador fecha o app e o abre de novo no fim.
@@ -87,7 +88,7 @@ async function findUpdate(): Promise<string | null> {
 async function showUpdate() {
   try {
     const version = await findUpdate();
-    if (!version) return;
+    if (!version || document.querySelector('update-banner')) return;
     const banner = document.createElement('update-banner') as UpdateBanner;
     banner.version = version;
     showBanner(banner);
@@ -98,4 +99,8 @@ async function showUpdate() {
   }
 }
 
-if (isTauri()) void showUpdate();
+if (isTauri()) {
+  void showUpdate();
+  // O app fica aberto por dias ao lado do relógio, sem trocar de página
+  window.addEventListener('window-opened', () => void showUpdate());
+}

@@ -45,6 +45,12 @@ fn migrations() -> Vec<Migration> {
             sql: ALARMS,
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 4,
+            description: "entradas fixas",
+            sql: "ALTER TABLE finance_bills ADD COLUMN type TEXT NOT NULL DEFAULT 'saida' CHECK (type IN ('entrada', 'saida'));",
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
