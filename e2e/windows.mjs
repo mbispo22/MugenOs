@@ -419,7 +419,7 @@ try {
            (SELECT title FROM radar_items) AS radar,
            (SELECT name FROM alarms WHERE snoozed_until IS NOT NULL) AS alarm`).get();
   copy.close();
-  const expected = { project: 'Projeto editado', file: 'texto guardado', entries: '15050,90000', balance: 100000, radar: 'Decisão de teste', alarm: 'Alarme de teste' };
+  const expected = { project: 'Projeto editado', file: 'texto guardado', entries: '15050,90000,100', balance: 100000, radar: 'Decisão de teste', alarm: 'Alarme de teste' };
   if (JSON.stringify(found) !== JSON.stringify(expected)) throw new Error(`O banco tem outros dados: ${JSON.stringify(found)}`);
   console.log('Banco conferido:', DATABASE);
 
@@ -534,9 +534,9 @@ try {
   count = await zips.count();
   await page.addInitScript(() => { Date.prototype.getHours = () => 23; });
   await page.reload();
-  await page.locator('dialog.backup-dialog').getByText('Backup das 23h').waitFor();
+  await page.locator('dialog', { hasText: 'Backup das 23h' }).waitFor();
   await page.screenshot({ path: 'e2e/telas/backup-23h.png' });
-  await page.locator('dialog.backup-dialog').waitFor({ state: 'detached' });
+  await page.locator('dialog', { hasText: 'Backup das 23h' }).waitFor({ state: 'detached' });
   await zips.nth(count).waitFor();
   await page.reload();
   await zips.nth(count).waitFor();
