@@ -66,7 +66,11 @@ try {
     ignore = page.locator('backup-reminder .later');
     await page.addLocatorHandler(ignore, () => ignore.evaluate(button => button.click()));
     page.on('console', message => { if (message.type() === 'error') problems.push(message.text()); });
-    page.on('pageerror', error => problems.push(error.message));
+    page.on('pageerror', error => {
+      // O WebView avisa assim quando pula a animação entre duas telas, como com a janela escondida.
+      // A tela troca do mesmo jeito, e a página não tem como tratar esse aviso.
+      if (!error.message.startsWith('Transition was aborted')) problems.push(error.message);
+    });
   };
   await watch();
 
