@@ -38,6 +38,7 @@ export function pauseWhenAway(scene: Scene, onAlarmScreen = false): () => void {
   if (appWindow) void update();
   const listening = appWindow ? [
     appWindow.onResized(update),
+    appWindow.listen('window-hidden', update),
     appWindow.onFocusChanged(({ payload: focused }) => focused ? void update() : leave())
   ] : [];
   window.addEventListener('blur', leave, { signal });

@@ -70,6 +70,10 @@ pub fn hide_on_close(window: &Window, event: &WindowEvent) {
         // Se não der para esconder, fechar é melhor que um X que não faz nada.
         if window.hide().is_ok() {
             api.prevent_close();
+            // Sem o foco, a janela se esconde sem nenhum outro aviso para a página.
+            if let Err(error) = window.emit("window-hidden", ()) {
+                eprintln!("Não foi possível avisar que a janela se escondeu: {error}");
+            }
         }
     }
 }
