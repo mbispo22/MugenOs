@@ -1,6 +1,7 @@
 //! Backup dos módulos: um zip com uma cópia do banco, que já guarda Projetos,
 //! Editor, Finanças, Radar e Despertador. Os zips ficam em `Documentos\MugenOs Backups`.
 
+use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -19,6 +20,8 @@ use zip::{ZipArchive, ZipWriter};
 use crate::database;
 
 const FOLDER: &str = "MugenOs Backups";
+/// Vem primeiro porque o outro prefixo também serve no nome dele.
+const PREFIXES: [&str; 2] = ["MugenOs-antes-de-restaurar-", "MugenOs-"];
 
 /// Impede dois backups ou restaurações ao mesmo tempo.
 #[derive(Default)]
@@ -78,11 +81,51 @@ async fn snapshot(database: &Path, copy: &Path) -> sqlx::Result<()> {
 }
 
 /// Data e hora locais para o nome do arquivo. O Rust não sabe o fuso; o SQLite sabe.
-async fn timestamp() -> sqlx::Result<String> {
+async fn timestamp(shift: &str) -> sqlx::Result<String> {
     let mut connection = SqliteConnection::connect("sqlite::memory:").await?;
-    sqlx::query_scalar("SELECT strftime('%Y-%m-%d_%H-%M-%S', 'now', 'localtime')")
+    sqlx::query_scalar("SELECT strftime('%Y-%m-%d_%H-%M-%S', 'now', 'localtime', ?)")
+        .bind(shift)
         .fetch_one(&mut connection)
         .await
+}
+
+const NOW: &str = "+0 days";
+
+/// Os backups feitos antes desta data podem sair, menos o último de cada mês.
+pub async fn cutoff() -> Result<String, String> {
+    timestamp("-30 days").await.map_err(text)
+}
+
+/// Separa o nome de um backup em prefixo e data. Só aceita os nomes que o app dá.
+fn parse(name: &str) -> Option<(&'static str, &str)> {
+    let name = name.strip_suffix(".zip")?;
+    let (prefix, date) = PREFIXES.iter().find_map(|prefix| Some((*prefix, name.strip_prefix(prefix)?)))?;
+    let model = b"0000-00-00_00-00-00";
+    let valid = date.len() == model.len()
+        && date.bytes().zip(model).all(|(byte, model)| if *model == b'0' { byte.is_ascii_digit() } else { byte == *model });
+    valid.then_some((prefix, date))
+}
+
+/// Quais destes backups já podem sair. Os recentes ficam todos e, dos antigos, fica o
+/// último de cada mês. Um zip com outro nome é da pessoa e nunca entra na lista.
+pub fn expired(names: &[&str], cutoff: &str) -> Vec<String> {
+    let mut last = HashMap::new();
+    for (prefix, date) in names.iter().filter_map(|name| parse(name)) {
+        let newest = last.entry((prefix, &date[..7])).or_insert(date);
+        *newest = date.max(newest);
+    }
+    let old = |name: &&&str| parse(name).is_some_and(|(prefix, date)| date < cutoff && last[&(prefix, &date[..7])] != date);
+    names.iter().filter(old).map(|name| name.to_string()).collect()
+}
+
+/// Uma falha aqui só deixa zips a mais, então não atrapalha o backup que acabou de ser feito.
+fn prune(folder: &Path, cutoff: &str) -> io::Result<()> {
+    let backups = list(folder)?;
+    let names: Vec<_> = backups.iter().map(|backup| backup.name.as_str()).collect();
+    for name in expired(&names, cutoff) {
+        fs::remove_file(folder.join(name))?;
+    }
+    Ok(())
 }
 
 fn remove_if_exists(path: &Path) -> io::Result<()> {
@@ -186,12 +229,17 @@ pub fn backup_list(app: AppHandle) -> Result<Vec<Backup>, String> {
 pub async fn create(app: AppHandle, busy: State<'_, Busy>) -> Result<Backup, String> {
     let _guard = busy.0.lock().await;
     let copy = data(&app, "copia-para-backup.db")?;
-    let name = format!("MugenOs-{}", timestamp().await.map_err(text)?);
+    let name = format!("MugenOs-{}", timestamp(NOW).await.map_err(text)?);
     let result = match snapshot(&data(&app, database::FILE)?, &copy).await {
         Ok(()) => pack(&copy, &folder(&app)?, &name).and_then(describe).map_err(text),
         Err(error) => Err(text(error)),
     };
     let _ = fs::remove_file(&copy);
+    if result.is_ok() {
+        if let Err(error) = prune(&folder(&app)?, &cutoff().await?).map_err(text) {
+            eprintln!("Backups antigos: {error}");
+        }
+    }
     result
 }
 
@@ -225,7 +273,7 @@ pub async fn backup_restore(app: AppHandle, busy: State<'_, Busy>, path: PathBuf
     let new = data(&app, "restaurando.db")?;
     let result = async {
         unpack(&path, &new).await?;
-        let name = format!("MugenOs-antes-de-restaurar-{}", timestamp().await.map_err(text)?);
+        let name = format!("MugenOs-antes-de-restaurar-{}", timestamp(NOW).await.map_err(text)?);
 
         // Daqui até o fim ninguém abre nem usa o banco.
         let instances = app.state::<DbInstances>();
@@ -330,6 +378,38 @@ mod tests {
             assert!(unpack(&damaged, &new).await.unwrap_err().contains("danificado"));
             fs::remove_dir_all(folder).unwrap();
         });
+    }
+
+    #[test]
+    fn keeps_the_last_backup_of_each_old_month() {
+        let names = [
+            "MugenOs-2027-03-01_23-00-00.zip",
+            "MugenOs-2027-02-10_23-00-00.zip",
+            "MugenOs-2027-02-09_23-00-00.zip",
+            "MugenOs-2027-01-31_23-00-00.zip",
+            "MugenOs-2027-01-30_23-00-00.zip",
+            "MugenOs-2027-01-30_12-00-00.zip",
+            "MugenOs-antes-de-restaurar-2027-01-05_10-00-00.zip",
+            "MugenOs-antes-de-restaurar-2027-01-04_10-00-00.zip",
+            "MugenOs-2027-01-01.zip",
+            "minha copia.zip",
+        ];
+        assert_eq!(expired(&names, "2027-02-10_00-00-00"), [names[2], names[4], names[5], names[7]]);
+        assert!(expired(&names, "2026-12-01_00-00-00").is_empty());
+    }
+
+    #[test]
+    fn prunes_only_the_expired_files() {
+        let folder = std::env::temp_dir().join(format!("mugenos-limpeza-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        for name in ["MugenOs-2020-01-01_10-00-00.zip", "MugenOs-2020-01-02_10-00-00.zip", "outro.zip"] {
+            fs::write(folder.join(name), "").unwrap();
+        }
+        prune(&folder, &block_on(cutoff()).unwrap()).unwrap();
+        let mut left: Vec<_> = list(&folder).unwrap().into_iter().map(|backup| backup.name).collect();
+        left.sort();
+        assert_eq!(left, ["MugenOs-2020-01-02_10-00-00.zip", "outro.zip"]);
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

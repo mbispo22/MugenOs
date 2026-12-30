@@ -140,6 +140,17 @@ impl GitHub {
         Ok(backups)
     }
 
+    /// A mesma regra dos zips do computador, para a release nunca encher.
+    async fn prune(&self, cutoff: &str) -> Result<(), String> {
+        let backups = self.list().await?;
+        let names: Vec<_> = backups.iter().map(|backup| backup.name.as_str()).collect();
+        let expired = backup::expired(&names, cutoff);
+        for old in backups.iter().filter(|backup| expired.contains(&backup.name)) {
+            accept(send(self.request(Method::DELETE, &self.url(&format!("/releases/assets/{}", old.id)))).await?)?;
+        }
+        Ok(())
+    }
+
     async fn download(&self, id: u64) -> Result<Vec<u8>, String> {
         let request = self
             .client
@@ -253,7 +264,12 @@ async fn send_copy(backup: &Backup) -> Result<bool, String> {
         return Ok(false);
     }
     let content = fs::read(&backup.path).map_err(text)?;
-    connected()?.upload(&backup.name, content).await?;
+    let github = connected()?;
+    github.upload(&backup.name, content).await?;
+    // A cópia nova já está lá. Se a limpeza falhar, ela tenta de novo no próximo backup.
+    if let Err(error) = github.prune(&backup::cutoff().await?).await {
+        eprintln!("Backups antigos no GitHub: {error}");
+    }
     Ok(true)
 }
 
@@ -375,6 +391,21 @@ mod tests {
         assert_eq!((found.len(), found[0].id), (1, 9));
         assert_eq!(block_on(github.download(9)).unwrap(), b"dados");
         server.join().unwrap();
+    }
+
+    #[test]
+    fn deletes_only_the_expired_copies() {
+        let asset = |id: u64, name: &str| {
+            json!({ "id": id, "name": name, "size": 5, "created_at": "2027-01-01T00:00:00Z", "state": "uploaded" })
+        };
+        let assets = json!([
+            asset(1, "MugenOs-2027-01-02_10-00-00.zip"),
+            asset(2, "MugenOs-2027-01-01_10-00-00.zip"),
+            asset(3, "outro.zip")
+        ]);
+        let (api, server) = fake(vec![release(200), (200, assets.to_string()), (204, String::new())]);
+        block_on(github(&api).prune("2027-06-01_00-00-00")).unwrap();
+        assert_eq!(server.join().unwrap()[2].0, "DELETE /repos/ana/cofre/releases/assets/2");
     }
 
     #[test]

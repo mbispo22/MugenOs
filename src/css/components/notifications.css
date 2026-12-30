@@ -1,8 +1,10 @@
-/* Abaixo do menu, para não cobrir a busca nem as configurações */
+/* Embaixo e no meio, para não cobrir o menu, os botões do topo nem o aviso de versão nova */
 :host {
     position: fixed;
-    inset: calc(var(--header-height) + 8px) 20px auto auto;
+    inset: auto auto 20px 50%;
+    width: max-content;
     margin: 0;
+    translate: -50% 0;
     padding: 0;
     border: 0;
     overflow: visible;
@@ -13,7 +15,7 @@
 [role='status'] {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: center;
     gap: 10px;
 }
 
@@ -30,13 +32,13 @@
 @starting-style {
     .floating {
         opacity: 0;
-        translate: 40px 0;
+        translate: 0 20px;
     }
 }
 
 .leaving {
     opacity: 0;
-    translate: 40px 0;
+    translate: 0 20px;
 }
 
 .message {

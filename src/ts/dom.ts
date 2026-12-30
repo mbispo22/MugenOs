@@ -94,6 +94,16 @@ export function revealFromHash(root: ParentNode, prepare?: (id: string) => void)
   });
 }
 
+/** Janela por cima da tela. Esc fecha, e ela some do documento ao fechar. */
+export function openDialog(root: ParentNode, title: string, ...content: (Node | string)[]): HTMLDialogElement {
+  const dialog = el('dialog', 'floating', el('h2', '', title), ...content);
+  dialog.setAttribute('aria-label', title);
+  dialog.addEventListener('close', () => dialog.remove());
+  root.append(dialog);
+  dialog.showModal();
+  return dialog;
+}
+
 let lastSave: Promise<unknown> = Promise.resolve();
 
 /**

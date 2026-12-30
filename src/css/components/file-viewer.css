@@ -212,6 +212,50 @@
     text-align: center;
 }
 
+/* Versões anteriores: as datas à esquerda e o texto à direita */
+dialog.large {
+    width: min(940px, calc(100vw - 32px));
+}
+
+.versions {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    gap: 16px;
+    height: min(56vh, 520px);
+    margin: 20px 0;
+}
+
+.version-list,
+.version-text {
+    overflow-y: auto;
+}
+
+.version-text {
+    padding: 16px 20px;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+}
+
+.version {
+    display: block;
+    width: 100%;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--fg-muted);
+    font: 400 14px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    cursor: pointer;
+}
+
+.version:hover,
+.version[aria-pressed='true'] {
+    background: var(--bg-badge);
+    color: var(--fg-default);
+}
+
 /* Janela estreita: o resultado fica embaixo do texto */
 @container (max-width: 620px) {
     .panes {

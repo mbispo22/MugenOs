@@ -1,20 +1,25 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { CodeEditor } from './code-editor.ts';
+import { notifyUndo } from './actions.ts';
 import { controlsSheet, fileViewerSheet, markdownSheet, repositorySidebarSheet } from './css.ts';
-import { button, deleteButton, el, onHash, once, trySave } from './dom.ts';
-import { filesStore, type FileNode } from './files.ts';
+import { longDate, today } from './dates.ts';
+import { button, el, onHash, once, openDialog, trySave } from './dom.ts';
+import { filesStore, TRASH_DAYS, type FileNode, type FileVersion } from './files.ts';
 import { iconHtml } from './icons.ts';
 import { renderFile } from './markdown.ts';
 
 declare global {
   interface WindowEventMap {
     /** Pedido para abrir um arquivo. */
-    'open-file': CustomEvent<{ id: string; editing: boolean }>;
+    'open-file': CustomEvent<{ id: string; mode: OpenMode }>;
     /** O arquivo que está aberto agora, ou null. */
     'file-opened': CustomEvent<{ id: string | null }>;
   }
 }
+
+/** Só ler, escrever em um arquivo novo, que começa pelo nome, ou continuar um texto. */
+type OpenMode = 'read' | 'name' | 'write';
 
 const FILE_ICON = iconHtml('file');
 const FOLDER_ICON = iconHtml('folder');
@@ -23,6 +28,7 @@ const PLUS_ICON = iconHtml('plus');
 const NEW_FOLDER_ICON = iconHtml('folder-plus');
 const PENCIL_ICON = iconHtml('pencil');
 const IMPORT_ICON = iconHtml('upload');
+const RESTORE_ICON = iconHtml('undo-2');
 const CHEVRON = iconHtml('chevron-right');
 const COPY_ICON = iconHtml('copy');
 const SAVE_ICON = iconHtml('download');
@@ -30,20 +36,38 @@ const SPLIT_ICONS = [iconHtml('square'), iconHtml('columns-2'), iconHtml('panels
 const SPLIT_LABELS = ['Tela única', 'Dividir em 2: texto e resultado', 'Dividir em 3: texto, resultado e terminal'];
 
 const SAVE_DELAY = 400;
+const VERSION_DATE = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 const SPLIT_KEY = 'mugenEditorSplit';
 
-const requestOpen = (id: string, editing = false) =>
-  window.dispatchEvent(new CustomEvent('open-file', { detail: { id, editing } }));
+const requestOpen = (id: string, mode: OpenMode = 'read') =>
+  window.dispatchEvent(new CustomEvent('open-file', { detail: { id, mode } }));
 
 const CLOSED_KEY = 'mugenEditorClosedFolders';
 const OPEN_KEY = 'mugenEditorOpenFile';
 
 const createFileIn = (parentId?: string) => trySave(async () => {
-  requestOpen(await filesStore.add('file', filesStore.freeName(parentId), parentId), true);
+  requestOpen(await filesStore.add('file', filesStore.freeName(parentId), parentId), 'name');
 });
 const createFile = once(() => createFileIn());
 
+/** Um arquivo por dia, em Diário e na pasta do mês: Diário, 2027-01, 2027-01-05.md. */
+const openDailyNote = () => trySave(async () => {
+  const day = today();
+  const folder = async (name: string, parentId?: string) => filesStore.findFolder(name, parentId) ?? await filesStore.add('folder', name, parentId);
+  const month = await folder(day.slice(0, 7), await folder('Diário'));
+  const name = `${day}.md`;
+  requestOpen(filesStore.findFile(name, month) ?? await filesStore.add('file', name, month, `# ${longDate(day)}\n\n`), 'write');
+});
+
+/** Sem perguntar antes, porque dá para desfazer e o item ainda fica na Lixeira. */
+async function moveToTrash(id: string) {
+  const name = filesStore.getItem(id)?.name;
+  if (!name || !await trySave(() => filesStore.trash(id))) return;
+  notifyUndo(`${name} foi para a Lixeira`, () => filesStore.restore(id));
+}
+
 const ROOT = 'raiz';
+const TRASH = 'lixeira';
 const EXTENSION = /\.(md|markdown|txt)$/i;
 
 /** O Editor trabalha só com .md: "nota" e "nota.txt" viram "nota.md". */
@@ -145,7 +169,7 @@ class RepositorySidebar extends HTMLElement {
   private rendering = false;
   private picker = el('input');
   private importTo?: string;
-  private closed = new Set<string>(JSON.parse(sessionStorage.getItem(CLOSED_KEY) ?? '[]') as string[]);
+  private closed = new Set<string>(JSON.parse(sessionStorage.getItem(CLOSED_KEY) ?? `["${TRASH}"]`) as string[]);
 
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, repositorySidebarSheet];
@@ -186,7 +210,8 @@ class RepositorySidebar extends HTMLElement {
     const items = this.renderFolder(undefined, filesStore.getTree());
     const row = el('li', '', this.renderRoot());
     if (!this.closed.has(ROOT)) row.append(el('ul', 'nested', ...(items.length ? items : [el('li', 'none', 'Nenhum arquivo ainda.')])));
-    this.list.replaceChildren(row);
+    const trash = filesStore.getTrash();
+    this.list.replaceChildren(row, ...(trash.length > 0 ? [this.renderTrash(trash)] : []));
     if (focused) this.focusKey(focused);
     this.rendering = false;
   }
@@ -197,7 +222,7 @@ class RepositorySidebar extends HTMLElement {
 
   private renderFolder(id: string | undefined, items: FileNode[]): HTMLElement[] {
     const rows = items.map(item => {
-      const row = el('li', '', this.deletingId === item.id ? this.renderConfirmation(item) : this.renderItem(item));
+      const row = el('li', '', this.renderItem(item));
       if (item.type === 'folder' && !this.closed.has(item.id)) row.append(el('ul', 'nested', ...this.renderFolder(item.id, item.children ?? [])));
       if (item.type === 'folder') this.acceptDrop(row, item.id);
       return row;
@@ -242,7 +267,7 @@ class RepositorySidebar extends HTMLElement {
     if (!isFile) label.setAttribute('aria-expanded', String(!this.closed.has(item.id)));
     label.addEventListener('click', () => isFile ? requestOpen(item.id) : this.toggle(item.id));
     label.addEventListener('keydown', event => {
-      if (event.key === 'Delete') this.askToDelete(item.id);
+      if (event.key === 'Delete') void moveToTrash(item.id);
       if (event.key === 'F2') this.rename(item);
     });
 
@@ -253,7 +278,7 @@ class RepositorySidebar extends HTMLElement {
         iconButton(NEW_FOLDER_ICON, `Nova pasta em ${item.name}`, `folder-${item.id}`, () => this.startNaming('folder', item.id), 'extra'),
         iconButton(PLUS_ICON, `Novo arquivo em ${item.name}`, `file-${item.id}`, () => createFileIn(item.id)));
     }
-    row.append(iconButton(TRASH_ICON, `Apagar ${item.name}`, `delete-${item.id}`, () => this.askToDelete(item.id), 'delete'));
+    row.append(iconButton(TRASH_ICON, `Apagar ${item.name}`, `delete-${item.id}`, () => moveToTrash(item.id), 'delete'));
 
     row.draggable = true;
     row.addEventListener('dragstart', event => {
@@ -279,6 +304,7 @@ class RepositorySidebar extends HTMLElement {
     const target = event.target as Element;
     if (target.closest('input, .confirm')) return; // No campo de nome, fica o menu de colar
     event.preventDefault();
+    if (target.closest('.trash')) return;
     const id = target.closest('.row')?.querySelector<HTMLElement>('[data-id]')?.dataset.id;
     const item = id ? filesStore.getItem(id) : undefined;
     const folderId = item?.type === 'folder' ? item.id : undefined;
@@ -287,7 +313,7 @@ class RepositorySidebar extends HTMLElement {
     const actions: [string, () => unknown][] = item?.type === 'file'
       ? [
           ['Abrir', () => requestOpen(item.id)],
-          ['Editar', () => requestOpen(item.id, true)],
+          ['Editar', () => requestOpen(item.id, 'write')],
           ['Copiar texto', async () => { if (await copyText(content)) window.notifications.show('Texto copiado', 'success'); }],
           ['Exportar .md', () => exportFile('md', item.name, content)],
           ['Exportar .pdf', () => exportFile('pdf', item.name, content)]
@@ -299,7 +325,7 @@ class RepositorySidebar extends HTMLElement {
         ];
     if (item) {
       if (filesStore.parentOf(item.id)) actions.push(['Mover para a Raiz', () => this.move(item.id)]);
-      actions.push(['Renomear', () => this.rename(item)], ['Apagar', () => this.askToDelete(item.id)]);
+      actions.push(['Renomear', () => this.rename(item)], ['Apagar', () => moveToTrash(item.id)]);
     }
 
     const menu = el('div', 'floating menu');
@@ -425,23 +451,70 @@ class RepositorySidebar extends HTMLElement {
     await trySave(() => filesStore.move(id, folderId));
   }
 
-  private renderConfirmation(item: FileNode): HTMLElement {
-    const count = item.type === 'folder' ? filesStore.countFiles(item.id) : 0;
-    const inside = count === 1 ? ' e o arquivo dentro dela' : count > 1 ? ` e os ${count} arquivos dentro dela` : '';
-    const confirm = button('Sim, apagar', () => trySave(() => filesStore.delete(item.id)), 'btn btn-small btn-danger', 'trash-2');
-    confirm.dataset.key = `confirm-${item.id}`;
+  private renderTrash(items: FileNode[]): HTMLElement {
+    const label = el('button', 'file-item folder');
+    label.type = 'button';
+    label.dataset.key = `open-${TRASH}`;
+    label.innerHTML = CHEVRON + TRASH_ICON;
+    label.append(el('span', 'name', `Lixeira, ${items.length}`));
+    label.setAttribute('aria-expanded', String(!this.closed.has(TRASH)));
+    label.addEventListener('click', () => this.toggle(TRASH));
+    const section = el('li', 'trash', el('div', 'row', label));
+    // Arrastar até aqui também apaga
+    section.addEventListener('dragover', event => {
+      event.stopPropagation();
+      if (!this.draggingId) return;
+      event.preventDefault();
+      section.classList.add('drop');
+    });
+    section.addEventListener('dragleave', event => {
+      if (!section.contains(event.relatedTarget as Node | null)) section.classList.remove('drop');
+    });
+    section.addEventListener('drop', event => {
+      event.stopPropagation();
+      section.classList.remove('drop');
+      if (!this.draggingId) return;
+      event.preventDefault();
+      void moveToTrash(this.draggingId);
+    });
+    if (this.closed.has(TRASH)) return section;
+
+    const confirm = (id: string, question: string, action: () => Promise<unknown>) => this.renderConfirmation(id, question, action);
+    const rows = items.map(item => {
+      if (this.deletingId === item.id) return el('li', '', confirm(item.id, `Apagar ${item.name} de vez?`, () => filesStore.purge(item.id)));
+      const name = el('div', 'file-item', el('span', 'name', item.name));
+      name.title = item.name;
+      name.insertAdjacentHTML('afterbegin', item.type === 'folder' ? FOLDER_ICON : FILE_ICON);
+      return el('li', '', el('div', 'row', name,
+        iconButton(RESTORE_ICON, `Restaurar ${item.name}`, `restore-${item.id}`, () => trySave(() => filesStore.restore(item.id))),
+        iconButton(TRASH_ICON, `Apagar ${item.name} de vez`, `purge-${item.id}`, () => this.askToPurge(item.id), 'delete')));
+    });
+    const empty = this.deletingId === TRASH
+      ? confirm(TRASH, 'Apagar de vez tudo o que está na Lixeira?', async () => { for (const item of items) await filesStore.purge(item.id); })
+      : button('Esvaziar', () => this.askToPurge(TRASH));
+    if (empty instanceof HTMLButtonElement) empty.dataset.key = `purge-${TRASH}`;
+    section.append(el('ul', 'nested', ...rows, el('li', 'trash-note', el('span', '', `Some de vez depois de ${TRASH_DAYS} dias.`), empty)));
+    return section;
+  }
+
+  private renderConfirmation(id: string, question: string, action: () => Promise<unknown>): HTMLElement {
+    const confirm = button('Sim, apagar', async () => {
+      this.deletingId = null;
+      if (!await trySave(action)) this.render();
+    }, 'btn btn-small btn-danger', 'trash-2');
+    confirm.dataset.key = `confirm-${id}`;
     const cancel = button('Cancelar', () => {
       this.deletingId = null;
       this.render();
-      this.focusKey(`delete-${item.id}`);
+      this.focusKey(`purge-${id}`);
     });
-    cancel.dataset.key = `cancel-${item.id}`;
-    const box = el('div', 'confirm', el('p', '', `Apagar ${item.name}${inside}?`), el('div', 'confirm-actions', confirm, cancel));
+    cancel.dataset.key = `cancel-${id}`;
+    const box = el('div', 'confirm', el('p', '', question), el('div', 'confirm-actions', confirm, cancel));
     box.addEventListener('keydown', event => { if (event.key === 'Escape') cancel.click(); });
     return box;
   }
 
-  private askToDelete(id: string) {
+  private askToPurge(id: string) {
     this.deletingId = id;
     this.render();
     this.focusKey(`cancel-${id}`);
@@ -471,10 +544,11 @@ class FileViewer extends HTMLElement {
           <div class="header-actions">
             <button type="button" class="btn btn-small" id="editBtn">${PENCIL_ICON}Editar</button>
             <button type="button" class="btn btn-small btn-primary" id="saveBtn" title="O texto é salvo sozinho">${iconHtml('check')}Concluir</button>
+            <button type="button" class="btn btn-small" id="versionsBtn" title="Versões anteriores do arquivo">${iconHtml('history')}Versões</button>
             <button type="button" class="btn btn-small" id="copyBtn" title="Copiar o texto do arquivo">${COPY_ICON}<span>Copiar</span></button>
             <button type="button" class="btn btn-small" id="exportMd" title="Salvar em .md na pasta Downloads">${SAVE_ICON}.md</button>
             <button type="button" class="btn btn-small" id="exportPdf" title="Salvar em .pdf na pasta Downloads">${SAVE_ICON}.pdf</button>
-            <span id="deleteSlot"></span>
+            <button type="button" class="btn btn-small btn-quiet" id="deleteBtn" title="Mover para a Lixeira">${TRASH_ICON}Apagar</button>
           </div>
           <div class="splits" role="group" aria-label="Divisão da tela">
             ${SPLIT_ICONS.map((svg, index) => `<button type="button" data-split="${index + 1}" title="${SPLIT_LABELS[index]}" aria-label="${SPLIT_LABELS[index]}">${svg}</button>`).join('')}
@@ -496,7 +570,9 @@ class FileViewer extends HTMLElement {
     this.editor = new CodeEditor(this.element('#source'), this.root, () => this.onInput());
     this.on('#editBtn', () => this.setEditing(true));
     this.on('#saveBtn', () => this.finish());
+    this.on('#versionsBtn', () => this.showVersions());
     this.on('#copyBtn', () => this.copy());
+    this.on('#deleteBtn', async () => { if (await this.save() && this.fileId) await moveToTrash(this.fileId); });
     this.on('#exportMd', () => this.export('md'));
     this.on('#exportPdf', () => this.export('pdf'));
     this.on('#emptyNew', createFile);
@@ -513,7 +589,7 @@ class FileViewer extends HTMLElement {
     this.element('#preview').addEventListener('click', event => this.openLink(event));
     this.element('#preview').addEventListener('auxclick', event => this.openLink(event));
 
-    window.addEventListener('open-file', event => void this.open(event.detail.id, event.detail.editing));
+    window.addEventListener('open-file', event => void this.open(event.detail.id, event.detail.mode));
     filesStore.addEventListener('change', () => this.onStoreChange());
     window.addEventListener('blur', () => void this.save());
     window.addEventListener('keydown', event => {
@@ -532,7 +608,8 @@ class FileViewer extends HTMLElement {
     this.setSplit(Number(sessionStorage.getItem(SPLIT_KEY)) || 1);
   }
 
-  private async open(id: string, editing: boolean) {
+  private async open(id: string, mode: OpenMode) {
+    const editing = mode !== 'read';
     if (id === this.fileId) {
       if (editing) this.setEditing(true);
       return;
@@ -546,10 +623,10 @@ class FileViewer extends HTMLElement {
     this.savedText = this.editor.text; // O editor uniformiza as quebras de linha
     this.element('#status').textContent = '';
     this.element('#preview').scrollTop = 0;
-    this.element('#deleteSlot').replaceChildren(deleteButton(() => trySave(() => filesStore.delete(id))));
     this.shownName = '';
     this.update();
-    if (editing) {
+    if (mode === 'write') this.editor.focusEnd();
+    if (mode === 'name') {
       const name = this.element<HTMLInputElement>('#fileName');
       name.focus();
       name.setSelectionRange(0, file.name.replace(/\.[^.]+$/, '').length);
@@ -703,6 +780,53 @@ class FileViewer extends HTMLElement {
     return saved;
   }
 
+  private async showVersions() {
+    const id = this.fileId;
+    if (!id || !await this.save()) return;
+    const versions = await filesStore.getVersions(id);
+    if (versions.length === 0) {
+      const empty = openDialog(this.root, 'Versões anteriores',
+        el('p', '', 'Ainda não há nenhuma. O app guarda o texto de antes quando você muda o arquivo.'),
+        el('div', 'form-actions', button('Fechar', () => empty.close(), 'btn')));
+      return;
+    }
+    const text = el('article', 'markdown');
+    const use = el('button', 'btn btn-primary', 'Voltar para esta versão');
+    use.type = 'button';
+    let chosen: FileVersion;
+    const options = versions.map(version => {
+      const option = button(VERSION_DATE.format(new Date(version.savedAt)), () => choose(version), 'version');
+      return option;
+    });
+    const choose = (version: FileVersion) => {
+      chosen = version;
+      options.forEach((option, index) => option.setAttribute('aria-pressed', String(versions[index] === version)));
+      renderFile(text, filesStore.getById(id)?.name ?? '', version.content);
+      text.parentElement!.scrollTop = 0;
+    };
+    const dialog = openDialog(this.root, 'Versões anteriores',
+      el('div', 'versions', el('div', 'version-list', ...options), el('div', 'version-text', text)),
+      el('div', 'form-actions', button('Fechar', () => dialog.close(), 'btn'), use));
+    dialog.classList.add('large');
+    choose(versions[0]);
+    options[0].focus();
+    use.addEventListener('click', once(async () => {
+      const before = this.editor.text;
+      if (this.fileId !== id || !await trySave(() => this.replaceText(id, chosen.content))) return;
+      dialog.close();
+      notifyUndo('O arquivo voltou para a versão escolhida', () => this.replaceText(id, before));
+    }));
+  }
+
+  /** Troca o texto inteiro de um arquivo, mesmo que outro esteja aberto agora. */
+  private async replaceText(id: string, text: string) {
+    await filesStore.updateContent(id, text, true);
+    if (this.fileId !== id) return;
+    this.editor.open(text, !this.editing);
+    this.savedText = this.editor.text;
+    this.update();
+  }
+
   private async copy() {
     if (!await copyText(this.editor.text)) return;
     const label = this.element('#copyBtn span');
@@ -794,4 +918,7 @@ if (lastOpen && !location.hash) requestOpen(lastOpen);
 
 // Editor.html#arquivo-3 abre o arquivo escolhido em outra tela, e #editar-3 já abre para escrever
 onHash(/^#arquivo-(.+)$/, id => requestOpen(id));
-onHash(/^#editar-(.+)$/, id => requestOpen(id, true));
+onHash(/^#editar-(.+)$/, id => requestOpen(id, 'name'));
+onHash(/^#hoje$/, () => void openDailyNote());
+
+void trySave(() => filesStore.purgeOld());
