@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Constância - MugenOs</title>
+
+    <link rel="stylesheet" href="/src/css/style.css">
+</head>
+<body>
+    <calm-galaxy still></calm-galaxy>
+    <app-header></app-header>
+
+    <main class="content">
+        <section class="page-title">
+            <div>
+                <h1><app-icon name="star" size="30"></app-icon>Constância</h1>
+                <p class="lead">Uma estrela para cada dia em que você cumpriu.</p>
+            </div>
+            <a class="btn btn-primary" href="#novo"><app-icon name="plus" size="16"></app-icon>Novo hábito</a>
+        </section>
+
+        <habits-page></habits-page>
+    </main>
+
+    <script type="module" src="/src/ts/app.ts"></script>
+    <script type="module" src="/src/ts/habits.ts"></script>
+</body>
+</html>

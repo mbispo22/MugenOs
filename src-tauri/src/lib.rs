@@ -2,6 +2,7 @@ mod backup;
 mod cloud;
 mod database;
 mod export;
+mod shortcut;
 mod startup;
 mod terminal;
 mod tray;
@@ -17,11 +18,14 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(database::plugin())
+        .plugin(shortcut::plugin())
         .plugin(tauri_plugin_dialog::init())
         .manage(Terminals::default())
         .manage(backup::Busy::default())
         .invoke_handler(tauri::generate_handler![
             tray::reopen_visible,
+            tray::window_put_back,
+            shortcut::shortcut_set,
             startup::startup_enabled,
             startup::startup_set,
             export::export_markdown,

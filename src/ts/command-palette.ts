@@ -6,6 +6,7 @@ import { formatDate, today } from './dates.ts';
 import { el, once, trySave } from './dom.ts';
 import { filesStore, type FileNode } from './files.ts';
 import { financeStore, formatMoney, parseMoney, type EntryType } from './finance-store.ts';
+import { habitsStore, streak } from './habits-store.ts';
 import { icon, type IconName } from './icons.ts';
 import { MODULES } from './modules.ts';
 import { radarStore } from './radar-store.ts';
@@ -63,6 +64,7 @@ class CommandPalette extends HTMLElement {
   private list = el('div', 'list');
   private dialog: HTMLDialogElement;
   private commands: Command[] = [];
+  onCancel?: () => void;
   private options: HTMLElement[] = [];
   private selected = 0;
   private items = this.collect();
@@ -89,8 +91,11 @@ class CommandPalette extends HTMLElement {
   connectedCallback() {
     this.root.append(this.dialog);
     this.dialog.showModal();
-    this.dialog.addEventListener('close', () => this.remove()); // Esc
-    this.dialog.addEventListener('click', event => { if (event.target === this.dialog) this.remove(); });
+    this.dialog.addEventListener('close', () => { // Esc
+      this.remove();
+      this.onCancel?.();
+    });
+    this.dialog.addEventListener('click', event => { if (event.target === this.dialog) this.dialog.close(); });
     // Os atalhos da página de baixo não valem aqui
     this.dialog.addEventListener('keydown', event => {
       event.stopPropagation();
@@ -250,6 +255,19 @@ class CommandPalette extends HTMLElement {
         icon: 'wallet' as const, title: `${description}, ${formatMoney(amount)}`, detail: `Finanças, ${formatDate(settled ?? date)}`,
         texts: [], run: open('Finance.html', id)
       })),
+      ...habitsStore.getAll().map(habit => {
+        const { id, name, days } = habit;
+        const date = today();
+        const mark = async () => {
+          if (!await trySave(() => habitsStore.setDone(id, date, true))) return;
+          const count = streak(habitsStore.getAll().find(habit => habit.id === id)!);
+          this.done(`${name}: feito hoje, ${count === 1 ? '1 dia seguido' : `${count} dias seguidos`}`, () => habitsStore.setDone(id, date, false));
+        };
+        return {
+          icon: 'star' as const, title: name, detail: days.has(date) ? 'Constância, feito hoje' : 'Marcar como feito hoje',
+          texts: [], run: days.has(date) ? open('Habits.html', id) : mark
+        };
+      }),
       ...alarmStore.getAll().map(alarm => ({
         icon: 'alarm-clock' as const, title: `${alarmName(alarm)}, ${alarm.time}`, detail: 'Despertador',
         texts: [], run: open('Alarm.html', alarm.id)
@@ -284,6 +302,10 @@ function excerpt(content: string, word: string): string {
   return `${start > 0 ? '…' : ''}${line.slice(start, start + 38).trim()}…`;
 }
 
-export function showPalette() {
-  if (!document.querySelector('command-palette')) document.body.append(document.createElement('command-palette'));
+/** `onCancel` só é chamado quando a pessoa sai sem escolher nada. */
+export function showPalette(onCancel?: () => void) {
+  if (document.querySelector('command-palette')) return;
+  const palette = new CommandPalette();
+  palette.onCancel = onCancel;
+  document.body.append(palette);
 }

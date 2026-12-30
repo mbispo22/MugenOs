@@ -7,6 +7,7 @@ export const MODULES: { page: string; label: string; icon: IconName }[] = [
   { page: 'Terminal.html', label: 'Terminal', icon: 'square-terminal' },
   { page: 'Finance.html', label: 'Finanças', icon: 'wallet' },
   { page: 'Radar.html', label: 'Radar', icon: 'radar' },
+  { page: 'Habits.html', label: 'Constância', icon: 'star' },
   { page: 'Devotional.html', label: 'Devocional', icon: 'book-open-text' },
   { page: 'Alarm.html', label: 'Despertador', icon: 'alarm-clock' }
 ];

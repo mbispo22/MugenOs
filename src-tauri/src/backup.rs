@@ -1,5 +1,5 @@
 //! Backup dos módulos: um zip com uma cópia do banco, que já guarda Projetos,
-//! Editor, Finanças, Radar e Despertador. Os zips ficam em `Documentos\MugenOs Backups`.
+//! Editor, Finanças, Radar, Constância, Devocional e Despertador. Os zips ficam em `Documentos\MugenOs Backups`.
 
 use std::collections::HashMap;
 use std::fs::{self, File};

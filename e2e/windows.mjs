@@ -66,7 +66,11 @@ try {
     ignore = page.locator('backup-reminder .later');
     await page.addLocatorHandler(ignore, () => ignore.evaluate(button => button.click()));
     page.on('console', message => { if (message.type() === 'error') problems.push(message.text()); });
-    page.on('pageerror', error => problems.push(error.message));
+    page.on('pageerror', error => {
+      // O WebView avisa assim quando pula a animação entre duas telas, como com a janela escondida.
+      // A tela troca do mesmo jeito, e a página não tem como tratar esse aviso.
+      if (!error.message.startsWith('Transition was aborted')) problems.push(error.message);
+    });
   };
   await watch();
 
@@ -426,6 +430,28 @@ try {
   await palette.locator('.option').first().getByText('teste.md').waitFor();
   await page.keyboard.press('Enter');
   await page.locator('file-viewer #content').getByText('texto guardado').waitFor();
+
+  // Constância: cria um hábito, marca hoje e desmarca pela estrela.
+  await header.getByText('Constância').click();
+  const habits = page.locator('habits-page');
+  await page.getByRole('link', { name: 'Novo hábito' }).click();
+  await habits.locator('#name').fill('Hábito de teste');
+  await habits.locator('#name').press('Enter');
+  await habits.getByText('Feito hoje').click();
+  await habits.getByText('1dia seguido').waitFor();
+  await page.screenshot({ path: 'e2e/telas/constancia.png' });
+  await habits.locator('.today').click({ force: true });
+  await habits.getByText('0dias seguidos').waitFor();
+
+  // Ctrl+Alt+K com o app escondido abre o campo de busca, e Esc esconde a janela de novo.
+  await pressX();
+  powershell(`$k = Add-Type -PassThru -Name K -Namespace N -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, System.IntPtr e);'; foreach ($e in @(17,0),@(18,0),@(75,0),@(75,2),@(18,2),@(17,2)) { $k::keybd_event($e[0], 0, $e[1], [IntPtr]::Zero) }`);
+  await waitVisible(true);
+  await palette.locator('input').waitFor();
+  await page.screenshot({ path: 'e2e/telas/atalho.png' });
+  await page.keyboard.press('Escape');
+  await waitVisible(false);
+  await openAgain();
 
   // Despertador: um alarme para daqui a pouco toca com a janela escondida pelo X e abre a tela cheia.
   await header.getByText('Despertador').click();

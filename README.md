@@ -32,6 +32,7 @@ As versões anteriores e o que mudou em cada uma ficam em [Releases](https://git
 | **Terminal** | O PowerShell do seu computador, em abas, dentro do app. |
 | **Finanças** | Mostra o saldo dos próximos 30 dias e o dia mais apertado. |
 | **Radar** | Reúne o que vence, o que depende de outra pessoa e o que você decidiu e não executou. |
+| **Constância** | Acende uma estrela para cada dia em que você cumpriu um hábito. |
 | **Devocional** | Uma leitura por dia, do Evangelho ou de Kardec, com espaço para anotar. |
 | **Despertador** | Alarmes por dia da semana e um relógio em tela cheia. |
 
@@ -106,6 +107,17 @@ Três colunas, sem agenda, sem horário e sem notificação.
 
 **Concluir** remove o item que não se repete, e o aviso que aparece deixa desfazer por 8 segundos.
 
+### Constância
+
+![Constância com um ano de três hábitos](docs/telas/constancia.webp)
+
+Cada hábito tem o ano inteiro na tela, com uma estrela por dia cumprido. Dias seguidos na mesma semana se ligam, como em uma constelação.
+
+- **Feito hoje** acende a estrela do dia. Outro clique desmarca. No Ctrl+K, digite o nome do hábito e aperte Enter.
+- **Dia esquecido:** passe o mouse para ver a data e clique para marcar ou desmarcar. Pelo teclado, as setas escolhem o dia, e o Enter marca.
+- **Dias seguidos:** a sequência continua valendo durante o dia, até você marcar hoje.
+- **Anos anteriores** continuam guardados, e os botões de ano aparecem quando houver mais de um.
+
 ### Devocional
 
 - **Leitura do dia:** continua de onde você parou, sem acumular os dias pulados. Uma leitura concluída fica na tela até o dia virar.
@@ -116,6 +128,7 @@ Três colunas, sem agenda, sem horário e sem notificação.
 ### Ctrl+K e o ícone ao lado do relógio
 
 - **Ctrl+K** abre um campo só, em qualquer tela do app. Ele procura em todos os módulos e cria lançamentos, prazos, projetos e notas: `45 mercado` lança uma saída, `+1500 cliente` lança uma entrada e `Renovar domínio 10/01` cria um prazo.
+- **Ctrl+Alt+K** abre o mesmo campo em qualquer programa do Windows, por cima do que você estiver usando, e **Esc** volta para onde você estava. É outra combinação porque o Ctrl+K já tem uso em programas como o VS Code. Dá para desligar em Configurações.
 - **O X da janela só esconde o app.** Ele continua no ícone ao lado do relógio do Windows, com os alarmes e o backup das 23h funcionando. Um clique no ícone abre a janela, e o botão direito tem **Fechar**, que encerra de verdade.
 - **Iniciar com o Windows** fica em Configurações e vem desligado.
 
@@ -130,7 +143,7 @@ Três colunas, sem agenda, sem horário e sem notificação.
 
 ## Seus dados e backup
 
-Projetos, Editor, Finanças, Radar, Devocional e Despertador guardam tudo em um banco SQLite só, neste arquivo:
+Projetos, Editor, Finanças, Radar, Constância, Devocional e Despertador guardam tudo em um banco SQLite só, neste arquivo:
 
 ```
 %APPDATA%\io.github.mbispo22.mugenos\mugenos.db

@@ -58,6 +58,15 @@ class SettingsStore {
     await this.set('shows-passage', on ? 'on' : 'off');
   }
 
+  /** Ctrl+Alt+K em qualquer programa do Windows. */
+  get globalShortcut(): boolean {
+    return this.values.get('global-shortcut') !== 'off';
+  }
+
+  async setGlobalShortcut(on: boolean) {
+    await this.set('global-shortcut', on ? 'on' : 'off');
+  }
+
   get passageSource(): PassageSource {
     return this.values.get('passage-source') === 'bible' ? 'bible' : 'kardec';
   }
