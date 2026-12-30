@@ -443,9 +443,9 @@ try {
   await page.locator('projects-page .card').getByText('Projeto editado').waitFor();
   await page.locator('projects-page .card').getByText('50% concluído').waitFor();
   await page.screenshot({ path: 'e2e/telas/projetos.png' });
-  await projects.locator('.card').getByText('Apagar').click();
-  await projects.locator('.card').getByText('Sim, apagar').click();
-  await projects.locator('.card').waitFor({ state: 'detached' });
+  await page.locator('projects-page .card').getByText('Apagar').click();
+  await page.locator('projects-page .card').getByText('Sim, apagar').click();
+  await page.locator('projects-page .card').waitFor({ state: 'detached' });
 
   // O alarme adiado continua no lugar. Apagado, não toca no meio do resto do teste.
   const deleteAlarm = async () => {
