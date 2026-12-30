@@ -66,6 +66,11 @@ dialog.floating {
     overflow-y: auto;
 }
 
+dialog.floating > p {
+    margin: 10px 0 24px;
+    color: var(--fg-muted);
+}
+
 dialog.floating::backdrop {
     background: rgba(0, 0, 0, 0.66);
     backdrop-filter: blur(3px);
