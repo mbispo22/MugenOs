@@ -1,7 +1,8 @@
+import { finishRadarItem, registerContact, settleButton } from './actions.ts';
 import { controlsSheet, homeSheet, sceneSheet } from './css.ts';
 import { addDays, daysBetween, formatDate, onDayChange, plural, today } from './dates.ts';
 import { button, el, onShortcut, trySave } from './dom.ts';
-import { financeStore, formatMoney, type Flow } from './finance-store.ts';
+import { financeStore, formatMoney, type Flow, type FlowItem } from './finance-store.ts';
 import { createHomePassage } from './home-passage.ts';
 import { createLayers, startScene, type Scene } from './home-scene.ts';
 import { icon, type IconName } from './icons.ts';
@@ -14,9 +15,12 @@ import { doneSteps, isDone, projectsStore } from './store.ts';
 
 const MAX_ROWS = 3;
 const SOON_DAYS = 7;
+/** Depois destes dias sem contato, a espera aparece em Hoje. */
+const CHASE_DAYS = 7;
 
 const SHORTCUTS: { key: string; icon: IconName; label: string; href: string }[] = [
   { key: 'L', icon: 'banknote-arrow-down', label: 'Lançar valor', href: 'Finance.html' },
+  { key: 'D', icon: 'notebook-pen', label: 'Nota do dia', href: 'Editor.html#hoje' },
   { key: 'P', icon: 'folder-kanban', label: 'Abrir Projetos', href: 'Project.html' },
   { key: 'R', icon: 'radar', label: 'Ver o Radar', href: 'Radar.html' },
   { key: 'E', icon: 'code-xml', label: 'Abrir Editor', href: 'Editor.html' },
@@ -91,6 +95,7 @@ class HomePage extends HTMLElement {
       stage.append(hint);
     }
     onDayChange(() => this.render());
+    for (const store of [financeStore, radarStore, projectsStore]) store.addEventListener('change', () => this.render());
     // Abrir a janela pelo ícone ao lado do relógio também é voltar para esta página
     window.addEventListener('window-opened', showPassage);
     onShortcut(Object.fromEntries(SHORTCUTS.map(({ key, href }) => [key, () => { location.href = href; }])));
@@ -99,7 +104,7 @@ class HomePage extends HTMLElement {
   private render() {
     const flow = financeStore.getFlow();
     this.renderMoney(flow);
-    this.renderWork();
+    this.renderWork(flow.items);
     this.renderStrip(flow);
     this.scene?.updateVeil();
   }
@@ -117,10 +122,8 @@ class HomePage extends HTMLElement {
         el('p', '', toPay.length > 0 ? count(toPay.length, 'pagamento previsto', 'pagamentos previstos') : 'Nenhum pagamento previsto')));
   }
 
-  private renderWork() {
+  private renderWork(items: FlowItem[]) {
     const active = projectsStore.getAll().filter(project => !isDone(project)).sort((a, b) => a.endDate.localeCompare(b.endDate));
-    const deadlines = radarStore.getColumn('vence');
-
     const projects = active.slice(0, MAX_ROWS).map(project => {
       const total = project.steps.length;
       const done = doneSteps(project);
@@ -136,13 +139,38 @@ class HomePage extends HTMLElement {
       }
       return row;
     });
-    const radar = deadlines.slice(0, MAX_ROWS).map(item => link(`Radar.html#item-${item.id}`, 'row',
-      el('strong', '', item.title),
-      el('div', 'detail', deadline(item.date!), el('span', '', formatDate(item.date!)))));
-
     this.work.replaceChildren(
-      this.list('folder-kanban', 'Projetos em andamento', active.length, projects, 'Nenhum projeto em andamento.', 'Project.html'),
-      this.list('radar', 'Prazos no Radar', deadlines.length, radar, 'Nenhum prazo no Radar.', 'Radar.html'));
+      this.renderToday(items),
+      this.list('folder-kanban', 'Projetos em andamento', active.length, projects, 'Nenhum projeto em andamento.', 'Project.html'));
+  }
+
+  /** O que pede uma ação agora, de todos os módulos, com o botão que resolve ali mesmo. */
+  private renderToday(items: FlowItem[]): HTMLElement {
+    const tomorrow = addDays(today(), 1);
+    const pending = items.filter(item => !item.settled);
+    const financeRow = (item: FlowItem, action: string) => todo(
+      `Finance.html#item-${item.entry?.id ?? item.bill!.id}`,
+      item.description, el('span', '', deadline(item.dueOn), `, ${formatMoney(item.amount)}`), settleButton(item, action));
+
+    const deadlines = radarStore.getColumn('vence');
+    const rows = [
+      ...pending.filter(item => item.type === 'saida' && item.dueOn <= tomorrow).map(item => financeRow(item, 'Pagar')),
+      ...pending.filter(item => item.type === 'entrada' && item.dueOn <= today()).map(item => financeRow(item, 'Receber')),
+      ...deadlines.filter(item => item.date! <= tomorrow).map(item => todo(
+        `Radar.html#item-${item.id}`, item.title, deadline(item.date!), button('Concluir', () => finishRadarItem(item), 'btn btn-small', 'check'))),
+      ...radarStore.getColumn('espera').flatMap(item => {
+        const days = daysBetween(item.lastContact ?? item.since!, today());
+        return days < CHASE_DAYS ? [] : [todo(
+          `Radar.html#item-${item.id}`, `${item.who}: ${item.title}`, el('span', '', `Sem contato há ${plural(days)}`),
+          button('Cobrei', () => registerContact(item), 'btn btn-small', 'bell'))];
+      })
+    ];
+
+    const section = el('section', 'panel', heading('circle-check', rows.length > 0 ? `Hoje, ${rows.length}` : 'Hoje'));
+    section.append(rows.length > 0 ? el('div', 'todos', ...rows) : el('p', 'none', 'Nada pede a sua atenção hoje.'));
+    const next = deadlines.find(item => item.date! > tomorrow);
+    if (next) section.append(link(`Radar.html#item-${next.id}`, 'next', el('span', '', `Próximo prazo: ${next.title}`), deadline(next.date!)));
+    return section;
   }
 
   private list(iconName: IconName, title: string, total: number, rows: HTMLElement[], empty: string, href: string): HTMLElement {
@@ -223,6 +251,12 @@ function amount(cents: number): HTMLElement {
   const element = el('div', 'number', text);
   element.style.setProperty('--letters', String(text.length));
   return element;
+}
+
+function todo(href: string, title: string, detail: HTMLElement, action: HTMLElement): HTMLElement {
+  const name = link(href, '', el('strong', '', title), detail);
+  name.title = title;
+  return el('div', 'todo', name, el('div', 'actions', action));
 }
 
 function stat(href: string, iconName: IconName, value: number | string, label: string, detail: string, late = false): HTMLElement {

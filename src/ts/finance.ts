@@ -1,20 +1,12 @@
+import { readAmount, settleButton } from './actions.ts';
 import { controlsSheet, financeSheet } from './css.ts';
-import { formatDate, onDayChange, today } from './dates.ts';
-import { button, deleteButton, el, onSubmit, revealFromHash, trySave } from './dom.ts';
+import { formatDate, monthName, onDayChange, today } from './dates.ts';
+import { button, deleteButton, el, onSubmit, openDialog, revealFromHash, trySave } from './dom.ts';
 import { icon, iconHtml } from './icons.ts';
-import { CATEGORIES, financeStore, formatMoney, parseMoney, type Bill, type Category, type Entry, type EntryType, type FlowItem } from './finance-store.ts';
+import { CATEGORIES, financeStore, formatMoney, typedMoney, type Bill, type Category, type Entry, type EntryType, type FlowItem } from './finance-store.ts';
+import { plain } from './text.ts';
 
 const notify = (message: string, type: 'success' | 'error' = 'success') => window.notifications?.show(message, type);
-
-/** Lê o valor do campo. Se não servir, avisa e devolve o foco a ele. */
-function readAmount(input: HTMLInputElement, allowNegative = false): number | null {
-  const amount = parseMoney(input.value);
-  if (amount !== null && (allowNegative || amount > 0)) return amount;
-  notify('Digite um valor válido, como 150 ou 1.234,56', 'error');
-  input.focus();
-  input.select();
-  return null;
-}
 
 function money(cents: number, className = ''): HTMLElement {
   return el('span', `money ${className} ${cents < 0 ? 'negative' : ''}`, formatMoney(cents));
@@ -61,7 +53,7 @@ class FinanceSummary extends HTMLElement {
       <div class="actions"><button type="submit" class="btn btn-small btn-primary">Salvar</button></div>`;
     form.querySelector('.actions')!.append(button('Cancelar', close));
     const input = form.querySelector('input')!;
-    input.value = (current / 100).toFixed(2).replace('.', ',');
+    input.value = typedMoney(current);
     onSubmit(form, async () => {
       const amount = readAmount(input, true);
       if (amount !== null) await trySave(() => financeStore.setBalance(amount));
@@ -125,6 +117,67 @@ class QuickEntry extends HTMLElement {
 }
 customElements.define('quick-entry', QuickEntry);
 
+/** Botões de um lançamento, no fluxo e nos anteriores. */
+function entryActions(root: ShadowRoot, item: FlowItem): HTMLElement {
+  const { entry } = item;
+  const actions = el('div', 'actions');
+  if (item.settled) {
+    actions.append(button('Desfazer', () => trySave(() => financeStore.unsettle(entry!)), 'btn btn-small', 'undo-2'));
+  } else {
+    actions.append(settleButton(item, item.type === 'entrada' ? 'Marcar recebido' : 'Marcar pago'));
+  }
+  if (entry) actions.append(button('Editar', () => editEntry(root, entry), 'btn btn-small', 'pencil'));
+  // O pagamento de uma conta fixa sai por Desfazer, e a conta em si sai pela lista de contas
+  if (entry && !entry.billId) actions.append(deleteButton(() => trySave(() => financeStore.deleteEntry(entry.id))));
+  return actions;
+}
+
+function editEntry(root: ShadowRoot, entry: Entry) {
+  const form = el('form');
+  form.autocomplete = 'off';
+  form.innerHTML = `
+    <div class="form-row">
+      <div class="form-group"><label for="edit-amount">Valor</label><input id="edit-amount" inputmode="decimal"></div>
+      <div class="form-group"><label for="edit-date"></label><input type="date" id="edit-date" required></div>
+    </div>
+    <div class="form-group"><label for="edit-description">Descrição</label><input id="edit-description"></div>
+    <fieldset class="types">
+      <legend>Tipo</legend>
+      <label><input type="radio" name="edit-type" value="saida">Saída</label>
+      <label><input type="radio" name="edit-type" value="entrada">Entrada</label>
+    </fieldset>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Salvar</button></div>`;
+  const field = (id: string) => form.querySelector<HTMLInputElement>(`#edit-${id}`)!;
+  const { type, settled } = entry;
+  field('amount').value = typedMoney(entry.amount);
+  field('description').value = entry.description;
+  field('date').value = settled ?? entry.date;
+  field('date').max = settled ? today() : '9999-12-31';
+  form.querySelector('label[for=edit-date]')!.textContent = !settled ? 'Previsto para' : type === 'entrada' ? 'Recebido em' : 'Pago em';
+  form.querySelector<HTMLInputElement>(`[value=${type}]`)!.checked = true;
+  // O tipo de uma conta fixa muda na própria conta
+  form.querySelector<HTMLElement>('.types')!.hidden = !!entry.billId;
+
+  const dialog = openDialog(root, 'Editar lançamento', form);
+  form.querySelector('.form-actions')!.prepend(button('Cancelar', () => dialog.close(), 'btn'));
+  field('amount').select();
+  onSubmit(form, async () => {
+    const amount = readAmount(field('amount'));
+    if (amount === null) return;
+    const date = field('date').value;
+    const changed: Entry = {
+      ...entry,
+      amount,
+      type: new FormData(form).get('edit-type') as EntryType,
+      description: field('description').value.trim() || entry.description,
+      settled: settled && date,
+      // Na conta fixa, a data prevista continua a do vencimento
+      date: entry.billId ? entry.date : date
+    };
+    if (await trySave(() => financeStore.updateEntry(changed))) dialog.close();
+  });
+}
+
 class FinanceFlow extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
 
@@ -154,19 +207,6 @@ class FinanceFlow extends HTMLElement {
     this.root.querySelector('tbody')!.append(...items.map(item => this.renderRow(item)));
   }
 
-  static actions(item: Pick<FlowItem, 'entry' | 'type' | 'settled'>, settle: () => unknown): HTMLElement {
-    const { entry } = item;
-    const actions = el('div', 'actions');
-    if (item.settled) {
-      actions.append(button('Desfazer', () => trySave(() => financeStore.unsettle(entry!)), 'btn btn-small', 'undo-2'));
-    } else {
-      actions.append(button(item.type === 'entrada' ? 'Marcar recebido' : 'Marcar pago', settle, 'btn btn-small', 'check'));
-    }
-    // O pagamento de uma conta fixa sai por Desfazer, e a conta em si sai pela lista de contas
-    if (entry && !entry.billId) actions.append(deleteButton(() => trySave(() => financeStore.deleteEntry(entry.id))));
-    return actions;
-  }
-
   private renderRow(item: FlowItem): HTMLTableRowElement {
     const income = item.type === 'entrada';
     const description = el('th', '', item.description);
@@ -183,66 +223,112 @@ class FinanceFlow extends HTMLElement {
       el('td', '', el('span', `tag ${item.settled ? 'done' : ''}`, status)),
       el('td', 'number', el('span', `money ${income ? 'income' : ''}`, `${income ? '+' : '−'} ${formatMoney(item.amount)}`)),
       el('td', 'number', money(item.balance)),
-      el('td', '', FinanceFlow.actions(item, () => trySave(() => financeStore.settle(item)))));
+      el('td', '', entryActions(this.root, item)));
     if (item.entry) row.dataset.id = item.entry.id;
     return row;
   }
 }
 customElements.define('finance-flow', FinanceFlow);
 
-/** O que já saiu do fluxo, para achar e corrigir um lançamento errado. Fica recolhido e sem totais. */
+/** Quantas linhas uma busca mostra de uma vez. */
+const MAX_FOUND = 100;
+
+/** O que já saiu do fluxo, para achar e corrigir um lançamento errado. Fica recolhido, por mês e sem totais. */
 class FinancePast extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
   private details = el('details');
   private summary = el('summary');
-  private body = el('div', 'panel scroll');
+  private search = el('input');
+  private months = el('div');
+  /** Meses abertos. No começo, só o mais novo. */
+  private open?: Set<string>;
 
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, financeSheet];
-    this.details.append(this.summary, this.body);
+    this.search.type = 'search';
+    this.search.placeholder = 'Buscar por descrição ou valor';
+    this.search.setAttribute('aria-label', 'Buscar nos lançamentos anteriores');
+    this.search.addEventListener('input', () => this.renderMonths());
+    this.details.append(this.summary, el('div', 'panel past', this.search, this.months));
     this.root.append(this.details);
     this.render();
-    this.details.addEventListener('toggle', () => this.renderRows());
+    this.details.addEventListener('toggle', () => this.renderMonths());
     financeStore.addEventListener('change', () => this.render());
     onDayChange(() => this.render());
-    // As linhas só existem com a lista aberta, então ela abre antes de procurar
+    // As linhas só existem com o mês aberto, então ele abre antes de procurar
     revealFromHash(this.root, id => {
-      if (!financeStore.getPast().some(entry => entry.id === id)) return;
+      const entry = financeStore.getPast().find(entry => entry.id === id);
+      if (!entry) return;
+      this.open = new Set([entry.settled!.slice(0, 7)]);
       this.details.open = true;
-      this.renderRows();
+      this.renderMonths();
     });
   }
 
   private render() {
     const total = financeStore.getPast().length;
     this.details.hidden = total === 0;
-    this.summary.replaceChildren(icon('history', 15), `Lançamentos anteriores, ${total}`);
-    this.renderRows();
+    this.summary.replaceChildren(icon('chevron-right', 15), `Lançamentos anteriores, ${total}`);
+    this.renderMonths();
   }
 
-  private renderRows() {
+  private renderMonths() {
     if (!this.details.open) {
-      this.body.replaceChildren();
+      this.months.replaceChildren();
       return;
     }
-    this.body.innerHTML = `
-      <table>
-        <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Tipo</th><th scope="col" class="number">Valor</th><th></th></tr></thead>
-        <tbody></tbody>
-      </table>`;
-    this.body.querySelector('tbody')!.append(...financeStore.getPast().map(entry => this.renderRow(entry)));
+    const past = financeStore.getPast();
+    const text = plain(this.search.value.trim());
+    if (text) {
+      const found = past.filter(entry => plain(entry.description).includes(text) || formatMoney(entry.amount).includes(text));
+      const note = found.length === 0 ? 'Nada encontrado.'
+        : found.length > MAX_FOUND ? `${found.length} encontrados. Aqui estão os ${MAX_FOUND} mais novos.`
+        : `${found.length} ${found.length === 1 ? 'encontrado' : 'encontrados'}.`;
+      this.months.replaceChildren(el('p', 'found', note), ...(found.length > 0 ? [this.table(found.slice(0, MAX_FOUND))] : []));
+      return;
+    }
+    const byMonth = Map.groupBy(past, entry => entry.settled!.slice(0, 7));
+    this.open ??= new Set([...byMonth.keys()].slice(0, 1));
+    this.months.replaceChildren(...[...byMonth].map(([month, entries]) => this.renderMonth(month, entries)));
+  }
+
+  private renderMonth(month: string, entries: Entry[]): HTMLElement {
+    const details = el('details', 'month', el('summary', '', icon('chevron-right', 14), monthName(month), el('small', '', String(entries.length))));
+    details.open = this.open!.has(month);
+    if (details.open) details.append(this.table(entries));
+    details.addEventListener('toggle', () => {
+      if (details.open === this.open!.has(month)) return;
+      if (details.open) {
+        this.open!.add(month);
+        details.append(this.table(entries));
+      } else {
+        this.open!.delete(month);
+        details.lastElementChild!.remove();
+      }
+    });
+    return details;
+  }
+
+  private table(entries: Entry[]): HTMLElement {
+    const table = el('table');
+    table.innerHTML = `
+      <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Tipo</th><th scope="col" class="number">Valor</th><th></th></tr></thead>
+      <tbody></tbody>`;
+    table.tBodies[0].append(...entries.map(entry => this.renderRow(entry)));
+    return el('div', 'wide', table);
   }
 
   private renderRow(entry: Entry): HTMLTableRowElement {
     const income = entry.type === 'entrada';
     const description = el('th', '', entry.description);
     description.scope = 'row';
+    const item: FlowItem = { ...entry, entry, settled: true, date: entry.settled!, dueOn: entry.date, balance: 0 };
     const row = el('tr', '',
       el('td', 'date', formatDate(entry.settled!)),
       description,
       el('td', '', income ? 'Entrada' : 'Saída'),
       el('td', 'number', el('span', `money ${income ? 'income' : ''}`, `${income ? '+' : '−'} ${formatMoney(entry.amount)}`)),
-      el('td', '', FinanceFlow.actions({ entry, type: entry.type, settled: true }, () => {})));
+      el('td', '', entryActions(this.root, item)));
     row.dataset.id = entry.id;
     return row;
   }
@@ -296,9 +382,8 @@ class FinanceBills extends HTMLElement {
 
     const actions = el('div', 'actions');
     if (status === 'pendente' || status === 'atrasado') {
-      actions.append(button(income ? 'Marcar recebido' : 'Marcar pago', async () => {
-        if (await trySave(() => financeStore.payBill(bill, month))) notify(`${income ? 'Recebido' : 'Pago'} e lançado no fluxo`);
-      }, 'btn btn-small', 'check'));
+      const payable = { bill, billMonth: month, description: bill.name, amount: bill.amount, type: bill.type };
+      actions.append(settleButton(payable, income ? 'Marcar recebido' : 'Marcar pago'));
     }
     if (status !== 'quitado') actions.append(button('Editar', () => this.openForm(bill), 'btn btn-small', 'pencil'));
     actions.append(deleteButton(() => trySave(() => financeStore.deleteBill(bill.id))));
@@ -340,7 +425,7 @@ class FinanceBills extends HTMLElement {
     category.value = bill?.category ?? 'Outros';
     if (bill) {
       field('name').value = bill.name;
-      field('amount').value = (bill.amount / 100).toFixed(2).replace('.', ',');
+      field('amount').value = typedMoney(bill.amount);
       field('day').value = String(bill.dueDay);
       field('installments').value = String(financeStore.installmentsLeft(bill) ?? '');
     } else {

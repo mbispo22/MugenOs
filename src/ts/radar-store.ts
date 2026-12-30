@@ -8,6 +8,10 @@ export interface RadarItem {
   title: string;
   /** Vence: data do prazo. */
   date?: string;
+  /** Vence: ao concluir, o prazo vai para o mês ou o ano seguinte. */
+  repeats?: 'mes' | 'ano';
+  /** Dia do mês escolhido, porque nem todo mês tem 31 dias. */
+  repeatDay?: number;
   /** Espera: de quem depende, desde quando e o último contato. */
   who?: string;
   since?: string;
@@ -21,7 +25,8 @@ class RadarStore extends EventTarget {
 
   async load() {
     this.items = await select<RadarItem>(`
-      SELECT id, column_name AS "column", title, date, who, since, last_contact AS lastContact, next_step AS nextStep
+      SELECT id, column_name AS "column", title, date, who, since, last_contact AS lastContact, next_step AS nextStep,
+             repeats, repeat_day AS repeatDay
       FROM radar_items ORDER BY rowid`);
   }
 
@@ -54,18 +59,19 @@ class RadarStore extends EventTarget {
 
   private async insert(item: RadarItem) {
     await execute(
-      `INSERT INTO radar_items (id, column_name, title, date, who, since, last_contact, next_step)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [item.id, item.column, item.title, item.date, item.who, item.since, item.lastContact, item.nextStep]);
+      `INSERT INTO radar_items (id, column_name, title, date, who, since, last_contact, next_step, repeats, repeat_day)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [item.id, item.column, item.title, item.date, item.who, item.since, item.lastContact, item.nextStep, item.repeats, item.repeatDay]);
     this.show([...this.items, item]);
   }
 
-  async update(id: string, data: Omit<RadarItem, 'id'>) {
+  async update(item: RadarItem) {
     await execute(
-      `UPDATE radar_items SET title = $2, date = $3, who = $4, since = $5, last_contact = $6, next_step = $7
+      `UPDATE radar_items SET title = $2, date = $3, who = $4, since = $5, last_contact = $6, next_step = $7,
+              repeats = $8, repeat_day = $9
        WHERE id = $1`,
-      [id, data.title, data.date, data.who, data.since, data.lastContact, data.nextStep]);
-    this.show(this.items.map(i => i.id === id ? { ...data, id } : i));
+      [item.id, item.title, item.date, item.who, item.since, item.lastContact, item.nextStep, item.repeats, item.repeatDay]);
+    this.show(this.items.map(i => i.id === item.id ? item : i));
   }
 
   async remove(id: string) {

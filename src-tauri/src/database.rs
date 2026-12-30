@@ -65,6 +65,32 @@ fn migrations() -> Vec<Migration> {
             sql: "ALTER TABLE projects ADD COLUMN completed_at TEXT;",
             kind: MigrationKind::Up,
         },
+        // Só o item apagado ganha a data. O que está dentro de uma pasta vai com ela.
+        Migration {
+            version: 7,
+            description: "lixeira",
+            sql: "ALTER TABLE files ADD COLUMN deleted_at TEXT;",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 8,
+            description: "versoes dos arquivos",
+            sql: VERSIONS,
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 9,
+            description: "prazo que se repete",
+            sql: "ALTER TABLE radar_items ADD COLUMN repeats TEXT CHECK (repeats IN ('mes', 'ano'));",
+            kind: MigrationKind::Up,
+        },
+        // Dia do mês escolhido. Um prazo do dia 31 cai no dia 28 em fevereiro e volta ao 31 em março.
+        Migration {
+            version: 10,
+            description: "dia do prazo que se repete",
+            sql: "ALTER TABLE radar_items ADD COLUMN repeat_day INTEGER;",
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -80,6 +106,14 @@ const ALARMS: &str = "CREATE TABLE alarms (\
     volume INTEGER NOT NULL CHECK (volume BETWEEN 0 AND 100), \
     next_on TEXT, \
     snoozed_until INTEGER) STRICT;";
+
+/// `saved_at` é o momento em que o texto foi trocado por outro.
+const VERSIONS: &str = "CREATE TABLE file_versions (\
+    id TEXT PRIMARY KEY, \
+    file_id TEXT NOT NULL, \
+    content TEXT NOT NULL, \
+    saved_at TEXT NOT NULL, \
+    UNIQUE (file_id, saved_at)) STRICT;";
 
 // Fica aqui, e não num arquivo .sql, porque o Git troca as quebras de linha no
 // Windows e isso mudaria o texto da migração.

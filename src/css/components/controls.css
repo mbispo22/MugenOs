@@ -66,6 +66,10 @@ dialog.floating {
     overflow-y: auto;
 }
 
+dialog.floating > form {
+    margin-top: 20px;
+}
+
 dialog.floating > p {
     margin: 10px 0 24px;
     color: var(--fg-muted);
@@ -89,6 +93,43 @@ dialog.floating::backdrop {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+}
+
+/* Lista recolhida */
+summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    color: var(--fg-muted);
+    font-size: 14px;
+    list-style: none;
+    cursor: pointer;
+}
+
+summary:hover {
+    color: var(--fg-default);
+}
+
+summary .icon {
+    transition: transform 0.15s ease;
+}
+
+[open] > summary .icon {
+    transform: rotate(90deg);
+}
+
+/* Valor confirmado no lugar dos botões */
+.settle {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+.settle input:not([type='checkbox']) {
+    width: 104px;
+    min-height: 30px;
+    padding: 3px 10px;
 }
 
 /* Números lado a lado no topo da página */

@@ -181,6 +181,23 @@ button.file-item {
     gap: 6px;
 }
 
+/* A Lixeira fica depois dos arquivos, separada deles */
+.trash {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-muted);
+}
+
+.trash-note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 4px 0 10px;
+    color: var(--fg-subtle);
+    font-size: 12px;
+}
+
 .none {
     padding: 8px 10px;
     color: var(--fg-muted);

@@ -265,16 +265,22 @@ try {
   await explorer.getByRole('menuitem', { name: 'Mover para a Raiz' }).click();
   await folder.getByText('Caderno 2.md').waitFor({ state: 'detached' });
   await explorer.getByRole('button', { name: 'Apagar Caderno 2.md' }).click();
-  await explorer.getByText('Sim, apagar').click();
   await explorer.getByText('Caderno 2.md').waitFor({ state: 'detached' });
 
-  // Apagar pela lixeira da lista.
+  // Apagar leva para a Lixeira. O que volta de uma pasta apagada fica na Raiz, e Esvaziar apaga de vez.
   await explorer.getByRole('button', { name: 'Apagar Caderno.md' }).click();
-  await explorer.getByText('Sim, apagar').click();
   await explorer.getByText('Caderno.md').waitFor({ state: 'detached' });
   await explorer.getByRole('button', { name: 'Apagar Estudos' }).click();
-  await explorer.getByText('Sim, apagar').click();
   await explorer.getByText('Estudos').waitFor({ state: 'detached' });
+  await explorer.getByText('Lixeira, 3').click();
+  await page.screenshot({ path: 'e2e/telas/lixeira.png' });
+  await explorer.getByRole('button', { name: 'Restaurar Caderno.md' }).click();
+  await explorer.getByText('Lixeira, 2').waitFor();
+  await explorer.getByRole('button', { name: 'Apagar Caderno.md' }).click();
+  await explorer.getByText('Lixeira, 3').waitFor();
+  await explorer.getByText('Esvaziar').click();
+  await explorer.getByText('Sim, apagar').click();
+  await explorer.locator('.trash').waitFor({ state: 'detached' });
   await viewer.locator('[data-split="1"]').click();
 
   // Ao voltar de outra página, o arquivo aberto continua lá.
@@ -285,7 +291,23 @@ try {
   await page.locator('app-header .nav-links').getByText('Editor').click();
   await viewer.locator('#content').getByText('texto guardado').waitFor();
 
-  // Finanças: informa o saldo, lança uma saída e paga uma conta fixa.
+  // Nota do dia: a tecla D abre a de hoje pronta para escrever. Versões traz de volta o texto de antes.
+  await page.locator('app-header .nav-brand').click();
+  await page.locator('home-page .stat').first().waitFor();
+  await page.keyboard.press('d');
+  await explorer.getByText('Diário').waitFor();
+  await viewer.locator('.cm-content').getByText(' de 20').waitFor();
+  await page.keyboard.type('anotado hoje');
+  await viewer.getByText('Salvo', { exact: true }).waitFor();
+  await viewer.locator('#versionsBtn').click();
+  await viewer.locator('dialog .version').first().waitFor();
+  await page.screenshot({ path: 'e2e/telas/versoes.png' });
+  await viewer.getByText('Voltar para esta versão').click();
+  await viewer.locator('.cm-content').getByText('anotado hoje').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await viewer.locator('.cm-content').getByText('anotado hoje').waitFor();
+
+  // Finanças: informa o saldo, lança uma saída e paga uma conta fixa com um valor diferente do cadastrado.
   await page.locator('app-header .nav-links').getByText('Finanças').click();
   await page.locator('finance-summary').getByText('Editar saldo').click();
   await page.locator('finance-summary #balance').fill('1.000,00');
@@ -300,6 +322,9 @@ try {
   await page.locator('finance-bills #day').press('Enter');
   await page.locator('finance-summary #lowest .negative').first().waitFor();
   await page.locator('finance-bills').getByText('Marcar pago').click();
+  await page.locator('finance-bills .settle input').fill('950');
+  await page.locator('finance-bills .settle input').press('Enter');
+  await page.getByText('Aluguel: R$ 950,00 pago').waitFor();
   await page.locator('finance-flow tr', { hasText: 'Aluguel' }).getByText('Desfazer').waitFor();
 
   // Uma dívida de uma parcela só termina quando é paga.
@@ -312,6 +337,7 @@ try {
   const debt = page.locator('finance-bills tr', { hasText: 'Geladeira' });
   await debt.getByText('Falta 1 parcela').waitFor();
   await debt.getByText('Marcar pago').click();
+  await debt.locator('.settle input').press('Enter');
   await debt.getByText('Quitado').waitFor();
 
   // O salário também se repete todo mês.
@@ -331,6 +357,30 @@ try {
   await page.locator('radar-column[name=decidi] #title').press('Enter');
   await page.locator('radar-column .card.danger').getByText('Falta o próximo passo').waitFor();
   await page.screenshot({ path: 'e2e/telas/radar.png' });
+
+  // Um prazo que se repete vai para o mês seguinte. O de hoje aparece na página inicial e é resolvido ali.
+  const due = page.locator('radar-column[name=vence]');
+  const day = await page.evaluate(() => new Date().toLocaleDateString('sv'));
+  await due.getByText('Adicionar').click();
+  await due.locator('#title').fill('Prazo de teste');
+  await due.locator('#date').fill(day);
+  await due.locator('#repeats').selectOption('mes');
+  await due.locator('#title').press('Enter');
+  await due.getByText('Concluir').click();
+  await page.getByText('Concluído: Prazo de teste. O próximo é em').waitFor();
+  await due.getByText('Editar').click();
+  await due.locator('#date').fill(day);
+  await due.locator('#repeats').selectOption('');
+  await due.locator('#title').press('Enter');
+  await due.locator('.card').getByText('vence hoje').waitFor();
+  await page.locator('app-header .nav-brand').click();
+  const todo = page.locator('home-page .todo', { hasText: 'Prazo de teste' });
+  await todo.waitFor();
+  await page.screenshot({ path: 'e2e/telas/hoje.png' });
+  await todo.getByText('Concluir').click();
+  await todo.waitFor({ state: 'detached' });
+  await header.getByText('Radar').click();
+  await page.locator('radar-column .card').first().waitFor();
 
   // Ctrl+K: lança um valor sem sair do Radar e desfaz. Depois acha um arquivo pelo texto dele, a partir do Terminal.
   const palette = page.locator('command-palette');
@@ -419,7 +469,7 @@ try {
            (SELECT title FROM radar_items) AS radar,
            (SELECT name FROM alarms WHERE snoozed_until IS NOT NULL) AS alarm`).get();
   copy.close();
-  const expected = { project: 'Projeto editado', file: 'texto guardado', entries: '15050,90000,100', balance: 100000, radar: 'Decisão de teste', alarm: 'Alarme de teste' };
+  const expected = { project: 'Projeto editado', file: 'texto guardado', entries: '15050,95000,100', balance: 100000, radar: 'Decisão de teste', alarm: 'Alarme de teste' };
   if (JSON.stringify(found) !== JSON.stringify(expected)) throw new Error(`O banco tem outros dados: ${JSON.stringify(found)}`);
   console.log('Banco conferido:', DATABASE);
 

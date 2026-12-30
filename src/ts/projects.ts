@@ -1,6 +1,7 @@
+import { notifyUndo } from './actions.ts';
 import { controlsSheet, projectsSheet } from './css.ts';
 import { daysBetween, formatDate, onDayChange, plural, today } from './dates.ts';
-import { button, deleteButton, el, onHash, onSubmit, revealFromHash, trySave } from './dom.ts';
+import { button, deleteButton, el, onHash, onSubmit, openDialog, revealFromHash, trySave } from './dom.ts';
 import { icon, type IconName } from './icons.ts';
 import { doneSteps, isDone, projectsStore, type Project, type Step } from './store.ts';
 
@@ -10,14 +11,19 @@ class ProjectsPage extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
   private stats = el('div', 'panel stats');
   private grid = el('div', 'grid');
+  /** Recolhidos, para o que já acabou não ocupar a tela. */
+  private concluded = el('details');
 
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, projectsSheet];
-    this.root.append(this.stats, el('section', '', el('h2', '', icon('layers', 18), 'Seus projetos'), this.grid));
+    this.root.append(this.stats, el('section', '', el('h2', '', icon('layers', 18), 'Seus projetos'), this.grid, this.concluded));
     this.render();
     projectsStore.addEventListener('change', () => this.render());
     onDayChange(() => this.render());
-    revealFromHash(this.root);
+    revealFromHash(this.root, id => {
+      const project = projectsStore.getAll().find(project => project.id === id);
+      if (project && isDone(project)) this.concluded.open = true;
+    });
     // O Ctrl+K manda para Project.html#novo=<nome>
     onHash(/^#novo(?:=(.*))?$/, name => this.openForm(undefined, name));
   }
@@ -26,17 +32,21 @@ class ProjectsPage extends HTMLElement {
     // Refazer a lista tiraria o foco de quem marca etapas pelo teclado
     const focused = (this.root.activeElement as HTMLElement | null)?.id;
 
-    // Primeiro o prazo mais próximo. Os concluídos vão para o fim.
-    const projects = projectsStore.getAll().sort((a, b) =>
-      Number(isDone(a)) - Number(isDone(b)) || a.endDate.localeCompare(b.endDate));
-    const done = projects.filter(isDone).length;
+    // Primeiro o prazo mais próximo e, nos concluídos, o último a terminar
+    const projects = projectsStore.getAll().sort((a, b) => a.endDate.localeCompare(b.endDate));
+    const active = projects.filter(project => !isDone(project));
+    const done = projects.filter(isDone).reverse();
     this.stats.replaceChildren(
       stat(projects.length, 'folder-kanban', 'Total'),
-      stat(projects.length - done, 'hourglass', 'Em andamento'),
-      stat(done, 'circle-check', 'Concluídos'));
-    this.grid.replaceChildren(...projects.length > 0
-      ? projects.map(project => this.renderProject(project))
-      : [el('div', 'empty', 'Nenhum projeto ainda. Clique em Novo projeto para criar o primeiro.')]);
+      stat(active.length, 'hourglass', 'Em andamento'),
+      stat(done.length, 'circle-check', 'Concluídos'));
+    this.grid.replaceChildren(...active.length > 0
+      ? active.map(project => this.renderProject(project))
+      : [el('div', 'empty', done.length > 0 ? 'Nenhum projeto em andamento.' : 'Nenhum projeto ainda. Clique em Novo projeto para criar o primeiro.')]);
+    this.concluded.hidden = done.length === 0;
+    this.concluded.replaceChildren(
+      el('summary', '', icon('chevron-right', 15), `Concluídos, ${done.length}`),
+      el('div', 'grid', ...done.map(project => this.renderProject(project))));
 
     if (focused) this.root.getElementById(focused)?.focus();
   }
@@ -70,7 +80,10 @@ class ProjectsPage extends HTMLElement {
       deleteButton(() => trySave(() => projectsStore.delete(id))));
     if (steps.length === 0) {
       const completedAt = done ? undefined : new Date().toISOString();
-      actions.prepend(button(done ? 'Reabrir' : 'Concluir', () => trySave(() => projectsStore.update(id, { completedAt })),
+      actions.prepend(button(done ? 'Reabrir' : 'Concluir', async () => {
+        if (!await trySave(() => projectsStore.update(id, { completedAt }))) return;
+        if (!done) notifyUndo(`Projeto concluído: ${name}`, () => projectsStore.update(id, { completedAt: undefined }));
+      },
         'btn btn-small', done ? 'undo-2' : 'check'));
     }
     card.append(actions);
@@ -83,7 +96,13 @@ class ProjectsPage extends HTMLElement {
     input.id = `step-${step.id}`;
     input.checked = step.completed;
     input.addEventListener('change', async () => {
-      if (!await trySave(() => projectsStore.toggleStep(project.id, step.id))) input.checked = step.completed;
+      const toggle = () => projectsStore.toggleStep(project.id, step.id);
+      if (!await trySave(toggle)) {
+        input.checked = step.completed;
+        return;
+      }
+      // A última etapa tira o projeto da lista, então é preciso dizer para onde ele foi
+      if (!step.completed && doneSteps(project) === project.steps.length - 1) notifyUndo(`Projeto concluído: ${project.name}`, toggle);
     });
     return el('li', '', el('label', 'check', input, el('span', '', step.text)));
   }
@@ -109,7 +128,6 @@ class ProjectsPage extends HTMLElement {
     const steps = withId('steps', el('textarea'));
     steps.value = project?.steps.map(step => step.text).join('\n') ?? '';
 
-    const dialog = el('dialog', 'floating');
     const save = el('button', 'btn btn-primary', project ? 'Salvar' : 'Criar projeto');
     save.type = 'submit';
     const form = el('form', '',
@@ -141,11 +159,7 @@ class ProjectsPage extends HTMLElement {
     end.addEventListener('input', () => { end.min = ''; });
     start.addEventListener('input', () => { end.min = ''; });
 
-    dialog.append(el('h2', '', project ? 'Editar projeto' : 'Novo projeto'), form);
-    dialog.setAttribute('aria-label', project ? 'Editar projeto' : 'Novo projeto');
-    dialog.addEventListener('close', () => dialog.remove());
-    this.root.append(dialog);
-    dialog.showModal();
+    const dialog = openDialog(this.root, project ? 'Editar projeto' : 'Novo projeto', form);
     name.focus();
   }
 }

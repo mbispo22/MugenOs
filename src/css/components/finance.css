@@ -97,23 +97,48 @@ form.panel:not(.quick) {
     grid-template-columns: repeat(2, 120px);
 }
 
-/* Lançamentos anteriores */
-details {
+/* Lançamentos anteriores, separados por mês */
+details:not(.month) {
     margin-top: 16px;
 }
 
-summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px;
-    color: var(--fg-muted);
-    font-size: 14px;
-    cursor: pointer;
+.past {
+    margin-top: 8px;
+    padding: 16px 20px;
 }
 
-summary:hover {
+.month {
+    border-top: 1px solid var(--border-muted);
+}
+
+.month:first-child {
+    border-top: 0;
+}
+
+.past > input {
+    max-width: 360px;
+    margin-bottom: 8px;
+}
+
+.month summary {
+    display: flex;
+    padding: 12px 8px;
     color: var(--fg-default);
+}
+
+.month small,
+.found {
+    margin: 0;
+    color: var(--fg-muted);
+    font-size: 13px;
+}
+
+.found {
+    padding: 8px;
+}
+
+.wide {
+    overflow-x: auto;
 }
 
 .bill-fields {

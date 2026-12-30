@@ -18,9 +18,9 @@ async function open(): Promise<Database> {
 }
 
 /** Lê as linhas ao abrir a página. Se falhar, avisa uma vez e a página abre vazia. */
-export async function select<T>(query: string): Promise<T[]> {
+export async function select<T>(query: string, values: unknown[] = []): Promise<T[]> {
   try {
-    const rows = await (await database).select<Record<string, unknown>[]>(query);
+    const rows = await (await database).select<Record<string, unknown>[]>(query, values);
     // Coluna vazia vira campo ausente, como nas interfaces
     return rows.map(row => Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null)) as T);
   } catch (error) {
