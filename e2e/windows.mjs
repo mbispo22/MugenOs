@@ -280,7 +280,7 @@ try {
   await explorer.getByText('Lixeira, 3').waitFor();
   await explorer.getByText('Esvaziar').click();
   await explorer.getByText('Sim, apagar').click();
-  await explorer.getByText('Lixeira').waitFor({ state: 'detached' });
+  await explorer.locator('.trash').waitFor({ state: 'detached' });
   await viewer.locator('[data-split="1"]').click();
 
   // Ao voltar de outra página, o arquivo aberto continua lá.
