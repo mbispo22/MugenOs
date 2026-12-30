@@ -1,3 +1,4 @@
+import { finishRadarItem, registerContact } from './actions.ts';
 import { controlsSheet, radarSheet } from './css.ts';
 import { daysBetween, formatDate, onDayChange, plural, today } from './dates.ts';
 import { button, el, onHash, onSubmit, revealFromHash, trySave } from './dom.ts';
@@ -5,9 +6,10 @@ import { icon, type IconName } from './icons.ts';
 import { radarStore, type RadarColumn, type RadarItem } from './radar-store.ts';
 
 interface Field {
-  name: 'title' | 'date' | 'who' | 'since' | 'lastContact' | 'nextStep';
+  name: 'title' | 'date' | 'repeats' | 'who' | 'since' | 'lastContact' | 'nextStep';
   label: string;
-  type: 'text' | 'date';
+  type: 'text' | 'date' | 'select';
+  options?: [value: string, label: string][];
   required?: boolean;
   /** Datas que já aconteceram: não aceitam o futuro. */
   past?: boolean;
@@ -24,9 +26,6 @@ interface Column {
   describe(item: RadarItem): { tone: '' | 'warning' | 'danger'; lines: HTMLElement[] };
 }
 
-/** Quanto tempo o Desfazer fica na tela. */
-const UNDO_TIME = 8000;
-
 const TITLE: Field = { name: 'title', label: 'Título', type: 'text', required: true };
 
 function deadline(date: string): string {
@@ -42,12 +41,19 @@ const COLUMNS: Record<RadarColumn, Column> = {
     icon: 'calendar-clock',
     description: 'Prazos externos com data.',
     empty: 'Nenhum prazo.',
-    fields: [TITLE, { name: 'date', label: 'Data', type: 'date', required: true }],
+    fields: [
+      TITLE,
+      { name: 'date', label: 'Data', type: 'date', required: true },
+      { name: 'repeats', label: 'Repetir', type: 'select', options: [['', 'Não repete'], ['mes', 'Todo mês'], ['ano', 'Todo ano']] }
+    ],
     describe(item) {
       const days = daysBetween(today(), item.date!);
       return {
         tone: days <= 2 ? 'danger' : days <= 7 ? 'warning' : '',
-        lines: [el('div', 'highlight', deadline(item.date!)), el('div', 'date', formatDate(item.date!))]
+        lines: [
+          el('div', 'highlight', deadline(item.date!)),
+          el('div', 'date', `${formatDate(item.date!)}${item.repeats ? `, todo ${item.repeats === 'mes' ? 'mês' : 'ano'}` : ''}`)
+        ]
       };
     }
   },
@@ -126,30 +132,22 @@ class RadarColumnElement extends HTMLElement {
       el('h3', '', item.title),
       ...lines,
       el('div', 'actions',
-        button('Concluir', () => this.finish(item), 'btn btn-small', 'check'),
+        button('Concluir', () => finishRadarItem(item), 'btn btn-small', 'check'),
+        ...(this.name === 'espera' ? [button('Cobrei', () => registerContact(item), 'btn btn-small', 'bell')] : []),
         button('Editar', () => this.openForm(item), 'btn btn-small', 'pencil')));
     card.dataset.id = item.id;
     return card;
-  }
-
-  /** Concluir apaga o item, então um clique errado precisa ter volta. */
-  private async finish(item: RadarItem) {
-    if (!await trySave(() => radarStore.remove(item.id))) return;
-    window.notifications.show(`Concluído: ${item.title}`, 'success', UNDO_TIME, {
-      label: 'Desfazer',
-      run: () => trySave(() => radarStore.restore(item))
-    });
   }
 
   private openForm(item?: RadarItem, title = '') {
     const form = el('form', 'panel');
     form.autocomplete = 'off';
     const inputs = this.column.fields.map(field => {
-      const input = el('input');
+      const input = field.options ? el('select', '', ...field.options.map(([value, text]) => new Option(text, value))) : el('input');
       input.id = field.name;
-      input.type = field.type;
       input.required = !!field.required;
-      if (field.type === 'date') input.max = field.past ? today() : '9999-12-31';
+      if (input instanceof HTMLInputElement) input.type = field.type;
+      if (input instanceof HTMLInputElement && field.type === 'date') input.max = field.past ? today() : '9999-12-31';
       input.value = item ? item[field.name] ?? '' : field.initial?.() ?? '';
       const label = el('label', '', field.label);
       label.htmlFor = field.name;
@@ -169,9 +167,11 @@ class RadarColumnElement extends HTMLElement {
         blank.focus();
         return;
       }
-      const values = Object.fromEntries(inputs.map(input => [input.id, input.value.trim()]));
+      // Um campo vazio fica sem valor
+      const values = Object.fromEntries(inputs.map(input => [input.id, input.value.trim() || undefined]));
       const data = { ...values, column: this.name } as Omit<RadarItem, 'id'>;
-      if (await trySave(() => item ? radarStore.update(item.id, data) : radarStore.add(data))) close();
+      if (data.repeats) data.repeatDay = item?.date === data.date && item?.repeatDay || Number(data.date!.slice(8));
+      if (await trySave(() => item ? radarStore.update({ ...data, id: item.id }) : radarStore.add(data))) close();
     });
     form.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 

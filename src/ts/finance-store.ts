@@ -64,6 +64,9 @@ export interface Flow {
   lowest: { balance: number; date: string };
 }
 
+/** O que dá para marcar como pago ou recebido. */
+export type Payable = Pick<FlowItem, 'entry' | 'bill' | 'billMonth' | 'description' | 'amount' | 'type'>;
+
 interface FinanceData {
   /** Saldo antes de todos os lançamentos pagos e recebidos. Nulo até a pessoa informar. */
   initial: number | null;
@@ -120,9 +123,12 @@ class FinanceStore extends EventTarget {
     this.show({ entries: [...this.data.entries, entry] });
   }
 
-  private async setSettled(id: string, settled?: string) {
-    await execute('UPDATE finance_entries SET settled = $2 WHERE id = $1', [id, settled]);
-    this.show({ entries: this.data.entries.map(e => e.id === id ? { ...e, settled } : e) });
+  /** Um lançamento previsto continua previsto, e um já pago continua pago, na data nova. */
+  async updateEntry(entry: Entry) {
+    await execute(
+      'UPDATE finance_entries SET description = $2, amount = $3, type = $4, date = $5, settled = $6 WHERE id = $1',
+      [entry.id, entry.description, entry.amount, entry.type, entry.date, entry.settled]);
+    this.show({ entries: this.data.entries.map(e => e.id === entry.id ? entry : e) });
   }
 
   /** Até hoje, o dinheiro já entrou ou saiu. Com data futura, fica previsto. */
@@ -138,12 +144,14 @@ class FinanceStore extends EventTarget {
     this.show({ entries: this.data.entries.filter(e => e.id !== id) });
   }
 
-  async settle(item: FlowItem) {
-    if (item.entry) {
-      await this.setSettled(item.entry.id, today());
-    } else if (item.bill) {
-      await this.payBill(item.bill, item.billMonth!);
+  /** Lança o valor de verdade, que pode ser outro, e devolve como desfazer. */
+  async settle({ entry, bill, billMonth }: Payable, amount: number): Promise<() => Promise<void>> {
+    if (entry) {
+      await this.updateEntry({ ...entry, amount, settled: today() });
+      return () => this.updateEntry(entry);
     }
+    const id = await this.payBill(bill!, billMonth!, amount);
+    return () => this.deleteEntry(id);
   }
 
   /** O lançamento volta a ser previsto. O de uma conta fixa sai, e a conta volta a ficar em aberto. */
@@ -151,7 +159,7 @@ class FinanceStore extends EventTarget {
     if (entry.billId && this.data.bills.some(b => b.id === entry.billId)) {
       await this.deleteEntry(entry.id);
     } else {
-      await this.setSettled(entry.id);
+      await this.updateEntry({ ...entry, settled: undefined });
     }
   }
 
@@ -184,11 +192,11 @@ class FinanceStore extends EventTarget {
     this.show({ bills: this.data.bills.filter(b => b.id !== id) });
   }
 
-  async payBill(bill: Bill, month: string) {
+  private async payBill(bill: Bill, month: string, amount: number): Promise<string> {
     const entry: Entry = {
       id: crypto.randomUUID(),
       description: bill.name,
-      amount: bill.amount,
+      amount,
       type: bill.type,
       date: dueDate(month, bill.dueDay),
       settled: today(),
@@ -196,6 +204,7 @@ class FinanceStore extends EventTarget {
       billMonth: month
     };
     await this.insertEntry(entry);
+    return entry.id;
   }
 
   private paidMonths(bill: Bill): Set<string | undefined> {
@@ -289,6 +298,9 @@ const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: '
 export function formatMoney(cents: number): string {
   return currency.format(cents / 100);
 }
+
+/** Do jeito que se digita em um campo: "1234,56". */
+export const typedMoney = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 
 /** Lê "1.234,56", "1234.56", "R$ 50" e devolve centavos, ou nulo se não for um valor. */
 export function parseMoney(text: string): number | null {

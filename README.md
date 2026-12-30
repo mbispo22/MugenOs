@@ -39,8 +39,9 @@ O visual é preto, branco e cinza. Cor só aparece quando quer dizer algo, como 
 ### Página inicial
 
 - **Passagem:** uma passagem da Bíblia é escrita letra a letra no meio da galáxia e muda cada vez que você volta para a página inicial. São 76, guardadas no app.
-- **Resumo:** saldo de hoje e contas a pagar, projetos em andamento, prazos do Radar e o gráfico do saldo dos próximos 30 dias. Clique em um projeto ou prazo para ir direto a ele, ou em um número para abrir o módulo.
-- **Atalhos:** **L** lança um valor, **P** abre Projetos, **R** o Radar, **E** o Editor e **T** o Terminal.
+- **Hoje:** o que pede uma ação agora, com o botão que resolve ali mesmo: contas que vencem até amanhã ou estão atrasadas, entradas que já deviam ter chegado, prazos até amanhã e quem está há 7 dias sem contato. Todo botão tem **Desfazer** no aviso que aparece.
+- **Resumo:** saldo de hoje e contas a pagar, projetos em andamento, o próximo prazo do Radar e o gráfico do saldo dos próximos 30 dias. Clique em um item para ir direto a ele, ou em um número para abrir o módulo.
+- **Atalhos:** **L** lança um valor, **D** abre a nota do dia, **P** abre Projetos, **R** o Radar, **E** o Editor e **T** o Terminal.
 - **Configurações:** na engrenagem, dá para desligar a passagem, a entrada animada e os efeitos da galáxia.
 
 ### Projetos
@@ -49,7 +50,7 @@ O visual é preto, branco e cinza. Cor só aparece quando quer dizer algo, como 
 
 - **Novo projeto:** nome, tipo (Pessoal, Trabalho ou Estudo), datas e, se quiser, uma descrição e as etapas, uma por linha. **Editar** abre a mesma janela, e **Esc** fecha sem salvar.
 - **Progresso:** marque as etapas no próprio cartão. Com todas marcadas, o projeto está concluído. Um projeto sem etapas tem o botão **Concluir**.
-- **Ordem:** primeiro o prazo mais próximo. Os concluídos vão para o fim da lista.
+- **Ordem:** primeiro o prazo mais próximo. Os concluídos ficam recolhidos embaixo da lista.
 
 ### Editor
 
@@ -57,13 +58,15 @@ O visual é preto, branco e cinza. Cor só aparece quando quer dizer algo, como 
 
 Os arquivos abrem travados e já formatados. **Editar** libera o texto, que é salvo sozinho enquanto você digita, e **Concluir** trava de novo. Ao voltar de outra tela, o último arquivo aberto continua lá.
 
+- **Nota do dia:** a tecla **D** na página inicial, ou `nota do dia` no Ctrl+K, abre o arquivo de hoje pronto para escrever. Ele fica em `Diário`, na pasta do mês.
 - **Pastas:** a **Raiz** guarda o que não está em nenhuma pasta. Clique para expandir ou recolher. O **+** ao lado da pasta cria um `.md` dentro dela, e os botões que aparecem com o mouse criam uma subpasta ou mudam o nome. Arraste arquivos e pastas para mudar de lugar.
 - **Botão direito:** abre, edita, copia, exporta, move, renomeia ou apaga o item. Em uma pasta, cria ou importa ali dentro.
 - **Importar:** traz arquivos `.md` do computador, pelo botão ou soltando-os na lista. Os originais não mudam.
 - **Divisão da tela:** os três botões à direita mostram uma tela só, o texto com o resultado ao lado, ou os dois com o PowerShell embaixo. As divisórias podem ser arrastadas.
 - **Copiar:** um clique leva o texto do arquivo aberto para a área de transferência.
 - **Exportar:** `.md` e `.pdf` salvam direto na pasta Downloads, sem escrever por cima do que já existe.
-- **Apagar:** pela lixeira ao lado de cada arquivo ou pasta, pela tecla Delete ou pelo botão no topo, sempre com confirmação.
+- **Apagar:** pela lixeira ao lado de cada arquivo ou pasta, pela tecla Delete ou pelo botão no topo. O item vai para a **Lixeira**, no fim da lista, e dá para restaurar por 30 dias. Depois disso, some de vez.
+- **Versões:** o app guarda o texto de antes enquanto você escreve. Em **Versões**, veja como o arquivo estava em cada data e volte para a que quiser. Dos últimos dois dias ficam todas e, dos anteriores, a última de cada dia, até 60 por arquivo.
 
 Tags HTML escritas em um arquivo aparecem como texto e nunca são executadas. Links abrem no seu navegador.
 
@@ -85,8 +88,9 @@ Uma tela só, sem gráficos nem relatórios.
 
 - **Resumo:** saldo hoje, saldo em 30 dias e o menor saldo do período com a data, em vermelho quando fica negativo. Em **Editar saldo**, você informa quanto tem agora.
 - **Lançamento rápido:** digite o valor e aperte Enter. Até a data de hoje, o lançamento já conta como pago ou recebido. Com data futura, entra como previsto.
-- **Próximos 30 dias:** entradas e saídas em ordem de data, com o saldo acumulado ao lado de cada uma. As fixas em aberto entram sozinhas, e o que está atrasado conta como se fosse hoje. Em **Lançamentos anteriores** ficam os dos outros dias, para desfazer ou apagar.
-- **Fixas e dívidas:** o que se repete todo mês, como a luz e o salário. As saídas têm seis categorias. **Marcar pago** ou **Marcar recebido** lança no fluxo com a data de hoje.
+- **Próximos 30 dias:** entradas e saídas em ordem de data, com o saldo acumulado ao lado de cada uma. As fixas em aberto entram sozinhas, e o que está atrasado conta como se fosse hoje. **Editar** corrige valor, descrição e data de um lançamento.
+- **Lançamentos anteriores:** os dos outros dias, separados por mês, com uma busca por descrição ou valor. Dá para editar, desfazer e apagar.
+- **Fixas e dívidas:** o que se repete todo mês, como a luz e o salário. As saídas têm seis categorias. **Marcar pago** ou **Marcar recebido** pergunta o valor daquele mês, já preenchido com o de costume, e lança no fluxo com a data de hoje. O valor cadastrado não muda.
 - **Parcelas:** em uma dívida parcelada, preencha **Parcelas que faltam**. A lista mostra quantas restam e o mês da última, e a dívida termina sozinha depois dela. Vazio, a conta se repete todo mês.
 
 ### Radar
@@ -95,11 +99,11 @@ Uma tela só, sem gráficos nem relatórios.
 
 Três colunas, sem agenda, sem horário e sem notificação.
 
-- **Vence:** prazos com data. Ficam amarelos quando faltam 7 dias ou menos e vermelhos quando faltam 2 ou já venceram.
-- **Espera:** o que depende de outra pessoa, com quem é, há quantos dias você espera e o último contato.
+- **Vence:** prazos com data. Ficam amarelos quando faltam 7 dias ou menos e vermelhos quando faltam 2 ou já venceram. Um prazo pode se repetir todo mês ou todo ano, como o IPVA: ao concluir, ele vai para a data seguinte.
+- **Espera:** o que depende de outra pessoa, com quem é, há quantos dias você espera e o último contato. **Cobrei** registra o contato de hoje.
 - **Decidi e não executei:** decisões com o próximo passo. Sem próximo passo, o item fica vermelho.
 
-**Concluir** remove o item, e o aviso que aparece deixa desfazer por 8 segundos.
+**Concluir** remove o item que não se repete, e o aviso que aparece deixa desfazer por 8 segundos.
 
 ### Ctrl+K e o ícone ao lado do relógio
 
@@ -129,6 +133,7 @@ Para chegar nele, aperte Win+R, cole `%APPDATA%\io.github.mbispo22.mugenos` e ap
 - **Fazer backup:** clique na engrenagem do cabeçalho e em **Fazer backup agora**. O app salva um zip em `Documentos\MugenOs Backups`, sem precisar fechar nada. O zip não tem senha.
 - **Duas vias:** com um repositório privado seu conectado na mesma tela, separado deste, todo backup vai também para o GitHub. O app recusa um repositório público. O token fica no Gerenciador de Credenciais do Windows, fora do banco e do zip.
 - **Sozinho às 23h:** com o app aberto, o backup é feito sem pedir nada. Se o envio para o GitHub falhar, o app avisa, e o zip continua no computador.
+- **Limpeza:** depois de cada backup, ficam os dos últimos 30 dias e o último de cada mês, no computador e no GitHub. Zips com outro nome nunca são apagados.
 - **Aviso ao abrir:** sem backup completo de ontem nem de hoje, o app oferece fazer na hora. Você pode ignorar, e ele só volta a avisar no dia seguinte.
 - **Restaurar:** na mesma tela, escolha um backup do computador, do GitHub ou outro zip. O app guarda os dados atuais em mais um zip, troca tudo e abre de novo.
 - **Sem o app:** o zip contém só o `mugenos.db`. Com o MugenOs fechado, dá para colocar esse arquivo no lugar do atual.

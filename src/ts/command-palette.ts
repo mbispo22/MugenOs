@@ -1,3 +1,4 @@
+import { notifyUndo } from './actions.ts';
 import { alarmName } from './alarm-clock.ts';
 import { alarmStore } from './alarm-store.ts';
 import { commandPaletteSheet, controlsSheet } from './css.ts';
@@ -9,9 +10,9 @@ import { icon, type IconName } from './icons.ts';
 import { MODULES } from './modules.ts';
 import { radarStore } from './radar-store.ts';
 import { projectsStore } from './store.ts';
+import { plain } from './text.ts';
 
 const MAX_RESULTS = 7;
-const UNDO_TIME = 8000;
 
 interface Command {
   icon: IconName;
@@ -24,9 +25,6 @@ interface Searchable extends Command {
   /** Textos em que a busca procura, além do título. */
   texts: (string | undefined)[];
 }
-
-/** Sem acento e em minúsculas, para "financas" achar "Finanças". */
-const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 /** "45 mercado" é uma saída e "+1500 cliente", uma entrada. */
 export function parseEntry(text: string): { amount: number; type: EntryType; description: string } | null {
@@ -163,6 +161,7 @@ class CommandPalette extends HTMLElement {
   private modules(): Command[] {
     return [
       { page: 'index.html', label: 'Página inicial', icon: 'house' as const },
+      { page: 'Editor.html#hoje', label: 'Nota do dia', icon: 'notebook-pen' as const },
       ...MODULES,
       { page: 'Settings.html', label: 'Configurações', icon: 'settings' as const }
     ].map(({ page, label, icon }) => ({ icon, title: label, detail: '', run: () => this.go(page) }));
@@ -221,7 +220,7 @@ class CommandPalette extends HTMLElement {
 
   private done(message: string, undo: () => Promise<unknown>) {
     this.remove();
-    window.notifications.show(message, 'success', UNDO_TIME, { label: 'Desfazer', run: () => trySave(undo) });
+    notifyUndo(message, undo);
   }
 
   /** Tudo o que a busca alcança, lido uma vez ao abrir. */

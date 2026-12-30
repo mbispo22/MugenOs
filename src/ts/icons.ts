@@ -45,6 +45,7 @@ import upload from 'lucide-static/icons/upload.svg?raw';
 import volume2 from 'lucide-static/icons/volume-2.svg?raw';
 import wallet from 'lucide-static/icons/wallet.svg?raw';
 import x from 'lucide-static/icons/x.svg?raw';
+import notebookPen from 'lucide-static/icons/notebook-pen.svg?raw';
 import panelsTopLeft from 'lucide-static/icons/panels-top-left.svg?raw';
 import zap from 'lucide-static/icons/zap.svg?raw';
 
@@ -94,6 +95,7 @@ const ICONS = {
   'volume-2': volume2,
   wallet,
   x,
+  'notebook-pen': notebookPen,
   'panels-top-left': panelsTopLeft,
   zap
 };

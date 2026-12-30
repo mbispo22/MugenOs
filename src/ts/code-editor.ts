@@ -66,6 +66,12 @@ export class CodeEditor {
     this.view.focus();
   }
 
+  /** Para continuar um texto de onde ele parou. */
+  focusEnd() {
+    this.view.dispatch({ selection: { anchor: this.view.state.doc.length }, scrollIntoView: true });
+    this.view.focus();
+  }
+
   private createState(doc: string, isLocked: boolean): EditorState {
     return EditorState.create({
       doc,

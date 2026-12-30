@@ -1,5 +1,7 @@
 // Datas sem hora, no formato AAAA-MM-DD, sempre pelo relógio local da pessoa
 
+import { capitalize } from './text.ts';
+
 const DAY = 24 * 60 * 60 * 1000;
 
 export function today(): string {
@@ -40,6 +42,15 @@ export function dueDate(month: string, day: number): string {
 export function formatDate(date: string): string {
   return date.split('-').reverse().join('/');
 }
+
+const MONTH = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const LONG = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** De AAAA-MM para "Janeiro de 2027". */
+export const monthName = (month: string) => capitalize(MONTH.format(Date.parse(`${month}-01`)));
+
+/** De AAAA-MM-DD para "Terça-feira, 5 de janeiro de 2027". */
+export const longDate = (date: string) => capitalize(LONG.format(Date.parse(date)));
 
 export function plural(days: number): string {
   return `${days} ${days === 1 ? 'dia' : 'dias'}`;

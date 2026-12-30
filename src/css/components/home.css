@@ -240,7 +240,99 @@ kbd {
     opacity: 0.6;
 }
 
-/* Projetos e prazos */
+/* Hoje */
+.todos {
+    /* Espaço para o contorno do campo em foco, que a rolagem cortaria */
+    margin-inline: -4px;
+    padding-inline: 4px;
+}
+
+.todo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border-muted);
+}
+
+.todo:last-child {
+    border-bottom: 0;
+}
+
+.todo > a {
+    flex: 1;
+    min-width: 0;
+}
+
+.todo > a > span {
+    display: block;
+    overflow: hidden;
+    color: var(--fg-muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.todo > a > .strong {
+    color: var(--fg-default);
+}
+
+.todo > a > .late,
+.todo .late {
+    color: var(--danger-fg);
+}
+
+/* Aqui a largura é curta, e o texto do botão basta */
+.todo .btn .icon {
+    display: none;
+}
+
+/* O campo do valor ocupa a linha de baixo */
+.todo:has(.settle) {
+    flex-wrap: wrap;
+}
+
+.todo:has(.settle) > * {
+    flex: 1 0 100%;
+}
+
+.todo .settle {
+    flex: 1;
+    gap: 6px;
+}
+
+.todo .settle input {
+    flex: 1;
+    width: 0;
+    min-width: 60px;
+}
+
+.todo .settle .btn {
+    padding-inline: 9px;
+}
+
+.next {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 9px;
+    border-top: 1px solid var(--border-muted);
+    color: var(--fg-muted);
+    font-size: 13px;
+}
+
+.next span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.next span:last-child {
+    flex: none;
+}
+
+/* Projetos */
 .row {
     display: block;
     padding: 10px 0;
@@ -252,7 +344,8 @@ kbd {
     border-bottom: 0;
 }
 
-.row strong {
+.row strong,
+.todo strong {
     display: block;
     overflow: hidden;
     font-weight: 500;
@@ -260,7 +353,9 @@ kbd {
     white-space: nowrap;
 }
 
-.row:hover strong {
+.row:hover strong,
+.todo > a:hover strong,
+.next:hover span:first-child {
     text-decoration: underline;
     text-decoration-color: var(--border-hover);
     text-underline-offset: 3px;
@@ -430,8 +525,12 @@ figcaption,
 
 /* Na janela padrão, as listas cheias cabem sem rolar a página */
 @media (min-width: 1100px) and (max-height: 860px) {
-    .right {
+    .side {
         gap: 14px;
+    }
+
+    .shortcuts a {
+        height: 40px;
     }
 
     .right .panel {
@@ -448,6 +547,14 @@ figcaption,
 
     .right .more {
         padding: 5px 0 0;
+    }
+}
+
+/* O que sobra da altura, com três projetos embaixo */
+@media (min-width: 1100px) {
+    .todos {
+        max-height: max(180px, 100vh - 578px);
+        overflow-y: auto;
     }
 }
 
