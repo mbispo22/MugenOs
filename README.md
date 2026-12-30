@@ -33,6 +33,7 @@ As versões anteriores e o que mudou em cada uma ficam em [Releases](https://git
 | **Finanças** | Mostra o saldo dos próximos 30 dias e o dia mais apertado. |
 | **Radar** | Reúne o que vence, o que depende de outra pessoa e o que você decidiu e não executou. |
 | **Constância** | Acende uma estrela para cada dia em que você cumpriu um hábito. |
+| **Devocional** | Uma leitura por dia, do Evangelho ou de Kardec, com espaço para anotar. |
 | **Despertador** | Alarmes por dia da semana e um relógio em tela cheia. |
 
 O visual é preto, branco e cinza. Cor só aparece quando quer dizer algo, como um prazo vencido.
@@ -117,6 +118,13 @@ Cada hábito tem o ano inteiro na tela, com uma estrela por dia cumprido. Dias s
 - **Dias seguidos:** a sequência continua valendo durante o dia, até você marcar hoje.
 - **Anos anteriores** continuam guardados, e os botões de ano aparecem quando houver mais de um.
 
+### Devocional
+
+- **Leitura do dia:** continua de onde você parou, sem acumular os dias pulados. Uma leitura concluída fica na tela até o dia virar.
+- **Trocar leitura:** **Evangelho com Kardec** (O Evangelho segundo o Espiritismo, em 230 leituras), **Os quatro Evangelhos** (um capítulo por dia) ou **O Livro dos Espíritos** (em 222 leituras). Dá para começar em qualquer capítulo, e cada livro lembra onde você parou.
+- **Minhas anotações:** ficam em arquivos `.md` na pasta **Devocional** do Editor, e por isso entram na busca do Ctrl+K e no backup.
+- **Evangelho no Lar:** um roteiro semanal, passo a passo: prece, leitura, comentário, vibrações e prece final. Tem uma leitura só dele, que segue em ordem a cada vez.
+
 ### Ctrl+K e o ícone ao lado do relógio
 
 - **Ctrl+K** abre um campo só, em qualquer tela do app. Ele procura em todos os módulos e cria lançamentos, prazos, projetos e notas: `45 mercado` lança uma saída, `+1500 cliente` lança uma entrada e `Renovar domínio 10/01` cria um prazo.
@@ -135,7 +143,7 @@ Cada hábito tem o ano inteiro na tela, com uma estrela por dia cumprido. Dias s
 
 ## Seus dados e backup
 
-Projetos, Editor, Finanças, Radar, Constância e Despertador guardam tudo em um banco SQLite só, neste arquivo:
+Projetos, Editor, Finanças, Radar, Constância, Devocional e Despertador guardam tudo em um banco SQLite só, neste arquivo:
 
 ```
 %APPDATA%\io.github.mbispo22.mugenos\mugenos.db
@@ -194,7 +202,7 @@ Cada mudança no código que entra na `main` vira uma versão, sem passo manual.
 
 O código do MugenOs usa a licença [MIT](LICENSE).
 
-As passagens de Kardec são de O Livro dos Espíritos e de O Evangelho segundo o Espiritismo, na tradução de Guillon Ribeiro (1875-1943), em domínio público no Brasil. As da Bíblia são da Bíblia Livre, de Diego Santos, Mario Sérgio e Marco Teles, com a licença [Creative Commons Atribuição 3.0 Brasil](https://creativecommons.org/licenses/by/3.0/br/). As licenças dos ícones e da fonte do 無限 estão em `src/img/`.
+As passagens de Kardec são de O Livro dos Espíritos e de O Evangelho segundo o Espiritismo, na tradução de Guillon Ribeiro (1875-1943), em domínio público no Brasil. As da Bíblia são da Bíblia Livre, de Diego Santos, Mario Sérgio e Marco Teles, com a licença [Creative Commons Atribuição 3.0 Brasil](https://creativecommons.org/licenses/by/3.0/br/). Os textos do Devocional são das mesmas três obras. Na Bíblia Livre, saíram as notas e os colchetes das palavras acrescentadas pelos tradutores. As licenças dos ícones e da fonte do 無限 estão em `src/img/`.
 
 ---
 
