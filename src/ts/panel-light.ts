@@ -54,7 +54,7 @@ function draw(canvas: HTMLCanvasElement, mirrored: boolean) {
 
   context.save();
   context.clip(edge);
-  for (const light of [glow(20, -10, 170, 0.17), glow(20, height + 8, 110, 0.1)]) {
+  for (const light of [glow(20, -10, 170, 0.13), glow(20, height + 8, 110, 0.08)]) {
     context.fillStyle = light;
     context.fillRect(0, 0, width, height);
   }
