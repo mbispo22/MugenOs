@@ -75,6 +75,24 @@ class SettingsStore {
     await this.set('passage', String(index));
   }
 
+  /** A leitura escolhida no Devocional. */
+  get readingPlan(): string | undefined {
+    return this.values.get('reading-plan');
+  }
+
+  async setReadingPlan(plan: string) {
+    await this.set('reading-plan', plan);
+  }
+
+  /** Onde a pessoa está em uma leitura, como em "12" ou, se já concluiu a 12, "12 2027-01-05". */
+  getReading(plan: string): string | undefined {
+    return this.values.get(`reading-${plan}`);
+  }
+
+  async setReading(plan: string, value: string) {
+    await this.set(`reading-${plan}`, value);
+  }
+
   /** Dias guardados como AAAA-MM-DD, para o backup diário. */
   getDay(name: BackupDay): string | undefined {
     return this.values.get(name);
