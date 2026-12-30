@@ -189,7 +189,7 @@ Cada mudança no código que entra na `main` vira uma versão, sem passo manual.
 
 O código do MugenOs usa a licença [MIT](LICENSE).
 
-As passagens de Kardec são de O Livro dos Espíritos e de O Evangelho segundo o Espiritismo, na tradução de Guillon Ribeiro (1875-1943), em domínio público no Brasil. As da Bíblia são da Bíblia Livre, de Diego Santos, Mario Sérgio e Marco Teles, com a licença [Creative Commons Atribuição 3.0 Brasil](https://creativecommons.org/licenses/by/3.0/br/). As licenças dos ícones e da fonte do 無限 estão em `src/img/`.
+As passagens de Kardec são de O Livro dos Espíritos e de O Evangelho segundo o Espiritismo, na tradução de Guillon Ribeiro (1875-1943), em domínio público no Brasil. As da Bíblia são da Bíblia Livre, de Diego Santos, Mario Sérgio e Marco Teles, com a licença [Creative Commons Atribuição 3.0 Brasil](https://creativecommons.org/licenses/by/3.0/br/). Os textos do Devocional são das mesmas três obras. Na Bíblia Livre, saíram as notas e os colchetes das palavras acrescentadas pelos tradutores. As licenças dos ícones e da fonte do 無限 estão em `src/img/`.
 
 ---
 
