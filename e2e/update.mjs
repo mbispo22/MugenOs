@@ -5,18 +5,20 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { chromium } from 'playwright-core';
 
-const SETUP = 'MugenOs_0.1.2_x64-setup.exe';
+const SETUP = 'e2e/versoes/MugenOs_0.1.2_x64-setup.exe';
+/** Sem a versão no nome, como no GitHub Releases. */
+const PUBLISHED = 'MugenOs-setup.exe';
 const files = {
   '/latest.json': () => JSON.stringify({
     version: '0.1.2',
     platforms: {
       'windows-x86_64': {
-        signature: readFileSync(`e2e/versoes/${SETUP}.sig`, 'utf8'),
-        url: `http://127.0.0.1:8123/${SETUP}`
+        signature: readFileSync(`${SETUP}.sig`, 'utf8'),
+        url: `http://127.0.0.1:8123/${PUBLISHED}`
       }
     }
   }),
-  [`/${SETUP}`]: () => readFileSync(`e2e/versoes/${SETUP}`)
+  [`/${PUBLISHED}`]: () => readFileSync(SETUP)
 };
 const server = createServer((request, response) => {
   console.log('O app pediu', request.url);

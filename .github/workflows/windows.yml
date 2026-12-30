@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
 permissions:
@@ -106,9 +106,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
           VERSAO: ${{ needs.instalador.outputs.versao }}
         run: |
-          setup=$(ls *-setup.exe)
+          # O nome sem a versão mantém o link de download do README sempre igual.
+          setup=MugenOs-setup.exe
+          mv *_x64-setup.exe "$setup"
+          mv *_x64-setup.exe.sig "$setup.sig"
           jq -n --arg version "$VERSAO" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --rawfile signature "$setup.sig" \
             --arg url "https://github.com/$GH_REPO/releases/download/v$VERSAO/$setup" \
             '{version: $version, pub_date: $date, platforms: {"windows-x86_64": {signature: $signature, url: $url}}}' > latest.json
-          gh release create "v$VERSAO" "$setup" latest.json --target "$GITHUB_SHA" --title "MugenOs $VERSAO" --generate-notes
+          gh release create "v$VERSAO" "$setup" latest.json --target "$GITHUB_SHA" --title "MugenOs $VERSAO" --generate-notes \
+            --notes "**Para instalar:** baixe o \`$setup\` em **Assets**, aqui embaixo, e abra. Quem já tem o MugenOs só precisa clicar em **Atualizar** no app."
