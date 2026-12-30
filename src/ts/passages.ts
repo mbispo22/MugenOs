@@ -1,6 +1,7 @@
 // Passagens da página inicial e do Despertador. Ficam aqui para funcionar sem internet.
 
-import { settingsStore } from './settings-store.ts';
+import { KARDEC_PASSAGES } from './kardec-passages.ts';
+import { settingsStore, type PassageSource } from './settings-store.ts';
 
 export interface Passage {
   text: string;
@@ -10,7 +11,7 @@ export interface Passage {
 export const BIBLE_CREDIT = 'As passagens são da Bíblia Livre, de Diego Santos, Mario Sérgio e Marco Teles, com a licença Creative Commons Atribuição 3.0 Brasil (creativecommons.org/licenses/by/3.0/br).';
 
 /** Texto copiado do arquivo original, em ebible.org (porbr2018). */
-const PASSAGES: Passage[] = [
+const BIBLE_PASSAGES: Passage[] = [
   { text: 'Deus é nosso refúgio e fortaleza, um socorro bem presente na angústia.', reference: 'Salmo 46:1' },
   { text: 'Não andeis, pois, ansiosos pelo dia de amanhã, porque o amanhã se preocupará consigo mesmo. Basta a cada dia o seu mal.', reference: 'Mateus 6:34' },
   { text: 'Mas os que confiam no SENHOR renovarão as forças, subirão com asas como águias; correrão, e não se cansarão; caminharão, e não se fatigarão.', reference: 'Isaías 40:31' },
@@ -89,15 +90,19 @@ const PASSAGES: Passage[] = [
   { text: 'Tu guardarás em completa paz aquele que tem firme entendimento, pois ele confia em ti.', reference: 'Isaías 26:3' }
 ];
 
+const PASSAGES: Record<PassageSource, Passage[]> = { kardec: KARDEC_PASSAGES, bible: BIBLE_PASSAGES };
+
 /** A passagem desta hora, na ordem da lista. A mesma hora dá sempre a mesma passagem. */
 export function passageOfHour(now: Date): Passage {
   const hour = Math.floor((now.getTime() / 60_000 - now.getTimezoneOffset()) / 60);
-  return PASSAGES[hour % PASSAGES.length];
+  const passages = PASSAGES[settingsStore.passageSource];
+  return passages[hour % passages.length];
 }
 
 /** A próxima passagem da página inicial, em ordem, para nenhuma se repetir antes de todas aparecerem. */
 export function nextPassage(): Passage {
-  const next = (settingsStore.passage + 1) % PASSAGES.length;
+  const passages = PASSAGES[settingsStore.passageSource];
+  const next = (settingsStore.passage + 1) % passages.length;
   settingsStore.setPassage(next).catch(console.warn);
-  return PASSAGES[next];
+  return passages[next];
 }
