@@ -7,6 +7,7 @@ import { createHomePassage } from './home-passage.ts';
 import { createLayers, startScene, type Scene } from './home-scene.ts';
 import { icon, type IconName } from './icons.ts';
 import { createMugenMark } from './mugen-mark.ts';
+import { createPanelLight } from './panel-light.ts';
 import { nextPassage } from './passages.ts';
 import { radarStore } from './radar-store.ts';
 import { pauseWhenAway } from './scene-pause.ts';
@@ -53,7 +54,7 @@ function dailyBalances(flow: Flow): { date: string; balance: number }[] {
 
 class HomePage extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
-  private money = el('section', 'block');
+  private money = el('section', 'panel block');
   private work = el('div', 'side right');
   private strip = el('section', 'strip');
   private files = 0;
@@ -82,7 +83,7 @@ class HomePage extends HTMLElement {
     this.render();
     const scene = this.scene = startScene(layers, stage, {
       effects: settingsStore.motion.effects,
-      texts: () => [document.querySelector('app-header')!, ...[this.money, this.work, this.strip].flatMap(block => [...block.children])]
+      texts: () => [document.querySelector('app-header')!, ...this.strip.children]
     });
     pauseWhenAway(scene);
     // Sem este aviso, a página parada pareceria um defeito
@@ -115,13 +116,14 @@ class HomePage extends HTMLElement {
   private renderMoney({ current, projected, items }: Flow) {
     const toPay = items.filter(item => item.type === 'saida' && !item.settled);
     const balance = financeStore.hasBalance
-      ? [el('div', 'number', formatMoney(current)), el('p', '', `${formatMoney(projected)} em 30 dias`)]
+      ? [amount(current), el('p', '', `${formatMoney(projected)} em 30 dias`)]
       : [el('div', 'number', '—'), link('Finance.html', 'more', 'Informar quanto você tem hoje')];
     this.money.replaceChildren(
+      createPanelLight({ side: 'left', strength: 1 }),
       el('div', '', heading('wallet', 'Saldo hoje'), ...balance),
       el('div', '',
         heading('calendar-clock', 'A pagar em 30 dias'),
-        el('div', 'number', formatMoney(toPay.reduce((sum, item) => sum + item.amount, 0))),
+        amount(toPay.reduce((sum, item) => sum + item.amount, 0)),
         el('p', '', toPay.length > 0 ? count(toPay.length, 'pagamento previsto', 'pagamentos previstos') : 'Nenhum pagamento previsto')));
   }
 
@@ -154,7 +156,9 @@ class HomePage extends HTMLElement {
   }
 
   private list(iconName: IconName, title: string, total: number, rows: HTMLElement[], empty: string, href: string): HTMLElement {
-    const section = el('section', '', heading(iconName, total > 0 ? `${title}, ${total}` : title));
+    const section = el('section', 'panel',
+      createPanelLight({ side: 'right', strength: 0.6 }),
+      heading(iconName, total > 0 ? `${title}, ${total}` : title));
     section.append(...(rows.length > 0 ? rows : [el('p', 'empty', empty)]));
     if (total > rows.length) section.append(link(href, 'more', `Ver mais ${total - rows.length}`));
     return section;
@@ -224,6 +228,14 @@ class HomePage extends HTMLElement {
 
 function heading(iconName: IconName, text: string): HTMLElement {
   return el('h2', 'label', icon(iconName, 15), text);
+}
+
+/** O tamanho da letra acompanha o do valor, para ele sempre caber no painel. */
+function amount(cents: number): HTMLElement {
+  const text = formatMoney(cents);
+  const element = el('div', 'number', text);
+  element.style.setProperty('--letters', String(text.length));
+  return element;
 }
 
 function stat(href: string, iconName: IconName, value: number | string, label: string, detail: string, late = false): HTMLElement {

@@ -1,5 +1,7 @@
 // Passagem no meio da galáxia da página inicial, escrita letra a letra.
 
+import '@fontsource/crimson-pro/latin-300.css';
+import '@fontsource/crimson-pro/latin-300-italic.css';
 import { el } from './dom.ts';
 import type { Passage } from './passages.ts';
 
