@@ -1,4 +1,4 @@
-import { controlsSheet, financeSheet, projectStatsSheet } from './css.ts';
+import { controlsSheet, financeSheet } from './css.ts';
 import { formatDate, onDayChange, today } from './dates.ts';
 import { button, deleteButton, el, onSubmit, revealFromHash, trySave } from './dom.ts';
 import { icon, iconHtml } from './icons.ts';
@@ -24,7 +24,7 @@ class FinanceSummary extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
 
   connectedCallback() {
-    this.root.adoptedStyleSheets = [controlsSheet, projectStatsSheet, financeSheet];
+    this.root.adoptedStyleSheets = [controlsSheet, financeSheet];
     this.render();
     financeStore.addEventListener('change', () => this.render());
     onDayChange(() => this.render());
@@ -47,7 +47,7 @@ class FinanceSummary extends HTMLElement {
       el('div', `stat-label ${negative ? 'negative' : ''}`, icon('trending-down', 15), `Menor saldo, em ${formatDate(lowest.date)}`));
     lowestCard.id = 'lowest';
 
-    this.root.replaceChildren(el('div', 'stats',
+    this.root.replaceChildren(el('div', 'panel stats',
       balance,
       el('div', 'stat-card', money(projected, 'stat-number'), el('div', 'stat-label', icon('calendar-clock', 15), 'Saldo em 30 dias')),
       lowestCard));
@@ -143,7 +143,7 @@ class FinanceFlow extends HTMLElement {
       return;
     }
     this.root.innerHTML = `
-      <div class="scroll">
+      <div class="panel scroll">
         <table>
           <thead><tr><th scope="col">Data</th><th scope="col">Descrição</th><th scope="col">Tipo</th><th scope="col">Status</th><th scope="col" class="number">Valor</th><th scope="col" class="number">Saldo</th><th></th></tr></thead>
           <tbody><tr><td class="date"></td><th scope="row" colspan="4">Saldo inicial</th><td class="number"></td><td></td></tr></tbody>
@@ -180,7 +180,7 @@ class FinanceFlow extends HTMLElement {
       el('td', 'date', formatDate(item.date)),
       description,
       el('td', '', income ? 'Entrada' : 'Saída'),
-      el('td', '', el('span', `status ${item.settled ? 'done' : ''}`, status)),
+      el('td', '', el('span', `tag ${item.settled ? 'done' : ''}`, status)),
       el('td', 'number', el('span', `money ${income ? 'income' : ''}`, `${income ? '+' : '−'} ${formatMoney(item.amount)}`)),
       el('td', 'number', money(item.balance)),
       el('td', '', FinanceFlow.actions(item, () => trySave(() => financeStore.settle(item)))));
@@ -195,7 +195,7 @@ class FinancePast extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
   private details = el('details');
   private summary = el('summary');
-  private body = el('div', 'scroll');
+  private body = el('div', 'panel scroll');
 
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, financeSheet];
@@ -273,7 +273,7 @@ class FinanceBills extends HTMLElement {
       return;
     }
     this.list.innerHTML = `
-      <div class="scroll">
+      <div class="panel scroll">
         <table>
           <thead><tr><th scope="col">Nome</th><th scope="col">Categoria</th><th scope="col">Dia</th><th scope="col">Status do mês</th><th scope="col" class="number">Valor</th><th></th></tr></thead>
           <tbody></tbody>
@@ -285,26 +285,27 @@ class FinanceBills extends HTMLElement {
   private renderRow(bill: Bill): HTMLTableRowElement {
     const { month, dueOn, status } = financeStore.billSituation(bill);
     const income = bill.type === 'entrada';
-    const label = { pago: income ? 'Recebido' : 'Pago', pendente: 'Pendente', atrasado: 'Atrasado' }[status];
-    const style = { pago: 'done', pendente: '', atrasado: 'late' }[status];
+    const label = { pago: income ? 'Recebido' : 'Pago', pendente: 'Pendente', atrasado: 'Atrasado', quitado: income ? 'Encerrado' : 'Quitado' }[status];
+    const style = { pago: 'done', pendente: '', atrasado: 'late', quitado: '' }[status];
     const name = el('th', '', bill.name);
     name.scope = 'row';
-    const statusCell = el('td', '', el('span', `status ${style}`, label));
+    const left = financeStore.installmentsLeft(bill);
+    if (left) name.append(el('small', '', `${left === 1 ? 'Falta 1 parcela' : `Faltam ${left} parcelas`}, até ${formatDate(bill.until!)}`));
+    const statusCell = el('td', '', el('span', `tag ${style}`, label));
     if (status === 'atrasado') statusCell.append(el('small', 'negative', `desde ${formatDate(dueOn)}`));
 
     const actions = el('div', 'actions');
-    if (status !== 'pago') {
+    if (status === 'pendente' || status === 'atrasado') {
       actions.append(button(income ? 'Marcar recebido' : 'Marcar pago', async () => {
         if (await trySave(() => financeStore.payBill(bill, month))) notify(`${income ? 'Recebido' : 'Pago'} e lançado no fluxo`);
       }, 'btn btn-small', 'check'));
     }
-    actions.append(
-      button('Editar', () => this.openForm(bill), 'btn btn-small', 'pencil'),
-      deleteButton(() => trySave(() => financeStore.deleteBill(bill.id))));
+    if (status !== 'quitado') actions.append(button('Editar', () => this.openForm(bill), 'btn btn-small', 'pencil'));
+    actions.append(deleteButton(() => trySave(() => financeStore.deleteBill(bill.id))));
 
     const row = el('tr', '',
       name,
-      el('td', '', el('span', 'status', income ? 'Entrada' : bill.category)),
+      el('td', '', el('span', 'tag', income ? 'Entrada' : bill.category)),
       el('td', '', `Dia ${bill.dueDay}`),
       statusCell,
       el('td', 'number', el('span', `money ${income ? 'income' : ''}`, `${income ? '+ ' : ''}${formatMoney(bill.amount)}`)),
@@ -326,6 +327,7 @@ class FinanceBills extends HTMLElement {
         <div class="form-group"><label for="name">Nome</label><input id="name" required></div>
         <div class="form-group"><label for="amount">Valor</label><input id="amount" inputmode="decimal" placeholder="0,00" required></div>
         <div class="form-group"><label for="day">Dia de vencimento</label><input type="number" id="day" min="1" max="31" required></div>
+        <div class="form-group"><label for="installments">Parcelas que faltam</label><input type="number" id="installments" min="1" max="600" placeholder="Todo mês"></div>
         <div class="form-group"><label for="category">Categoria</label><select id="category">${CATEGORIES.map(c => `<option>${c}</option>`).join('')}</select></div>
       </div>
       <label class="check" hidden><input type="checkbox" id="paid"><span></span></label>
@@ -340,6 +342,7 @@ class FinanceBills extends HTMLElement {
       field('name').value = bill.name;
       field('amount').value = (bill.amount / 100).toFixed(2).replace('.', ',');
       field('day').value = String(bill.dueDay);
+      field('installments').value = String(financeStore.installmentsLeft(bill) ?? '');
     } else {
       // Sem a pergunta, uma conta já paga entraria como atrasada
       form.querySelector<HTMLElement>('.check')!.hidden = false;
@@ -365,8 +368,11 @@ class FinanceBills extends HTMLElement {
       }
       const amount = readAmount(field('amount'));
       if (amount === null) return;
-      const data = { name, amount, dueDay: Number(field('day').value), type: readType(), category: category.value as Category };
-      if (await trySave(() => bill ? financeStore.updateBill(bill.id, data) : financeStore.addBill(data, field('paid').checked))) close();
+      const data = {
+        name, amount, dueDay: Number(field('day').value), type: readType(), category: category.value as Category,
+        installments: Number(field('installments').value) || undefined
+      };
+      if (await trySave(() => bill ? financeStore.updateBill(bill, data) : financeStore.addBill(data, field('paid').checked))) close();
     });
     form.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 

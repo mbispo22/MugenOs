@@ -53,7 +53,7 @@ class AlarmsPage extends HTMLElement {
   private root = this.attachShadow({ mode: 'open' });
   private formSlot = el('div');
   private list = el('div', 'list');
-  private next = el('aside', 'next');
+  private next = el('aside', 'panel next');
   private countdown = el('div', 'countdown');
   private stopPreview?: () => void;
 
@@ -63,8 +63,7 @@ class AlarmsPage extends HTMLElement {
     add.append(el('kbd', '', 'N'));
     add.setAttribute('aria-keyshortcuts', 'N');
     this.next.setAttribute('aria-label', 'Próximo alarme');
-    this.root.append(document.createElement('calm-galaxy'),
-      el('div', 'columns', el('div', 'main', this.formSlot, this.list, add), this.next));
+    this.root.append(el('div', 'columns', el('div', 'main', this.formSlot, this.list, add), this.next));
     this.render();
     alarmStore.addEventListener('change', () => this.render());
     setInterval(() => this.renderCountdown(), 1000);
@@ -98,7 +97,7 @@ class AlarmsPage extends HTMLElement {
     const details = [describeDays(alarm.days)];
     if (alarm.snoozedUntil) details.push(`adiado para ${formatTime(alarm.snoozedUntil)}`);
 
-    const card = el('article', alarm.enabled ? 'card' : 'card off',
+    const card = el('article', `panel card ${alarm.enabled ? '' : 'off'}`,
       el('div', 'top',
         el('span', 'badge', icon('alarm-clock', 24)),
         el('time', 'hour', alarm.time),

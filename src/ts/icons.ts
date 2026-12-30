@@ -10,7 +10,6 @@ import check from 'lucide-static/icons/check.svg?raw';
 import chevronRight from 'lucide-static/icons/chevron-right.svg?raw';
 import circleCheck from 'lucide-static/icons/circle-check.svg?raw';
 import circleX from 'lucide-static/icons/circle-x.svg?raw';
-import clock from 'lucide-static/icons/clock.svg?raw';
 import codeXml from 'lucide-static/icons/code-xml.svg?raw';
 import columns2 from 'lucide-static/icons/columns-2.svg?raw';
 import copy from 'lucide-static/icons/copy.svg?raw';
@@ -18,7 +17,6 @@ import download from 'lucide-static/icons/download.svg?raw';
 import externalLink from 'lucide-static/icons/external-link.svg?raw';
 import file from 'lucide-static/icons/file.svg?raw';
 import filePlus from 'lucide-static/icons/file-plus.svg?raw';
-import files from 'lucide-static/icons/files.svg?raw';
 import folder from 'lucide-static/icons/folder.svg?raw';
 import folderKanban from 'lucide-static/icons/folder-kanban.svg?raw';
 import folderOpen from 'lucide-static/icons/folder-open.svg?raw';
@@ -30,7 +28,6 @@ import house from 'lucide-static/icons/house.svg?raw';
 import info from 'lucide-static/icons/info.svg?raw';
 import layers from 'lucide-static/icons/layers.svg?raw';
 import maximize from 'lucide-static/icons/maximize.svg?raw';
-import menu from 'lucide-static/icons/menu.svg?raw';
 import pencil from 'lucide-static/icons/pencil.svg?raw';
 import plus from 'lucide-static/icons/plus.svg?raw';
 import radar from 'lucide-static/icons/radar.svg?raw';
@@ -62,7 +59,6 @@ const ICONS = {
   'chevron-right': chevronRight,
   'circle-check': circleCheck,
   'circle-x': circleX,
-  clock,
   'code-xml': codeXml,
   'columns-2': columns2,
   copy,
@@ -70,7 +66,6 @@ const ICONS = {
   'external-link': externalLink,
   file,
   'file-plus': filePlus,
-  files,
   folder,
   'folder-kanban': folderKanban,
   'folder-open': folderOpen,
@@ -82,7 +77,6 @@ const ICONS = {
   info,
   layers,
   maximize,
-  menu,
   pencil,
   plus,
   radar,

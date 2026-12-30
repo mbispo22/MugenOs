@@ -1,4 +1,4 @@
-/* Botões, campos e formulários usados por todos os componentes */
+/* Painéis, botões, campos e formulários usados por todas as telas */
 *,
 *::before,
 *::after {
@@ -35,6 +35,97 @@ a {
     outline-offset: 2px;
 }
 
+/* Painel de vidro */
+.panel,
+.empty,
+.floating {
+    padding: 24px;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-panel);
+    background: var(--glass);
+    backdrop-filter: var(--glass-filter);
+}
+
+/* No lugar de uma lista sem nada */
+.empty {
+    border-style: dashed;
+    color: var(--fg-muted);
+}
+
+/* O que abre por cima da tela: avisos e janelas */
+.floating {
+    background: var(--glass-floating);
+    color: var(--fg-default);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7);
+}
+
+dialog.floating {
+    width: min(600px, calc(100vw - 32px));
+    max-height: 90vh;
+    margin: auto;
+    overflow-y: auto;
+}
+
+dialog.floating::backdrop {
+    background: rgba(0, 0, 0, 0.66);
+    backdrop-filter: blur(3px);
+}
+
+/* Título de uma lista, com o botão de adicionar à direita */
+.heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Números lado a lado no topo da página */
+.panel.stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0;
+}
+
+.stat-card {
+    padding: 20px 24px;
+}
+
+.stat-card + .stat-card {
+    border-left: 1px solid var(--glass-border);
+}
+
+.stat-number {
+    font-size: clamp(20px, 2.5vw, 32px);
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+}
+
+.stat-label {
+    margin-top: 4px;
+    color: var(--fg-muted);
+    font-size: 14px;
+}
+
+/* Etiqueta pequena, como o tipo ou a situação */
+.tag {
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-badge);
+    color: var(--fg-default);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
 .btn {
     display: inline-flex;
     align-items: center;
@@ -68,6 +159,11 @@ a {
     background: #fff;
 }
 
+/* Apagar só fica vermelho na confirmação: a cor é de quem precisa de atenção */
+.btn-quiet {
+    color: var(--fg-muted);
+}
+
 .btn-danger {
     color: var(--danger-fg);
 }
@@ -75,6 +171,11 @@ a {
 .btn-danger:hover {
     border-color: var(--danger-fg);
     background: var(--danger-bg);
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 
 .btn-small {
@@ -113,6 +214,28 @@ label {
     color: var(--fg-muted);
     font-size: 13px;
     font-weight: 500;
+}
+
+/* Caixa de marcar com o texto ao lado */
+.check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--fg-default);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.check input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 1px 0 0;
+    accent-color: var(--accent);
+}
+
+[hidden] {
+    display: none !important;
 }
 
 input:not([type='checkbox']),

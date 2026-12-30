@@ -3,34 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Projetos</title>
+    <title>Projetos - MugenOs</title>
 
     <link rel="stylesheet" href="/src/css/style.css">
 </head>
 <body>
+    <calm-galaxy still></calm-galaxy>
     <app-header></app-header>
 
-    <div class="layout">
-        <app-sidebar></app-sidebar>
-
-        <main class="content">
-            <section class="section">
+    <main class="content">
+        <section class="page-title">
+            <div>
                 <h1><app-icon name="folder-kanban" size="30"></app-icon>Projetos</h1>
-                <p class="lead">Gerencie projetos pessoais e profissionais com controle de progresso.</p>
-            </section>
+                <p class="lead">Seus projetos com prazo, etapas e progresso.</p>
+            </div>
+            <a class="btn btn-primary" href="#novo"><app-icon name="plus" size="16"></app-icon>Novo projeto</a>
+        </section>
 
-            <project-stats></project-stats>
+        <projects-page></projects-page>
+    </main>
 
-            <add-project-form id="novo"></add-project-form>
-
-            <section class="section">
-                <h2><app-icon name="layers" size="20"></app-icon>Seus projetos</h2>
-                <projects-list></projects-list>
-            </section>
-        </main>
-    </div>
-
-    <edit-project-modal></edit-project-modal>
     <script type="module" src="/src/ts/app.ts"></script>
+    <script type="module" src="/src/ts/projects.ts"></script>
 </body>
 </html>

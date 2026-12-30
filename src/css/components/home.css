@@ -1,8 +1,5 @@
 /* Página inicial: a passagem no centro e o resumo dos módulos em volta */
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
+* {
     margin: 0;
     padding: 0;
 }
@@ -107,26 +104,13 @@ figcaption,
     font-size: 13px;
     font-weight: 400;
     line-height: 1.5;
-}
-
-.icon {
-    flex: none;
+    letter-spacing: normal;
 }
 
 .label {
     display: flex;
     align-items: center;
     gap: 7px;
-}
-
-a {
-    color: inherit;
-    text-decoration: none;
-}
-
-:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
 }
 
 .number {
@@ -170,13 +154,8 @@ button.more {
     min-width: 0;
 }
 
-/* Vidro fumê atrás dos textos dos lados */
 .panel {
     padding: 15px 19px;
-    border: 1px solid var(--glass-border);
-    border-radius: 22px;
-    background: var(--glass);
-    backdrop-filter: var(--glass-filter);
     container-type: inline-size;
 }
 
@@ -304,7 +283,7 @@ kbd {
     background: var(--accent);
 }
 
-.empty {
+.none {
     padding: 10px 0;
 }
 
@@ -312,7 +291,7 @@ kbd {
 .strip {
     display: grid;
     grid-area: strip;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 2.1fr) 74px;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2.1fr) 74px;
     gap: 24px;
     padding-top: 16px;
     border-top: 1px solid var(--border-muted);
@@ -421,7 +400,7 @@ figcaption,
     }
 
     .strip {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .chart,

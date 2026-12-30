@@ -163,7 +163,7 @@ try {
   // O shell continua o mesmo depois de passar pelas outras páginas.
   await run('$guardado = 7 * 6; "ok$guardado"', 'ok42');
   await header.getByText('Projetos').click();
-  await page.locator('add-project-form').waitFor();
+  await page.getByText('Novo projeto').waitFor();
   await header.getByText('Editor').click();
   await page.locator('file-viewer').waitFor();
   await header.getByText('Terminal').click();
@@ -179,20 +179,26 @@ try {
   await page.keyboard.press('Enter');
   await page.getByText('Nenhum terminal aberto.').waitFor();
 
-  // Projetos: cria, marca uma etapa e edita.
+  // Projetos: cria, marca uma etapa e edita na mesma janela. Esc fecha sem gravar.
   await page.locator('app-header .nav-links').getByText('Projetos').click();
-  await page.locator('add-project-form #name').fill('Projeto de teste');
-  await page.locator('add-project-form #type').selectOption('pessoal');
-  await page.locator('add-project-form #start').fill('2030-01-01');
-  await page.locator('add-project-form #end').fill('2030-02-01');
-  await page.locator('add-project-form #steps').fill('Um\nDois');
-  await page.locator('add-project-form button[type=submit]').click();
-  await page.locator('project-card .step-checkbox').first().click();
-  await page.locator('project-card').getByText('50% concluído').waitFor();
-  await page.locator('project-card .btn-edit').click();
-  await page.locator('edit-project-modal #name').fill('Projeto editado');
-  await page.locator('edit-project-modal button[type=submit]').click();
-  await page.locator('project-card').getByText('Projeto editado').waitFor();
+  const projects = page.locator('projects-page');
+  await page.getByText('Novo projeto').click();
+  await projects.locator('dialog').waitFor();
+  await page.keyboard.press('Escape');
+  await projects.locator('dialog').waitFor({ state: 'detached' });
+  await page.getByText('Novo projeto').click();
+  await projects.locator('#name').fill('Projeto de teste');
+  await projects.locator('#type').selectOption('pessoal');
+  await projects.locator('#start').fill('2030-01-01');
+  await projects.locator('#end').fill('2030-02-01');
+  await projects.locator('#steps').fill('Um\nDois');
+  await projects.getByText('Criar projeto').click();
+  await projects.locator('.card').getByText('Um', { exact: true }).click();
+  await projects.locator('.card').getByText('50% concluído').waitFor();
+  await projects.locator('.card').getByText('Editar').click();
+  await projects.locator('#name').fill('Projeto editado');
+  await projects.getByText('Salvar').click();
+  await projects.locator('.card').getByText('Projeto editado').waitFor();
 
   // Editor: cria um arquivo. Concluir trava o arquivo de novo.
   await page.locator('app-header .nav-links').getByText('Editor').click();
@@ -271,6 +277,14 @@ try {
   await explorer.getByText('Estudos').waitFor({ state: 'detached' });
   await viewer.locator('[data-split="1"]').click();
 
+  // Ao voltar de outra página, o arquivo aberto continua lá.
+  await explorer.getByText('teste.md').click();
+  await viewer.locator('#content').getByText('texto guardado').waitFor();
+  await page.locator('app-header .nav-links').getByText('Finanças').click();
+  await page.locator('finance-summary').waitFor();
+  await page.locator('app-header .nav-links').getByText('Editor').click();
+  await viewer.locator('#content').getByText('texto guardado').waitFor();
+
   // Finanças: informa o saldo, lança uma saída e paga uma conta fixa.
   await page.locator('app-header .nav-links').getByText('Finanças').click();
   await page.locator('finance-summary').getByText('Editar saldo').click();
@@ -287,6 +301,18 @@ try {
   await page.locator('finance-summary #lowest .negative').first().waitFor();
   await page.locator('finance-bills').getByText('Marcar pago').click();
   await page.locator('finance-flow tr', { hasText: 'Aluguel' }).getByText('Desfazer').waitFor();
+
+  // Uma dívida de uma parcela só termina quando é paga.
+  await page.locator('finance-bills').getByText('Adicionar conta').click();
+  await page.locator('finance-bills #name').fill('Geladeira');
+  await page.locator('finance-bills #amount').fill('1');
+  await page.locator('finance-bills #day').fill('31');
+  await page.locator('finance-bills #installments').fill('1');
+  await page.locator('finance-bills #name').press('Enter');
+  const debt = page.locator('finance-bills tr', { hasText: 'Geladeira' });
+  await debt.getByText('Falta 1 parcela').waitFor();
+  await debt.getByText('Marcar pago').click();
+  await debt.getByText('Quitado').waitFor();
 
   // O salário também se repete todo mês.
   await page.locator('finance-bills').getByText('Adicionar conta').click();
@@ -414,12 +440,12 @@ try {
   await page.locator('radar-column .card').getByText('Concluir').click();
   await page.locator('radar-column .card').waitFor({ state: 'detached' });
   await page.locator('app-header .nav-links').getByText('Projetos').click();
-  await page.locator('project-card').getByText('Projeto editado').waitFor();
-  await page.locator('project-card').getByText('50% concluído').waitFor();
+  await page.locator('projects-page .card').getByText('Projeto editado').waitFor();
+  await page.locator('projects-page .card').getByText('50% concluído').waitFor();
   await page.screenshot({ path: 'e2e/telas/projetos.png' });
-  await page.locator('project-card .btn-delete').click();
-  await page.locator('project-card').getByText('Sim, apagar').click();
-  await page.locator('project-card').waitFor({ state: 'detached' });
+  await projects.locator('.card').getByText('Apagar').click();
+  await projects.locator('.card').getByText('Sim, apagar').click();
+  await projects.locator('.card').waitFor({ state: 'detached' });
 
   // O alarme adiado continua no lugar. Apagado, não toca no meio do resto do teste.
   const deleteAlarm = async () => {
@@ -441,7 +467,7 @@ try {
   await page.locator('app-header .nav-links').getByText('Radar').click();
   await page.locator('radar-column .card').getByText('Decisão de teste').waitFor();
   await page.locator('app-header .nav-links').getByText('Projetos').click();
-  await page.locator('project-card').getByText('Projeto editado').waitFor();
+  await page.locator('projects-page .card').getByText('Projeto editado').waitFor();
   await deleteAlarm();
 
   // Configurações: faz um zip, apaga um item e o traz de volta pelo zip.

@@ -2,14 +2,6 @@
     display: block;
 }
 
-calm-galaxy {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    opacity: 0.55;
-    pointer-events: none;
-}
-
 .columns {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
@@ -33,23 +25,13 @@ p {
     display: none;
 }
 
-.panel,
-.card,
-.next,
-.empty {
-    border: 1px solid var(--border-default);
-    border-radius: 20px;
-    background: rgba(10, 10, 10, 0.72);
-}
-
 /* Formulário */
-.panel {
+form {
     display: grid;
     grid-template-columns: 140px minmax(0, 1fr);
-    padding: 24px;
 }
 
-.panel .form-group:nth-child(3),
+form .form-group:nth-child(3),
 .form-actions {
     grid-column: 1 / -1;
 }
@@ -77,9 +59,6 @@ input[type='range']:not([type='checkbox']) {
 
 /* Alarmes */
 .empty {
-    padding: 32px 24px;
-    border-style: dashed;
-    color: var(--fg-muted);
     text-align: center;
 }
 
@@ -87,12 +66,6 @@ input[type='range']:not([type='checkbox']) {
     display: flex;
     flex-direction: column;
     gap: 18px;
-    padding: 22px 24px;
-    border-color: var(--border-hover);
-}
-
-.card.off {
-    border-color: var(--border-muted);
 }
 
 .off :is(.badge, .hour, h2) {
@@ -162,8 +135,7 @@ input[type='range']:not([type='checkbox']) {
 }
 
 .bottom,
-.sound,
-.actions {
+.sound {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -228,7 +200,7 @@ kbd {
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    padding: 40px 24px 24px;
+    padding-top: 40px;
     text-align: center;
 }
 
@@ -309,7 +281,7 @@ hr {
         font-size: 44px;
     }
 
-    .panel {
+    form {
         grid-template-columns: minmax(0, 1fr);
     }
 }

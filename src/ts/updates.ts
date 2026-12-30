@@ -20,7 +20,7 @@ class UpdateBanner extends HTMLElement {
   connectedCallback() {
     this.root.adoptedStyleSheets = [controlsSheet, updateBannerSheet];
     this.root.innerHTML = `
-      <section class="banner" role="status">
+      <section class="floating banner" role="status">
         <h2>${iconHtml('download', 18)}<span></span></h2>
         <p>Salve o que estiver aberto no Editor. O app vai fechar, encerrar os terminais e abrir de novo atualizado.</p>
         <div class="actions">

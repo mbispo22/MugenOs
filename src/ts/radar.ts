@@ -1,6 +1,6 @@
 import { controlsSheet, radarSheet } from './css.ts';
 import { daysBetween, formatDate, onDayChange, plural, today } from './dates.ts';
-import { button, el, onSubmit, revealFromHash, trySave } from './dom.ts';
+import { button, el, onHash, onSubmit, revealFromHash, trySave } from './dom.ts';
 import { icon, type IconName } from './icons.ts';
 import { radarStore, type RadarColumn, type RadarItem } from './radar-store.ts';
 
@@ -109,8 +109,8 @@ class RadarColumnElement extends HTMLElement {
     radarStore.addEventListener('change', () => this.render());
     onDayChange(() => this.render());
     revealFromHash(this.root);
-    this.openFromHash();
-    window.addEventListener('hashchange', () => this.openFromHash());
+    // O Ctrl+K manda para Radar.html#vence=<título> quando falta escolher a data
+    onHash(new RegExp(`^#${this.name}=(.*)$`), title => this.openForm(undefined, title));
   }
 
   private render() {
@@ -122,7 +122,7 @@ class RadarColumnElement extends HTMLElement {
 
   private renderItem(item: RadarItem): HTMLElement {
     const { tone, lines } = this.column.describe(item);
-    const card = el('article', `card ${tone}`,
+    const card = el('article', `panel card ${tone}`,
       el('h3', '', item.title),
       ...lines,
       el('div', 'actions',
@@ -139,15 +139,6 @@ class RadarColumnElement extends HTMLElement {
       label: 'Desfazer',
       run: () => trySave(() => radarStore.restore(item))
     });
-  }
-
-  /** O Ctrl+K manda para Radar.html#vence=<título> quando falta escolher a data. */
-  private openFromHash() {
-    const prefix = `#${this.name}=`;
-    if (!location.hash.startsWith(prefix)) return;
-    const title = decodeURIComponent(location.hash.slice(prefix.length));
-    history.replaceState(null, '', location.pathname);
-    this.openForm(undefined, title);
   }
 
   private openForm(item?: RadarItem, title = '') {

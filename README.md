@@ -39,15 +39,23 @@ O visual é preto, branco e cinza. Cor só aparece quando quer dizer algo, como 
 ### Página inicial
 
 - **Passagem:** uma passagem da Bíblia é escrita letra a letra no meio da galáxia e muda cada vez que você volta para a página inicial. São 76, guardadas no app.
-- **Resumo:** saldo de hoje e contas a pagar, projetos em andamento, prazos do Radar e o gráfico do saldo dos próximos 30 dias. Clique em um projeto, prazo ou número para abrir o módulo dele.
+- **Resumo:** saldo de hoje e contas a pagar, projetos em andamento, prazos do Radar e o gráfico do saldo dos próximos 30 dias. Clique em um projeto ou prazo para ir direto a ele, ou em um número para abrir o módulo.
 - **Atalhos:** **L** lança um valor, **P** abre Projetos, **R** o Radar, **E** o Editor e **T** o Terminal.
 - **Configurações:** na engrenagem, dá para desligar a passagem, a entrada animada e os efeitos da galáxia.
+
+### Projetos
+
+![Projetos com prazo, etapas e progresso](docs/telas/projetos.webp)
+
+- **Novo projeto:** nome, tipo (Pessoal, Trabalho ou Estudo), datas e, se quiser, uma descrição e as etapas, uma por linha. **Editar** abre a mesma janela, e **Esc** fecha sem salvar.
+- **Progresso:** marque as etapas no próprio cartão. Com todas marcadas, o projeto está concluído. Um projeto sem etapas tem o botão **Concluir**.
+- **Ordem:** primeiro o prazo mais próximo. Os concluídos vão para o fim da lista.
 
 ### Editor
 
 ![Editor com o texto em Markdown à esquerda e o resultado à direita](docs/telas/editor.webp)
 
-Os arquivos abrem travados e já formatados. **Editar** libera o texto, que é salvo sozinho enquanto você digita, e **Concluir** trava de novo.
+Os arquivos abrem travados e já formatados. **Editar** libera o texto, que é salvo sozinho enquanto você digita, e **Concluir** trava de novo. Ao voltar de outra tela, o último arquivo aberto continua lá.
 
 - **Pastas:** a **Raiz** guarda o que não está em nenhuma pasta. Clique para expandir ou recolher. O **+** ao lado da pasta cria um `.md` dentro dela, e os botões que aparecem com o mouse criam uma subpasta ou mudam o nome. Arraste arquivos e pastas para mudar de lugar.
 - **Botão direito:** abre, edita, copia, exporta, move, renomeia ou apaga o item. Em uma pasta, cria ou importa ali dentro.
@@ -79,6 +87,7 @@ Uma tela só, sem gráficos nem relatórios.
 - **Lançamento rápido:** digite o valor e aperte Enter. Até a data de hoje, o lançamento já conta como pago ou recebido. Com data futura, entra como previsto.
 - **Próximos 30 dias:** entradas e saídas em ordem de data, com o saldo acumulado ao lado de cada uma. As fixas em aberto entram sozinhas, e o que está atrasado conta como se fosse hoje. Em **Lançamentos anteriores** ficam os dos outros dias, para desfazer ou apagar.
 - **Fixas e dívidas:** o que se repete todo mês, como a luz e o salário. As saídas têm seis categorias. **Marcar pago** ou **Marcar recebido** lança no fluxo com a data de hoje.
+- **Parcelas:** em uma dívida parcelada, preencha **Parcelas que faltam**. A lista mostra quantas restam e o mês da última, e a dívida termina sozinha depois dela. Vazio, a conta se repete todo mês.
 
 ### Radar
 
@@ -94,7 +103,7 @@ Três colunas, sem agenda, sem horário e sem notificação.
 
 ### Ctrl+K e o ícone ao lado do relógio
 
-- **Ctrl+K** abre um campo só, em qualquer tela do app. Ele procura em todos os módulos e cria lançamentos, prazos e notas: `45 mercado` lança uma saída, `+1500 cliente` lança uma entrada e `Renovar domínio 10/01` cria um prazo.
+- **Ctrl+K** abre um campo só, em qualquer tela do app. Ele procura em todos os módulos e cria lançamentos, prazos, projetos e notas: `45 mercado` lança uma saída, `+1500 cliente` lança uma entrada e `Renovar domínio 10/01` cria um prazo.
 - **O X da janela só esconde o app.** Ele continua no ícone ao lado do relógio do Windows, com os alarmes e o backup das 23h funcionando. Um clique no ícone abre a janela, e o botão direito tem **Fechar**, que encerra de verdade.
 - **Iniciar com o Windows** fica em Configurações e vem desligado.
 

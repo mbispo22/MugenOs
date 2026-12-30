@@ -25,7 +25,7 @@ export function deleteButton(onConfirm: () => unknown): HTMLElement {
     });
     group.replaceChildren(button('Sim, apagar', onConfirm, 'btn btn-small btn-danger', 'trash-2'), cancel);
     cancel.focus();
-  }, 'btn btn-small btn-danger', 'trash-2');
+  }, 'btn btn-small btn-quiet', 'trash-2');
   group.append(ask);
   return group;
 }
@@ -66,25 +66,32 @@ export function onShortcut(actions: Record<string, () => unknown>) {
 }
 
 /**
- * Mostra o item que a busca pediu, como em Radar.html#item-<id>. O item precisa ter `data-id`.
+ * Atende um pedido que veio no endereço, como Project.html#novo, e o limpa para poder ser repetido.
+ * `action` recebe o que o padrão captura e devolve false quando o pedido não é para ela.
+ */
+export function onHash(pattern: RegExp, action: (value: string) => unknown) {
+  const run = () => {
+    const match = location.hash.match(pattern);
+    if (match && action(decodeURIComponent(match[1] ?? '')) !== false) history.replaceState(null, '', location.pathname);
+  };
+  run();
+  window.addEventListener('hashchange', run);
+}
+
+/**
+ * Mostra o item que outra tela pediu, como em Radar.html#item-<id>. O item precisa ter `data-id`.
  * `prepare` roda antes, para abrir uma lista recolhida.
  */
 export function revealFromHash(root: ParentNode, prepare?: (id: string) => void) {
-  const reveal = () => {
-    const id = location.hash.match(/^#item-(.+)$/)?.[1];
-    if (!id) return;
+  onHash(/^#item-(.+)$/, id => {
     prepare?.(id);
     const item = root.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
-    if (!item) return;
-    // Sem isto, procurar o mesmo item de novo não mudaria o endereço
-    history.replaceState(null, '', location.pathname);
+    if (!item) return false;
     requestAnimationFrame(() => {
       item.scrollIntoView({ block: 'center' });
-      item.animate([{ backgroundColor: 'rgba(255, 255, 255, 0.18)' }, { backgroundColor: 'transparent' }], { duration: 2000, easing: 'ease-out' });
+      item.animate([{ backgroundColor: 'rgba(255, 255, 255, 0.18)' }, {}], { duration: 2000, easing: 'ease-out' });
     });
-  };
-  reveal();
-  window.addEventListener('hashchange', reveal);
+  });
 }
 
 let lastSave: Promise<unknown> = Promise.resolve();

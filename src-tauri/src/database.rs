@@ -51,6 +51,20 @@ fn migrations() -> Vec<Migration> {
             sql: "ALTER TABLE finance_bills ADD COLUMN type TEXT NOT NULL DEFAULT 'saida' CHECK (type IN ('entrada', 'saida'));",
             kind: MigrationKind::Up,
         },
+        // Mês (AAAA-MM) da última parcela. Vazio, a conta se repete para sempre.
+        Migration {
+            version: 5,
+            description: "parcelas",
+            sql: "ALTER TABLE finance_bills ADD COLUMN until TEXT;",
+            kind: MigrationKind::Up,
+        },
+        // Só para projetos sem etapas. Com etapas, o projeto termina na última.
+        Migration {
+            version: 6,
+            description: "projeto concluido",
+            sql: "ALTER TABLE projects ADD COLUMN completed_at TEXT;",
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

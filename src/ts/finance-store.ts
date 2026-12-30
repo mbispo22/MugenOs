@@ -31,10 +31,15 @@ export interface Bill {
   category: Category;
   /** Primeiro mês (AAAA-MM) controlado pelo app. */
   since: string;
+  /** Mês (AAAA-MM) da última parcela. Sem ele, a conta se repete para sempre. */
+  until?: string;
 }
 
-export type BillData = Omit<Bill, 'id' | 'since'>;
-export type BillStatus = 'pago' | 'pendente' | 'atrasado';
+export interface BillData extends Omit<Bill, 'id' | 'since' | 'until'> {
+  /** Quantas parcelas faltam. Sem elas, a conta se repete para sempre. */
+  installments?: number;
+}
+export type BillStatus = 'pago' | 'pendente' | 'atrasado' | 'quitado';
 
 export interface FlowItem {
   /** Lançamento guardado, ou vazio quando é a previsão de uma conta fixa. */
@@ -79,7 +84,7 @@ class FinanceStore extends EventTarget {
       select<Entry>(`
         SELECT id, description, amount, type, date, settled, bill_id AS billId, bill_month AS billMonth
         FROM finance_entries ORDER BY rowid`),
-      select<Bill>('SELECT id, name, amount, due_day AS dueDay, type, category, since FROM finance_bills ORDER BY rowid')
+      select<Bill>('SELECT id, name, amount, due_day AS dueDay, type, category, since, until FROM finance_bills ORDER BY rowid')
     ]);
     this.data = { initial: balance[0]?.initial ?? null, entries, bills };
   }
@@ -151,23 +156,26 @@ class FinanceStore extends EventTarget {
   }
 
   getBills(): Bill[] {
-    return [...this.data.bills].sort((a, b) => a.dueDay - b.dueDay || a.name.localeCompare(b.name));
+    const isOver = (bill: Bill) => Number(this.billSituation(bill).status === 'quitado');
+    return [...this.data.bills].sort((a, b) => isOver(a) - isOver(b) || a.dueDay - b.dueDay || a.name.localeCompare(b.name));
   }
 
-  async addBill(data: BillData, alreadyPaid: boolean) {
+  async addBill({ installments, ...data }: BillData, alreadyPaid: boolean) {
     const month = today().slice(0, 7);
     const bill: Bill = { id: crypto.randomUUID(), ...data, since: alreadyPaid ? nextMonth(month) : month };
+    bill.until = this.lastMonth(bill, installments);
     await execute(
-      'INSERT INTO finance_bills (id, name, amount, due_day, type, category, since) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-      [bill.id, bill.name, bill.amount, bill.dueDay, bill.type, bill.category, bill.since]);
+      'INSERT INTO finance_bills (id, name, amount, due_day, type, category, since, until) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+      [bill.id, bill.name, bill.amount, bill.dueDay, bill.type, bill.category, bill.since, bill.until]);
     this.show({ bills: [...this.data.bills, bill] });
   }
 
-  async updateBill(id: string, data: BillData) {
+  async updateBill(bill: Bill, { installments, ...data }: BillData) {
+    const until = this.lastMonth(bill, installments);
     await execute(
-      'UPDATE finance_bills SET name = $2, amount = $3, due_day = $4, type = $5, category = $6 WHERE id = $1',
-      [id, data.name, data.amount, data.dueDay, data.type, data.category]);
-    this.show({ bills: this.data.bills.map(b => b.id === id ? { ...b, ...data } : b) });
+      'UPDATE finance_bills SET name = $2, amount = $3, due_day = $4, type = $5, category = $6, until = $7 WHERE id = $1',
+      [bill.id, data.name, data.amount, data.dueDay, data.type, data.category, until]);
+    this.show({ bills: this.data.bills.map(b => b.id === bill.id ? { ...b, ...data, until } : b) });
   }
 
   /** Os pagamentos já feitos ficam, porque o dinheiro entrou ou saiu de verdade. */
@@ -194,11 +202,30 @@ class FinanceStore extends EventTarget {
     return new Set(this.data.entries.filter(e => e.billId === bill.id).map(e => e.billMonth));
   }
 
+  /** Meses em aberto, do primeiro até o da última parcela, ou sem fim. */
+  private *openMonths(bill: Bill): Generator<string> {
+    const paid = this.paidMonths(bill);
+    for (let month = bill.since; !bill.until || month <= bill.until; month = nextMonth(month)) {
+      if (!paid.has(month)) yield month;
+    }
+  }
+
+  /** Mês em que termina uma conta com tantas parcelas em aberto. */
+  private lastMonth(bill: Bill, installments?: number): string | undefined {
+    if (!installments) return undefined;
+    let left = installments;
+    for (const month of this.openMonths({ ...bill, until: undefined })) if (--left === 0) return month;
+  }
+
+  /** Parcelas que faltam, ou nada quando a conta não tem fim. */
+  installmentsLeft(bill: Bill): number | undefined {
+    return bill.until ? [...this.openMonths(bill)].length : undefined;
+  }
+
   /** Primeiro mês em aberto. Uma conta esquecida continua atrasada quando o mês vira. */
   billSituation(bill: Bill): { month: string; dueOn: string; status: BillStatus } {
-    const paid = this.paidMonths(bill);
-    let month = bill.since;
-    while (paid.has(month)) month = nextMonth(month);
+    const { value: month } = this.openMonths(bill).next();
+    if (!month) return { month: bill.until!, dueOn: dueDate(bill.until!, bill.dueDay), status: 'quitado' };
     const dueOn = dueDate(month, bill.dueDay);
     const status = month > today().slice(0, 7) ? 'pago' : dueOn < today() ? 'atrasado' : 'pendente';
     return { month, dueOn, status };
@@ -227,11 +254,9 @@ class FinanceStore extends EventTarget {
     }
 
     for (const bill of this.data.bills) {
-      const paid = this.paidMonths(bill);
-      for (let month = bill.since; ; month = nextMonth(month)) {
+      for (const month of this.openMonths(bill)) {
         const dueOn = dueDate(month, bill.dueDay);
         if (dueOn > end) break;
-        if (paid.has(month)) continue;
         items.push({ bill, billMonth: month, description: bill.name, amount: bill.amount, type: bill.type, settled: false, date: dueOn < now ? now : dueOn, dueOn, balance: 0 });
       }
     }
