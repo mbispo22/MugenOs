@@ -152,7 +152,7 @@ export interface Scene {
 export interface SceneOptions {
   /** A galáxia se move. Sem isso, ela fica parada no Despertador e some na página inicial. */
   effects: boolean;
-  /** Os textos da página inicial, que não têm fundo próprio: o véu fica quase preto atrás deles. */
+  /** Os textos da página inicial que não ficam sobre o vidro: o véu fica quase preto atrás deles. */
   texts?: () => Element[];
   /** Os pulsos de luz nas ligações. */
   pulses?: boolean;

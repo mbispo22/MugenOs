@@ -11,8 +11,6 @@
     --number-size: 40px;
     display: flex;
     flex: 1;
-    /* O brilho dos painéis passa da borda da janela */
-    overflow-x: clip;
 }
 
 main {
@@ -172,25 +170,14 @@ button.more {
     min-width: 0;
 }
 
-/* Vidro fumê atrás dos textos dos lados. A borda e o brilho vêm de panel-light.ts. */
+/* Vidro fumê atrás dos textos dos lados */
 .panel {
-    position: relative;
-    padding: 16px 20px;
+    padding: 15px 19px;
+    border: 1px solid var(--glass-border);
     border-radius: 22px;
-    background: rgba(0, 0, 0, 0.62);
-    /* O contraste deixa o vidro quase preto, e o brilho mantém a névoa visível atrás dele */
-    backdrop-filter: blur(10px) contrast(1.12) brightness(1.3);
+    background: var(--glass);
+    backdrop-filter: var(--glass-filter);
     container-type: inline-size;
-}
-
-.light {
-    position: absolute;
-    top: -40px;
-    left: -40px;
-    z-index: -1;
-    width: calc(100% + 80px);
-    height: calc(100% + 80px);
-    pointer-events: none;
 }
 
 .panel .number {
@@ -239,9 +226,10 @@ button.more {
     gap: 12px;
     height: 42px;
     padding: 0 18px;
-    border: 1px solid var(--border-default);
+    border: 1px solid var(--glass-border);
     border-radius: var(--radius-pill);
-    background: var(--bg-default);
+    background: var(--glass);
+    backdrop-filter: var(--glass-filter);
     font-weight: 500;
     transition: border-color 0.15s ease, background 0.15s ease;
 }
@@ -252,7 +240,7 @@ button.more {
 
 .shortcuts a:hover {
     border-color: var(--border-hover);
-    background: var(--bg-muted);
+    background: var(--glass-hover);
 }
 
 .shortcuts a:first-child {

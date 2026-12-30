@@ -7,7 +7,6 @@ import { createHomePassage } from './home-passage.ts';
 import { createLayers, startScene, type Scene } from './home-scene.ts';
 import { icon, type IconName } from './icons.ts';
 import { createMugenMark } from './mugen-mark.ts';
-import { createPanelLight } from './panel-light.ts';
 import { nextPassage } from './passages.ts';
 import { radarStore } from './radar-store.ts';
 import { pauseWhenAway } from './scene-pause.ts';
@@ -83,7 +82,7 @@ class HomePage extends HTMLElement {
     this.render();
     const scene = this.scene = startScene(layers, stage, {
       effects: settingsStore.motion.effects,
-      texts: () => [document.querySelector('app-header')!, ...this.strip.children]
+      texts: () => [...this.strip.children]
     });
     pauseWhenAway(scene);
     // Sem este aviso, a página parada pareceria um defeito
@@ -119,7 +118,6 @@ class HomePage extends HTMLElement {
       ? [amount(current), el('p', '', `${formatMoney(projected)} em 30 dias`)]
       : [el('div', 'number', '—'), link('Finance.html', 'more', 'Informar quanto você tem hoje')];
     this.money.replaceChildren(
-      createPanelLight({ side: 'left', strength: 1 }),
       el('div', '', heading('wallet', 'Saldo hoje'), ...balance),
       el('div', '',
         heading('calendar-clock', 'A pagar em 30 dias'),
@@ -156,9 +154,7 @@ class HomePage extends HTMLElement {
   }
 
   private list(iconName: IconName, title: string, total: number, rows: HTMLElement[], empty: string, href: string): HTMLElement {
-    const section = el('section', 'panel',
-      createPanelLight({ side: 'right', strength: 0.6 }),
-      heading(iconName, total > 0 ? `${title}, ${total}` : title));
+    const section = el('section', 'panel', heading(iconName, total > 0 ? `${title}, ${total}` : title));
     section.append(...(rows.length > 0 ? rows : [el('p', 'empty', empty)]));
     if (total > rows.length) section.append(link(href, 'more', `Ver mais ${total - rows.length}`));
     return section;
