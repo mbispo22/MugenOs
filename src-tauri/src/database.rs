@@ -91,6 +91,12 @@ fn migrations() -> Vec<Migration> {
             sql: "ALTER TABLE radar_items ADD COLUMN repeat_day INTEGER;",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 11,
+            description: "habitos",
+            sql: HABITS,
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -106,6 +112,15 @@ const ALARMS: &str = "CREATE TABLE alarms (\
     volume INTEGER NOT NULL CHECK (volume BETWEEN 0 AND 100), \
     next_on TEXT, \
     snoozed_until INTEGER) STRICT;";
+
+/// Uma linha em `habit_days` para cada dia cumprido.
+const HABITS: &str = "CREATE TABLE habits (\
+    id TEXT PRIMARY KEY, \
+    name TEXT NOT NULL) STRICT; \
+    CREATE TABLE habit_days (\
+    habit_id TEXT NOT NULL, \
+    date TEXT NOT NULL, \
+    PRIMARY KEY (habit_id, date)) STRICT;";
 
 /// `saved_at` é o momento em que o texto foi trocado por outro.
 const VERSIONS: &str = "CREATE TABLE file_versions (\

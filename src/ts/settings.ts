@@ -48,7 +48,7 @@ class BackupSettings extends HTMLElement {
     const panel = el('section', 'panel',
       el('div', '',
         el('h2', '', icon('archive', 18), 'Backup'),
-        el('p', 'description', 'Um zip com Projetos, Editor, Finanças, Radar e Despertador, salvo em Documentos, na pasta MugenOs Backups, e no GitHub, se estiver conectado. Com o app aberto às 23h, ele é feito sozinho. Ficam os dos últimos 30 dias e o último de cada mês. O zip não tem senha: quem abrir vê os seus dados.')),
+        el('p', 'description', 'Um zip com Projetos, Editor, Finanças, Radar, Constância e Despertador, salvo em Documentos, na pasta MugenOs Backups, e no GitHub, se estiver conectado. Com o app aberto às 23h, ele é feito sozinho. Ficam os dos últimos 30 dias e o último de cada mês. O zip não tem senha: quem abrir vê os seus dados.')),
       actions,
       this.status);
     this.root.append(panel, this.confirmation, el('h3', '', 'Backups neste computador'), this.list, this.cloud);

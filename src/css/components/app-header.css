@@ -82,7 +82,7 @@ kbd {
     padding: 0;
 }
 
-@media (max-width: 1139px) {
+@media (max-width: 1239px) {
     .nav-links .icon {
         display: none;
     }

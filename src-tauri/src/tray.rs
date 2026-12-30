@@ -42,7 +42,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
     Ok(())
 }
 
-fn show(app: &AppHandle) {
+pub fn show(app: &AppHandle) {
     let Some(window) = app.get_webview_window("main") else { return };
     // Abrir pelo ícone vale como abrir o app: a página inicial mostra outra passagem.
     let opened = match window.is_visible() {
@@ -54,6 +54,33 @@ fn show(app: &AppHandle) {
             eprintln!("Não foi possível mostrar a janela: {error}");
         }
     }
+}
+
+/// Se a janela está escondida ou minimizada, para poder voltar a ficar assim.
+pub fn away(app: &AppHandle) -> Option<&'static str> {
+    let window = app.get_webview_window("main")?;
+    if !window.is_visible().unwrap_or(true) {
+        Some("hidden")
+    } else if window.is_minimized().unwrap_or(false) {
+        Some("minimized")
+    } else {
+        None
+    }
+}
+
+/// Quem abriu o campo de busca de outro programa e desistiu volta para ele.
+#[tauri::command]
+pub fn window_put_back(window: Window, minimized: bool) -> Result<(), String> {
+    if minimized { window.minimize() } else { hide(&window) }.map_err(|error| error.to_string())
+}
+
+fn hide(window: &Window) -> tauri::Result<()> {
+    window.hide()?;
+    // Sem o foco, a janela se esconde sem nenhum outro aviso para a página.
+    if let Err(error) = window.emit("window-hidden", ()) {
+        eprintln!("Não foi possível avisar que a janela se escondeu: {error}");
+    }
+    Ok(())
 }
 
 pub fn on_second_launch(app: &AppHandle, args: &[String]) {
@@ -68,12 +95,8 @@ pub fn on_second_launch(app: &AppHandle, args: &[String]) {
 pub fn hide_on_close(window: &Window, event: &WindowEvent) {
     if let WindowEvent::CloseRequested { api, .. } = event {
         // Se não der para esconder, fechar é melhor que um X que não faz nada.
-        if window.hide().is_ok() {
+        if hide(window).is_ok() {
             api.prevent_close();
-            // Sem o foco, a janela se esconde sem nenhum outro aviso para a página.
-            if let Err(error) = window.emit("window-hidden", ()) {
-                eprintln!("Não foi possível avisar que a janela se escondeu: {error}");
-            }
         }
     }
 }

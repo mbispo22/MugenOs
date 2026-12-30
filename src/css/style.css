@@ -124,6 +124,23 @@ body > calm-galaxy {
     pointer-events: none;
 }
 
+/* Ao trocar de tela, o menu e a galáxia ficam parados, e só o conteúdo muda */
+@view-transition {
+    navigation: auto;
+}
+
+body > app-header {
+    view-transition-name: header;
+}
+
+body > calm-galaxy {
+    view-transition-name: galaxy;
+}
+
+::view-transition-group(*) {
+    animation-duration: 0.18s;
+}
+
 /* Estrutura das páginas */
 app-header {
     display: block;

@@ -35,6 +35,7 @@ import receiptText from 'lucide-static/icons/receipt-text.svg?raw';
 import search from 'lucide-static/icons/search.svg?raw';
 import settings from 'lucide-static/icons/settings.svg?raw';
 import square from 'lucide-static/icons/square.svg?raw';
+import star from 'lucide-static/icons/star.svg?raw';
 import squareTerminal from 'lucide-static/icons/square-terminal.svg?raw';
 import trash2 from 'lucide-static/icons/trash-2.svg?raw';
 import trendingDown from 'lucide-static/icons/trending-down.svg?raw';
@@ -86,6 +87,7 @@ const ICONS = {
   settings,
   square,
   'square-terminal': squareTerminal,
+  star,
   'trash-2': trash2,
   'trending-down': trendingDown,
   'triangle-alert': triangleAlert,

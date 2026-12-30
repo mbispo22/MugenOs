@@ -55,6 +55,15 @@ class SettingsStore {
     await this.set('shows-passage', on ? 'on' : 'off');
   }
 
+  /** Ctrl+Alt+K em qualquer programa do Windows. */
+  get globalShortcut(): boolean {
+    return this.values.get('global-shortcut') !== 'off';
+  }
+
+  async setGlobalShortcut(on: boolean) {
+    await this.set('global-shortcut', on ? 'on' : 'off');
+  }
+
   /** Posição da última passagem mostrada na página inicial, ou -1. */
   get passage(): number {
     return Number(this.values.get('passage') ?? -1);

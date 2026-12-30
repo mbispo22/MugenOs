@@ -1,0 +1,133 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.panel {
+    min-width: 0;
+    padding: 18px 24px 14px;
+}
+
+.top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 22px;
+    margin-bottom: 12px;
+}
+
+.name {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: 14px;
+    min-width: 200px;
+}
+
+h2 {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+/* Data do dia apontado. Uma janela estreita corta o texto, para nada mudar de lugar. */
+p {
+    flex: 1 1 0;
+    overflow: hidden;
+    margin: 0;
+    color: var(--fg-muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.numbers {
+    display: flex;
+    gap: 22px;
+    color: var(--fg-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+b {
+    margin-right: 6px;
+    color: var(--fg-default);
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+}
+
+.years [aria-pressed='true'] {
+    border-color: var(--fg-default);
+}
+
+/* Em uma janela estreita o ano rola para o lado, para dar para acertar cada dia */
+.sky {
+    margin-inline: -8px;
+    padding: 0 8px 2px;
+    overflow-x: auto;
+}
+
+.sky svg {
+    display: block;
+    width: 100%;
+    min-width: 720px;
+    overflow: visible;
+    fill: #fff;
+    outline: none;
+    cursor: pointer;
+}
+
+text {
+    fill: var(--fg-subtle);
+    font: 10px var(--font-sans);
+}
+
+line {
+    stroke: #fff;
+    stroke-opacity: 0.34;
+    stroke-width: 0.8;
+}
+
+.glow {
+    fill-opacity: 0.07;
+}
+
+.missed {
+    fill-opacity: 0.3;
+}
+
+.future {
+    fill-opacity: 0.13;
+}
+
+.ring {
+    fill: none;
+    stroke: var(--fg-muted);
+}
+
+.today {
+    stroke: #fff;
+    stroke-opacity: 0.8;
+}
+
+/* A estrela do dia marcado nasce brilhando */
+.born {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: born 0.9s ease-out;
+}
+
+@keyframes born {
+    from {
+        opacity: 0;
+        transform: scale(4);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .born {
+        animation: none;
+    }
+}
